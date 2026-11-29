@@ -832,4 +832,24 @@ await as('authenticated', LEAH, async () => {
 await as('authenticated', OTHER, () => fails(() => q('select save_lead_deal($1::jsonb)', [{ contact: { phone: '0547666003', name: 'x', email: 'a@b.co' } }])));
 ok('016: runs twice; email trimmed + lower case; kept when an older app does not send it; a doubtful address is saved; empty clears; owners too; non-members refused');
 
+// ---- 017: "הערכת שווי (מסחרי)" prices in app_settings
+const priceSql = readFileSync(new URL('../supabase/017_price_estimate.sql', import.meta.url), 'utf8');
+const before17 = (await cnt())[0];
+await db.exec(priceSql); await db.exec(priceSql);
+assert.deepEqual((await cnt())[0], before17);
+assert.deepEqual((await q(`select value from app_settings where key = 'price_estimate'`))[0].value, { built_per_sqm: 4000, plot_per_dunam: 3800000 });
+await as('authenticated', LEAH, async () => {
+  const r = (await q('select save_price_estimate($1::jsonb) r', [{ built_per_sqm: 4500.4, plot_per_dunam: 4000000 }]))[0].r;
+  assert.deepEqual(r, { built_per_sqm: 4500, plot_per_dunam: 4000000 });
+  assert.deepEqual((await q(`select value from app_settings where key = 'price_estimate'`))[0].value, r, 'Leah reads it back');
+  await fails(() => q('select save_price_estimate($1::jsonb)', [{ built_per_sqm: -1, plot_per_dunam: 1 }]), /לא סביר/);
+  await fails(() => q('select save_price_estimate($1::jsonb)', [{ built_per_sqm: '4000', plot_per_dunam: 1 }]), /מספרים/);
+  await q(`update app_settings set value = '{}' where key = 'price_estimate'`).catch(() => {});   // only through the function
+  assert.deepEqual((await q(`select value from app_settings where key = 'price_estimate'`))[0].value, r, 'a direct write changes nothing');
+});
+await db.exec(priceSql);
+assert.equal((await q(`select value->>'built_per_sqm' v from app_settings where key = 'price_estimate'`))[0].v, '4500', 'running 017 again keeps Leah\'s prices');
+await as('authenticated', OTHER, () => fails(() => q('select save_price_estimate($1::jsonb)', [{ built_per_sqm: 1, plot_per_dunam: 1 }])));
+ok('017: runs twice; defaults 4,000 / 3,800,000; Leah saves whole shekels, reads them back; negative / text refused; no direct writes; a rerun keeps her prices; non-members refused');
+
 console.log(`\nDB tests passed: ${pass}`);

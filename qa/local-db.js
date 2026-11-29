@@ -124,7 +124,9 @@
         photos: (p.photos || []).map(x => ({ path: x })), created_at: now(), first_opened_at: null };
       db.shares.push(r);
       return { id: r.id, token: r.token, lead_id: lead.id, contact_id: c.id, draft_created: draft }; },
-    async loadMatches() { await delay(); return { matchSettings: clone(db.matchSettings), dismissals: clone(db.dismissals) }; },
+    async loadMatches() { await delay(); return { matchSettings: clone(db.matchSettings), priceEstimate: clone(db.priceEstimate ?? null), dismissals: clone(db.dismissals) }; },
+    async savePriceEstimate(v) { await delay(); this.calls.push({ priceEstimate: clone(v) });
+      if (!(v.built_per_sqm >= 0 && v.plot_per_dunam >= 0)) throw new Error('יש להזין מספרים'); db.priceEstimate = clone(v); return clone(v); },
     async saveMatchSettings(v) { await delay(); this.calls.push({ matchSettings: clone(v) });
       const sum = Object.values(v.weights).reduce((a, b) => a + b, 0); if (sum !== 100) throw new Error('סכום המשקלים חייב להיות 100');
       if (v.colors && !(v.colors.green > v.colors.yellow)) throw new Error('ירוק חייב להיות מעל צהוב');

@@ -195,6 +195,35 @@ try {
   assert.equal(await page.inputValue('#c-green'), '75');
   await shot('m09-settings', true);
   ok('"שחזור ברירת המחדל" brings back 25/25/20/15/15/0 and 75 / 50; the old link opens the same screen');
+
+  // "הערכת שווי (מסחרי)": two prices, live example, saved with the same "שמירה", used on sale property cards
+  assert.equal(await page.locator('#ms-form h2', { hasText: 'הערכת שווי (מסחרי)' }).count(), 1);
+  assert.equal(await page.inputValue('#pe-built'), '4,000'); assert.equal(await page.inputValue('#pe-plot'), '3,800,000');
+  assert.match(await page.locator('#pe-example').innerText(), /500 מ״ר בנוי \+ דונם מגרש = ₪ 5,800,000/);
+  await page.fill('#pe-plot', '');
+  assert.match(await page.locator('#pe-err').innerText(), /שני השדות/); assert.equal(await page.isDisabled('#ms-save'), true);
+  await page.fill('#pe-built', '5000'); await page.fill('#pe-plot', '4000000'); await page.locator('#pe-plot').blur();
+  assert.equal(await page.inputValue('#pe-plot'), '4,000,000');
+  assert.match(await page.locator('#pe-example').innerText(), /₪ 6,500,000/);
+  await page.click('#ms-save');
+  await page.waitForFunction(() => PL_TEST_DB.calls.filter(c => c.priceEstimate).at(-1)?.priceEstimate.built_per_sqm === 5000);
+  await page.waitForFunction(() => !document.querySelector('#ms-save').disabled);
+  assert.deepEqual(await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.priceEstimate).at(-1).priceEstimate), { built_per_sqm: 5000, plot_per_dunam: 4000000 });
+  // a sale property: 200 sqm built + 1,500 sqm plot → 200×5,000 + 1.5×4,000,000 = 7,000,000; a rent property shows none
+  const saleId = await page.evaluate(() => PL_TEST_DB._db.owner.find(o => o.status === 'active').id);
+  await page.goto(BASE + `#/m/owner/${saleId}/edit`); await page.waitForSelector('#deal-form');
+  await page.locator('#deal_kind label', { hasText: 'מכירה' }).click();
+  await page.fill('#built_sqm', '200'); await page.fill('#plot_sqm', '1500');
+  assert.match(await page.locator('#sale-calc').innerText(), /הערכת שווי: ₪ 7,000,000/);
+  await save();
+  assert.match(await page.locator('.dl').innerText(), /הערכת שווי\s*₪ 7,000,000\s*\(הערכה · בנוי ₪ 1,000,000 · מגרש ₪ 6,000,000\)/);
+  await page.goto(BASE + `#/m/owner/${saleId}/edit`); await page.waitForSelector('#deal-form');
+  await page.locator('#deal_kind label', { hasText: 'השכרה' }).click();
+  await save();
+  assert.doesNotMatch(await page.locator('.dl').innerText(), /הערכת שווי/);
+  await page.goto(BASE + '#/settings'); await page.waitForSelector('#ms-form');
+  await page.click('#ms-reset'); assert.equal(await page.inputValue('#pe-built'), '4,000'); assert.equal(await page.inputValue('#pe-plot'), '3,800,000');
+  ok('"הערכת שווי (מסחרי)": 4,000 ₪ / 3,800,000 ₪ with a live example (500 sqm + 1 dunam = 5.8M); empty blocks saving; saved with "שמירה"; sale card uses the new prices with the split; rent shows no estimate; reset restores the defaults');
   await page.setViewportSize({ width: 1280, height: 860 });
   page.once('dialog', d => d.accept());   // reset without saving → "לצאת בלי לשמור?"
   await page.goto(BASE + '#/m/lead');

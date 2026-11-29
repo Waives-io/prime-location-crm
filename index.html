@@ -516,6 +516,7 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 .ms-color strong{display:inline-block;margin:0;padding:0 2px;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
 .field-error{margin:8px 0 0;padding:8px 10px;border-inline-start:4px solid var(--error);background:#FFF1F1;color:var(--error);font-size:.88rem;font-weight:700}
 .ms-total{position:static;width:100%;margin:8px 0 0;padding:11px 12px;border:2px solid var(--ink);border-radius:10px;background:#E1F2E7;box-shadow:3px 3px 0 var(--ink);text-align:center;font-size:1rem;font-weight:700;line-height:1.2;white-space:normal}
+.pe-hint{margin-bottom:14px}.pe-example{margin:4px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface);font-weight:500}.pe-example:empty{display:none}
 .ms-total.bad{background:#FDE6E3;color:#8F1D1D;border-color:#8F1D1D}
 .ms-form .sticky-save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
 .ms-form .sticky-save .btn{width:100%;max-width:none;margin:0;min-height:48px}.ms-form .sticky-save .link{min-height:36px;padding:0 10px;white-space:nowrap;justify-self:center}
@@ -668,17 +669,16 @@ const ENTITY = { private: 'פרטי', company: 'חברה', broker: 'מתווך' 
 const leadSize = (d) => fmt.sizeRange(d.size_min ?? d.size_value, d.size_max ?? d.size_value, d.size_unit);
 const parseNum = (s) => { const t = String(s ?? '').replace(/[^\d.]/g, ''); return t === '' ? null : Number(t); };
 
-/* Simulated price-per-sqm estimate (phase 2 → Edge Function). Always shown as "הערכה". */
-function estimatePricePerSqm(purposeText, builtSqm) {
-  if (!builtSqm) return null;
-  const p = purposeText || '';
-  let base = 8000;
-  if (p.includes('מחסן')) base = 6000;
-  else if (p.includes('תעשי')) base = 7000;
-  else if (p.includes('חנות')) base = 14000;
-  else if (p.includes('מסחר')) base = 12000;
-  const factor = builtSqm > 2000 ? 0.9 : builtSqm < 200 ? 1.15 : 1;
-  return Math.round(base * factor / 100) * 100;
+/* "הערכת שווי (מסחרי)" (Galli, 2026-11-29): built sqm × price per sqm + plot dunams × price per dunam.
+   Plot is stored in sqm (1 dunam = 1,000 sqm). Leah sets both prices in הגדרות. Sale properties only; always shown as "הערכה". */
+const PRICE_DEFAULTS = { built_per_sqm: 4000, plot_per_dunam: 3800000 };
+const priceSettings = () => {
+  const v = S.data?.priceEstimate || {}, n = (x, d) => (x != null && Number.isFinite(+x) && +x >= 0 ? +x : d);
+  return { built_per_sqm: n(v.built_per_sqm, PRICE_DEFAULTS.built_per_sqm), plot_per_dunam: n(v.plot_per_dunam, PRICE_DEFAULTS.plot_per_dunam) };
+};
+function estimateValue(builtSqm, plotSqm, s = priceSettings()) {
+  const b = +builtSqm > 0 ? +builtSqm * s.built_per_sqm : 0, p = +plotSqm > 0 ? +plotSqm / 1000 * s.plot_per_dunam : 0;
+  return b || p ? { total: Math.round(b + p), built: Math.round(b), plot: Math.round(p) } : null;
 }
 
 // toast(msg) or toast(msg, { label: 'ביטול', run }) – the action button keeps the toast up a bit longer
@@ -743,12 +743,14 @@ function supabaseDB() {
     // matches (011): weights + must-conditions, and the pairs Leah marked "לא מתאים"
     async loadMatches() {
       const [set, dis] = await Promise.all([
-        sb.from('app_settings').select('value').eq('key', 'match_settings').maybeSingle(),
+        sb.from('app_settings').select('key, value').in('key', ['match_settings', 'price_estimate']),
         sb.from('match_dismissals').select('lead_deal_id, owner_deal_id, reason'),
       ]);
-      return { matchSettings: must(set)?.value || null, dismissals: must(dis) };
+      const rows = must(set) || [], get = (k) => rows.find(r => r.key === k)?.value || null;
+      return { matchSettings: get('match_settings'), priceEstimate: get('price_estimate'), dismissals: must(dis) };
     },
     async saveMatchSettings(v) { return must(await sb.rpc('save_match_settings', { p: v })); },
+    async savePriceEstimate(v) { return must(await sb.rpc('save_price_estimate', { p: v })); },
     async dismissMatch(lead, owner, reason) { must(await sb.rpc('dismiss_match', { p_lead: lead, p_owner: owner, p_reason: reason })); },
     async restoreMatch(lead, owner) { must(await sb.rpc('restore_match', { p_lead: lead, p_owner: owner })); },
     async cancelSigning(id) { must(await sb.rpc('signing_cancel', { p_id: id })); },
@@ -791,7 +793,7 @@ async function reload() {
     if (FEATURES.signing) try { Object.assign(S.data, await DB.loadSigning()); } catch (e) { console.warn('signing', e); }
     S.data.shares = [];
     try { S.data.shares = await DB.loadShares(); } catch (e) { console.warn('shares', e); }   // never blocks the CRM
-    S.data.matchSettings = null; S.data.dismissals = [];
+    S.data.matchSettings = null; S.data.priceEstimate = null; S.data.dismissals = [];
     try { Object.assign(S.data, await DB.loadMatches()); } catch (e) { console.warn('matches', e); }   // defaults if it fails
   }
   catch (e) { console.error(e); S.loadError = e; }
@@ -1341,10 +1343,10 @@ function mountMatchSection(module, d) {
 /* ════════════ settings ════════════ */
 // הגדרות: one screen (Galli, round 5): match must-conditions, weights and score colours
 function settingsView() {
-  const s = structuredClone(matchSettings());
+  const s = structuredClone(matchSettings()), pe = priceSettings();
   const html = `${topbar('הגדרות', '#/')}
   <form class="content ms-form" id="ms-form" novalidate>
-    <p class="ms-intro">הגדרות ההתאמות בין מתעניינים לנכסים.</p>
+    <p class="ms-intro">הגדרות ההתאמות בין מתעניינים לנכסים, והערכת השווי של נכסים למכירה.</p>
     <section class="form-section"><h2>תנאי חובה</h2>
       <p class="hint">התאמה שלא עומדת בתנאי חובה לא תוצג בכלל.</p>
       ${Match.MUSTS.map(([k, label]) => `<label class="ms-must"><input type="checkbox" name="must" value="${k}" ${s.must[k] ? 'checked' : ''}><span>${label}</span></label>`).join('')}
@@ -1369,12 +1371,27 @@ function settingsView() {
       </div>
       <p class="field-error" id="c-err" hidden></p>
     </section>
+    <section class="form-section"><h2>הערכת שווי (מסחרי)</h2>
+      <p class="hint pe-hint">מוצגת בנכסים למכירה: שטח בנוי × מחיר למ״ר, ועוד שטח מגרש בדונמים × מחיר לדונם.</p>
+      <div class="field"><label for="pe-built">מחיר למ״ר בנוי</label>
+        <div class="affix"><input class="input num" id="pe-built" inputmode="numeric" dir="ltr" autocomplete="off" value="${fmt.num(pe.built_per_sqm)}"><span>₪</span></div></div>
+      <div class="field"><label for="pe-plot">מחיר לדונם מגרש</label>
+        <div class="affix"><input class="input num" id="pe-plot" inputmode="numeric" dir="ltr" autocomplete="off" value="${fmt.num(pe.plot_per_dunam)}"><span>₪</span></div></div>
+      <p class="pe-example" id="pe-example" aria-live="polite"></p>
+      <p class="field-error" id="pe-err" hidden></p>
+    </section>
     <div class="sticky-save">
       <button class="btn primary block" type="submit" id="ms-save">שמירה</button>
       <button class="link" type="button" id="ms-reset">שחזור ברירת המחדל</button></div>
   </form>`;
   const mount = () => {
     const form = $('#ms-form');
+    const peVals = () => { const b = parseNum($('#pe-built').value), p = parseNum($('#pe-plot').value);
+      return b != null && p != null ? { built_per_sqm: b, plot_per_dunam: p } : null; };
+    for (const id of ['pe-built', 'pe-plot']) {
+      $('#' + id).addEventListener('input', () => { Dirty.on = true; draw(); });
+      $('#' + id).addEventListener('blur', (e) => { const n = parseNum(e.target.value); e.target.value = n == null ? '' : fmt.num(n); });
+    }
     const total = () => Object.values(s.weights).reduce((a, b) => a + b, 0);
     const colorErr = () => {
       const g = s.colors.green, y = s.colors.yellow, ok = (x) => Number.isInteger(x) && x >= 0 && x <= 100;
@@ -1388,7 +1405,11 @@ function settingsView() {
       $('#c-orange').textContent = Number.isInteger(s.colors.yellow) && s.colors.yellow > 0 ? s.colors.yellow - 1 : '—';
       $('#c-yellow-to').textContent = Number.isInteger(s.colors.green) && s.colors.green > 0 ? s.colors.green - 1 : '—';
       $('#c-err').textContent = ce; $('#c-err').hidden = !ce;
-      $('#ms-save').disabled = t !== 100 || !!ce;
+      const pv = peVals(), pErr = pv ? '' : 'יש להזין מחיר בשני השדות';
+      $('#pe-err').textContent = pErr; $('#pe-err').hidden = !pErr;
+      const ex = pv && estimateValue(500, 1000, pv);
+      $('#pe-example').innerHTML = ex ? `לדוגמה: 500 מ״ר בנוי + דונם מגרש = <strong>${fmt.ltr(fmt.money(ex.total))}</strong>` : '';
+      $('#ms-save').disabled = t !== 100 || !!ce || !pv;
     };
     form.addEventListener('click', (e) => {
       const b = e.target.closest('.ms-step'); if (!b) return;
@@ -1403,12 +1424,16 @@ function settingsView() {
     $('#ms-reset').onclick = () => {
       Object.assign(s.weights, Match.DEFAULTS.weights); Object.assign(s.must, Match.DEFAULTS.must); Object.assign(s.colors, Match.DEFAULTS.colors);
       $$('input[name=must]', form).forEach(i => { i.checked = s.must[i.value]; });
-      $('#c-green').value = s.colors.green; $('#c-yellow').value = s.colors.yellow; Dirty.on = true; draw();
+      $('#c-green').value = s.colors.green; $('#c-yellow').value = s.colors.yellow;
+      $('#pe-built').value = fmt.num(PRICE_DEFAULTS.built_per_sqm); $('#pe-plot').value = fmt.num(PRICE_DEFAULTS.plot_per_dunam); Dirty.on = true; draw();
     };
     form.onsubmit = async (e) => {
-      e.preventDefault(); if (total() !== 100 || colorErr()) return;
+      e.preventDefault(); const pv = peVals(); if (total() !== 100 || colorErr() || !pv) return;
       const btn = $('#ms-save'); btn.disabled = true;
-      try { S.data.matchSettings = await DB.saveMatchSettings(s); Dirty.on = false; toast('ההגדרות נשמרו'); draw(); }
+      try {
+        const [m, p] = await Promise.all([DB.saveMatchSettings(s), DB.savePriceEstimate(pv)]);
+        S.data.matchSettings = m; S.data.priceEstimate = p; Dirty.on = false; toast('ההגדרות נשמרו'); draw();
+      }
       catch (ex) { console.error(ex); toast('השמירה נכשלה. נסי שוב.'); btn.disabled = false; }
     };
     Dirty.hash = location.hash; draw();
@@ -1455,9 +1480,9 @@ function cardView(module, id) {
     add('קטגוריה', esc(catText(d)));
     add('שטח בנוי', has(d.built_sqm) ? fmt.bi(fmt.size(d.built_sqm, 'sqm')) : '');
     add('שטח מגרש', has(d.plot_sqm) ? fmt.bi(fmt.size(d.plot_sqm, 'sqm')) : '');
-    const perEst = d.ai_price_per_sqm || estimatePricePerSqm(optText(d.purpose_id), +d.built_sqm);
-    add('הערכת מחיר', perEst && +d.built_sqm > 0
-      ? `${fmt.ltr(fmt.money(perEst * d.built_sqm))} <small>(הערכה · ${fmt.ltr(fmt.money(perEst))} למ״ר)</small>` : '');
+    const est = d.deal_kind === 'sale' ? estimateValue(d.built_sqm, d.plot_sqm) : null;
+    add('הערכת שווי', est ? `${fmt.ltr(fmt.money(est.total))} <small>(הערכה${est.built && est.plot
+      ? ` · בנוי ${fmt.ltr(fmt.money(est.built))} · מגרש ${fmt.ltr(fmt.money(est.plot))}` : ''})</small>` : '');
     add('תיאור', esc(d.description));
     add(MEDIA_LABEL, photoStrip(d));
     sec = 'location';
@@ -2317,9 +2342,9 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
       $('#rented-block').hidden = !(kind && radio('is_rented') === 'true');
       const price = parseNum(val('asking_price')), rent = parseNum(val('monthly_rent')), built = parseNum(val('built_sqm'));
       $('#yield').textContent = price && rent ? `תשואה: ${fmt.pct(rent * 12 / price * 100)}` : 'תשואה: מלאי מחיר ושכירות';
-      const est = estimatePricePerSqm($('#purpose_id').selectedOptions[0]?.textContent, built);
+      const est = estimateValue(built, parseNum(val('plot_sqm')));
       $('#sale-calc').innerHTML = `<div>מחיר למ״ר מבוקש: ${price && built ? fmt.ltr(fmt.money(price / built)) : '—'}</div>
-        <div>הערכת מחיר למ״ר: ${est ? fmt.ltr(fmt.money(est)) : '—'} <small>(הערכה)</small></div>`;
+        <div>הערכת שווי: ${est ? fmt.ltr(fmt.money(est.total)) : '—'} <small>(הערכה)</small></div>`;
     }
   };
 
@@ -2730,7 +2755,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
         lat: pin.lat, lng: pin.lng, address: val('address').trim() || null, description: val('description').trim() || null,
         notes: val('owner_notes').trim() || null, deal_kind: kind,
         asking_price: parseNum(val('asking_price')), is_rented: rented, monthly_rent: rented ? parseNum(val('monthly_rent')) : null,
-        ai_price_per_sqm: kind === 'sale' ? estimatePricePerSqm($('#purpose_id').selectedOptions[0]?.textContent, parseNum(val('built_sqm'))) : null,
+        ai_price_per_sqm: null,   // the estimate is computed live from הגדרות (017), never stored
         category_ids: picked('category_ids'), custom };
     }
     if (uploading) { toast('רגע, התמונות עדיין עולות'); return; }

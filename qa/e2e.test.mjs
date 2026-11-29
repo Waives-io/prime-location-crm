@@ -446,12 +446,12 @@ try {
   await page.fill('#owner_notes', 'מושכר לרשת עד 2028');
   const sale = await text('#sale-calc');
   assert.match(sale, /מחיר למ״ר מבוקש: ₪ 20,000/);
-  assert.match(sale, /הערכת מחיר למ״ר: ₪ 16,100/);
+  assert.match(sale, /הערכת שווי: ₪ 856,000/);   // 100 sqm × 4,000 + 0.12 dunam × 3,800,000
   assert.match(sale, /הערכה/);
   await page.click('#save');
   await page.waitForSelector('.card-head');
   const saved = await page.evaluate(() => PL_TEST_DB._db.owner.find(d => d.address === 'הגפן 5, קריית גת'));
-  assert.equal(saved.is_rented, true); assert.equal(saved.monthly_rent, 10000); assert.equal(saved.ai_price_per_sqm, 16100);
+  assert.equal(saved.is_rented, true); assert.equal(saved.monthly_rent, 10000); assert.equal(saved.ai_price_per_sqm, null);
   assert.equal(saved.notes, 'מושכר לרשת עד 2028');
   assert.match(await text('.dl'), /תשואה\s*6\.0%/); assert.match(await text('.dl'), /מושכר לרשת עד 2028/);
   ok('sale + rented: monthly rent and yield on the sale too; owner notes saved and shown');
@@ -466,10 +466,10 @@ try {
   await page.waitForFunction(() => PL_TEST_DB.files.size === 2);
   assert.equal(await page.evaluate(() => PL_TEST_DB._db.owner.find(d => d.address === 'הגפן 5, קריית גת').photos.length), 1);
   ok('leaving an edit without saving removes the photos uploaded in it; saved photos stay');
-  assert.match(await text('.dl'), /הערכת מחיר\s*₪ 1,610,000/);
+  assert.match(await text('.dl'), /הערכת שווי\s*₪ 856,000\s*\(הערכה · בנוי ₪ 400,000 · מגרש ₪ 456,000\)/);
   const dts = await page.locator('.dl dt').allInnerTexts();
-  assert.equal(dts.indexOf('הערכת מחיר'), dts.indexOf('שטח מגרש') + 1);
-  ok('sale → asking ₪/sqm + estimate labelled "הערכה"; owner card shows "הערכת מחיר" right after the areas');
+  assert.equal(dts.indexOf('הערכת שווי'), dts.indexOf('שטח מגרש') + 1);
+  ok('sale → asking ₪/sqm + "הערכת שווי" (built × 4,000 + plot dunams × 3.8M) labelled "הערכה"; on the card right after the areas, with the split');
 
   /* remove an added field */
   await page.goto(BASE + '#/m/lead/new'); await page.waitForSelector('#deal-form');

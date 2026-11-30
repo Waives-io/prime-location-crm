@@ -291,7 +291,7 @@ try {
   assert.match(await text('.dl'), /קומה\s*3/);
   assert.match(await text('.dl'), /להשקעה, לחכור, לקנות/); // needs keep the order they were picked in
   const dtOrder = await page.locator('.dl dt').allInnerTexts();
-  assert.ok(dtOrder.indexOf('קומה') > dtOrder.indexOf('גובה נדרש') && dtOrder.indexOf('קומה') < dtOrder.indexOf('כתובת / אזור'), dtOrder.join(','));
+  assert.ok(dtOrder.indexOf('קומה') > dtOrder.indexOf('גובה נדרש') && dtOrder.indexOf('קומה') < dtOrder.indexOf('אזור חיפוש'), dtOrder.join(','));
   ok('duplicate: prefilled form, today\'s date; "+ שדה חדש" inside "הנכס" appears there in the form and on the card');
   const leadsActive = await page.evaluate(() => PL_TEST_DB._db.lead.filter(d => d.status === 'active').length);
   assert.equal(leadsActive, 4);
@@ -376,7 +376,7 @@ try {
   await page.click('#save');
   await page.waitForSelector('[data-field=company_name].invalid');
   await fill('#company_name', 'חברת בדיקה');
-  await page.selectOption('#purpose_id', { label: 'חנות' });
+  await page.click('#purpose_ids label:has-text("חנות")');   // owners: several purposes (018)
   await fill('#built_sqm', '100'); await fill('#plot_sqm', '120');
   await page.locator('#form-map').click({ position: { x: 180, y: 120 } });
   await page.waitForFunction(() => document.querySelector('#address').value === 'הגפן 5, קריית גת');
@@ -446,7 +446,7 @@ try {
   await page.fill('#owner_notes', 'מושכר לרשת עד 2028');
   const sale = await text('#sale-calc');
   assert.match(sale, /מחיר למ״ר מבוקש: ₪ 20,000/);
-  assert.match(sale, /הערכת שווי: ₪ 856,000/);   // 100 sqm × 4,000 + 0.12 dunam × 3,800,000
+  assert.match(sale, /הערכת שווי לפי הנוסחה: ₪ 856,000/);   // 100 sqm × 4,000 + 0.12 dunam × 3,800,000
   assert.match(sale, /הערכה/);
   await page.click('#save');
   await page.waitForSelector('.card-head');

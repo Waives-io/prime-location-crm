@@ -852,4 +852,141 @@ assert.equal((await q(`select value->>'built_per_sqm' v from app_settings where 
 await as('authenticated', OTHER, () => fails(() => q('select save_price_estimate($1::jsonb)', [{ built_per_sqm: 1, plot_per_dunam: 1 }])));
 ok('017: runs twice; defaults 4,000 / 3,800,000; Leah saves whole shekels, reads them back; negative / text refused; no direct writes; a rerun keeps her prices; non-members refused');
 
+// ---- 018: במו״מ, several purposes, project, manual value, client address, birthday, documents
+const r9Sql = readFileSync(new URL('../supabase/018_round9.sql', import.meta.url), 'utf8');
+await db.exec(`alter table storage.objects add column if not exists metadata jsonb`);
+const before18 = (await cnt())[0];
+await db.exec(r9Sql); await db.exec(r9Sql);
+assert.deepEqual((await cnt())[0], before18);
+const pIds = (await q(`select id, value from option_lists where list_key = 'owner_purpose' and not hidden order by sort limit 2`));
+assert.equal(pIds.length, 2);
+const oRentPurp = (await q('select purpose_id, purpose_ids from owner_deals where id=$1', [oRent]))[0];
+assert.deepEqual(oRentPurp.purpose_ids, oRentPurp.purpose_id ? [oRentPurp.purpose_id] : [], 'backfilled from purpose_id');
+ok('018: runs twice; nothing deleted; owner purpose_ids backfilled');
+
+const o18 = '77777777-7777-4777-8777-777777777771', l18 = '77777777-7777-4777-8777-777777777772';
+const ownerC = { phone: '0547777001', name: 'חברה פרויקט', entity_type: 'company', company_name: 'יזמות בע"מ' };
+await as('authenticated', LEAH, async () => {
+  const save = (p) => q('select save_owner_deal($1::jsonb)', [{ id: o18, v: 2, contact: ownerC, built_sqm: 500, plot_sqm: 1000, deal_kind: 'sale', asking_price: 6000000, ...p }]);
+  const row = async () => (await q('select purpose_id, purpose_ids, project_name, value_override::float v from owner_deals where id=$1', [o18]))[0];
+  await save({ purpose_id: pIds[1].id, purpose_ids: [pIds[1].id, pIds[0].id, pIds[1].id], project_name: '  מגדל   הים ', value_override: 7000000 });
+  let r = await row();
+  assert.deepEqual(r.purpose_ids, [pIds[1].id, pIds[0].id], 'order kept, duplicates removed'); assert.equal(r.purpose_id, pIds[1].id, 'purpose_id = the first');
+  assert.equal(r.project_name, 'מגדל הים', 'trimmed, spaces collapsed'); assert.equal(r.v, 7000000);
+  // an older app (only purpose_id, no new keys): same first purpose keeps the others, project + value kept
+  await save({ purpose_id: pIds[1].id }); r = await row();
+  assert.deepEqual(r.purpose_ids, [pIds[1].id, pIds[0].id]); assert.equal(r.project_name, 'מגדל הים'); assert.equal(r.v, 7000000);
+  await save({ purpose_id: pIds[0].id }); r = await row();
+  assert.deepEqual(r.purpose_ids, [pIds[0].id], 'a different first purpose replaces them');
+  await save({ purpose_id: null, purpose_ids: [], project_name: '   ', value_override: null }); r = await row();
+  assert.deepEqual(r.purpose_ids, []); assert.equal(r.purpose_id, null); assert.equal(r.project_name, null); assert.equal(r.v, null);
+  await save({ value_override: -5 }); assert.equal((await row()).v, null, 'a non-positive value is not stored');
+  await fails(() => save({ purpose_ids: ['00000000-0000-4000-8000-000000000000'] }));
+  // share + signing show all purposes
+  await save({ purpose_id: pIds[0].id, purpose_ids: [pIds[0].id, pIds[1].id] });
+  const lead = (await q(`select id from lead_deals where not is_draft limit 1`))[0];
+  const sh = (await q('select share_create($1::jsonb) r', [{ owner_deal_id: o18, lead_id: lead.id, photos: [] }]))[0].r;
+  assert.equal((await q('select snapshot->>\'purpose\' p from property_shares where id=$1', [sh.id]))[0].p, `${pIds[0].value}, ${pIds[1].value}`);
+  const sg = (await q('select signing_create($1::jsonb) r', [{ owner_deal_id: o18, kind: 'owner_order', fee_value: 2 }]))[0].r;
+  assert.equal((await q('select teaser_snapshot->>\'purpose\' p from signing_requests where id=$1', [sg.id]))[0].p, `${pIds[0].value}, ${pIds[1].value}`);
+  await fails(() => q('select signing_create($1::jsonb)', [{ owner_deal_id: oRent, kind: 'owner_order', fee_value: 13 }]), /עד 12/);
+  await fails(() => q('select share_create_014($1::jsonb)', [{ owner_deal_id: o18, lead_id: lead.id }]), /denied/);
+  await fails(() => q('select owner_purposes_text($1)', [o18]), /denied/);
+});
+await q(`update owner_deals set status = 'closed', closed_at = now() where id=$1`, [o18]);
+await as('authenticated', LEAH, () => fails(() => q('select signing_create($1::jsonb)', [{ owner_deal_id: o18, kind: 'owner_order', fee_value: 1 }]), /אינו פעיל/));
+await q(`update owner_deals set status = 'active', closed_at = null where id=$1`, [o18]);
+ok('018: owner purposes — order kept, purpose_id = first; older app keeps / replaces like 008; project trimmed; manual value; blanks clear; share + signing snapshots list all purposes; 015 checks (rent fee, closed property) still apply; old functions not callable');
+
+await as('authenticated', LEAH, async () => {
+  const c = { phone: '0547777002', name: 'מתעניין כתובת', entity_type: 'private' };
+  const save = (cx) => q('select save_lead_deal($1::jsonb)', [{ id: l18, contact: { ...c, ...cx } }]);
+  const get = async () => (await q(`select address, address_city, address_lat, address_lng, birth_day, birth_month, birth_year, email from contacts where phone='054-7777002'`))[0];
+  await save({ address: ' הרצל 5, אשדוד ', address_city: 'אשדוד', address_lat: 31.8, address_lng: 34.65, birth_day: 29, birth_month: 2, birth_year: null, email: 'a@b.co' });
+  let r = await get();
+  assert.deepEqual([r.address, r.address_city, r.address_lat, r.address_lng, r.birth_day, r.birth_month, r.birth_year], ['הרצל 5, אשדוד', 'אשדוד', 31.8, 34.65, 29, 2, null]);
+  await save({}); r = await get();   // an older app / an untouched field: nothing sent → kept
+  assert.equal(r.address, 'הרצל 5, אשדוד'); assert.equal(r.birth_month, 2); assert.equal(r.email, 'a@b.co');
+  // owner form never sends the address
+  await q('select save_owner_deal($1::jsonb)', [{ v: 2, contact: { ...c, birth_day: 3, birth_month: 4, birth_year: 1980 }, deal_kind: 'rent' }]);
+  r = await get(); assert.equal(r.address, 'הרצל 5, אשדוד'); assert.deepEqual([r.birth_day, r.birth_month, r.birth_year], [3, 4, 1980]);
+  await save({ address: 'רק טקסט', address_city: 'x', address_lat: 'abc', address_lng: 34.7 }); r = await get();
+  assert.deepEqual([r.address, r.address_lat, r.address_lng], ['רק טקסט', null, null], 'no valid point → text only');
+  await save({ address: 'לונדון', address_city: 'London', address_lat: 51.5, address_lng: -0.1 }); r = await get();
+  assert.equal(r.address_lat, null, 'a point outside Israel is not stored');
+  await save({ address: '', address_city: 'אשדוד', address_lat: 31.8, address_lng: 34.65, birth_month: null }); r = await get();
+  assert.deepEqual([r.address, r.address_city, r.address_lat, r.birth_day, r.birth_month, r.birth_year], [null, null, null, null, null, null], 'empty clears all');
+  await fails(() => save({ birth_day: 29, birth_month: 2, birth_year: 2023 }), /check/);
+  await fails(() => save({ birth_day: 31, birth_month: 4 }), /check/);
+  await fails(() => save({ birth_day: 5, birth_month: 13 }), /check/);
+  await save({ birth_day: 29, birth_month: 2, birth_year: 2024 });
+  await fails(() => save({ birth_day: null, birth_month: 5 }), /check/);
+});
+ok('018: client address + birthday on the shared contact — saved, kept when not sent (older app, owner form), text-only without a valid point in Israel, empty clears; 29/2 only without a year or in a leap year; impossible dates refused');
+
+await as('authenticated', LEAH, async () => {
+  const lead = (await q(`select id from lead_deals where not is_draft limit 1`))[0].id;
+  const t1 = (await q('select progress_match($1, $2) t', [lead, o18]))[0].t;
+  const t2 = (await q('select progress_match($1, $2) t', [lead, o18]))[0].t;
+  assert.equal(+t1, +t2, 'the first date is kept');
+  await q('select dismiss_match($1, $2, $3)', [lead, o18, 'מחיר']);
+  assert.equal((await q('select count(*)::int n from match_progress'))[0].n, 1, 'dismissing keeps the progress row');
+  await q('select restore_match($1, $2)', [lead, o18]);
+  await q('select unprogress_match($1, $2)', [lead, o18]);
+  assert.equal((await q('select count(*)::int n from match_progress'))[0].n, 0);
+  const old = new Date(Date.now() - 20 * 864e5).toISOString();
+  assert.equal(+(await q('select progress_match($1, $2, $3) t', [lead, o18, old]))[0].t, +new Date(old), 'undo restores the original date');
+  await fails(() => q('select progress_match($1, $2, $3)', [lead, o18, new Date(Date.now() + 864e5).toISOString()]), /תאריך/);
+  await fails(() => q('select progress_match($1, $2, $3)', [lead, o18, '2001-01-01']), /תאריך/);
+  await fails(() => q('insert into match_progress values ($1, $2, now())', [lead, oRent]));
+});
+for (const role of ['anon', 'authenticated']) await as(role, role === 'anon' ? null : OTHER, async () => {
+  await fails(() => q('select progress_match($1, $2)', [l18, o18]));
+  assert.equal((await q('select * from match_progress').catch(() => [])).length, 0);
+});
+ok('018: במו״מ — first date kept; dismiss keeps it (restore brings it back); unmark; undo restores a past date, future / very old refused; no direct writes; closed to anon and non-members');
+
+const docPath = (n) => `${o18}/8c8c8c8c-8c8c-4c8c-8c8c-8c8c8c8c8c8${n}.pdf`;
+await as('authenticated', LEAH, async () => {
+  await fails(() => q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: docPath(1), name: 'מצגת.pdf' }]), /לא הועלה/);
+  await q(`insert into storage.objects (bucket_id, name, metadata) values ('deal-docs', $1, '{"size": 1048576}')`, [docPath(1)]);
+  const d = (await q('select doc_add($1::jsonb) r', [{ owner_deal_id: o18, path: docPath(1), name: 'מצגת\nנכס.pdf', size: 1 }]))[0].r;
+  assert.equal(d.size_bytes, 1048576, 'size from storage, not from the app'); assert.equal(d.name, 'מצגת נכס.pdf');
+  await fails(() => q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: `${o18}/x.exe` }]), /סוג קובץ/);
+  await fails(() => q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: `${oRent}/8c8c8c8c-8c8c-4c8c-8c8c-8c8c8c8c8c81.pdf` }]), /סוג קובץ/);
+  await fails(() => q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: `${o18}/../${docPath(1)}` }]), /סוג קובץ/);
+  await q(`insert into storage.objects (bucket_id, name, metadata) values ('deal-docs', $1, '{"size": 30000000}')`, [docPath(2)]);
+  await fails(() => q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: docPath(2), name: 'big.pdf' }]), /25MB/);
+  await q(`delete from storage.objects where name=$1`, [docPath(2)]);
+  assert.equal((await q('select count(*)::int n from storage.objects where name=$1', [docPath(2)]))[0].n, 0, 'an unregistered file can be deleted');
+  assert.equal((await q('delete from storage.objects where name=$1 returning id', [docPath(1)])).length, 0, 'a registered file cannot be deleted');
+  for (let i = 0; i < 9; i++) {
+    const pth = `${o18}/9d9d9d9d-9d9d-4d9d-8d9d-9d9d9d9d9d9${i}.docx`;
+    await q(`insert into storage.objects (bucket_id, name, metadata) values ('deal-docs', $1, '{"size": 10}')`, [pth]);
+    await q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: pth, name: `d${i}.docx` }]);
+  }
+  const p11 = `${o18}/9d9d9d9d-9d9d-4d9d-8d9d-9d9d9d9d9da0.pptx`;
+  await q(`insert into storage.objects (bucket_id, name, metadata) values ('deal-docs', $1, '{"size": 10}')`, [p11]);
+  await fails(() => q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: p11, name: 'x.pptx' }]), /עד 10/);
+  assert.equal((await q('select doc_remove($1) p', [d.id]))[0].p, docPath(1));
+  assert.equal((await q('delete from storage.objects where name=$1 returning id', [docPath(1)])).length, 1, 'after doc_remove the file can be deleted');
+  await fails(() => q('insert into property_documents (owner_deal_id, path, name, size_bytes) values ($1, $2, $3, 1)', [o18, docPath(3), 'x']));
+});
+assert.equal((await q(`select public from storage.buckets where id = 'deal-docs'`))[0].public, false);
+for (const role of ['anon', 'authenticated']) await as(role, role === 'anon' ? null : OTHER, async () => {
+  assert.equal((await q('select * from property_documents').catch(() => [])).length, 0);
+  assert.equal((await q(`select * from storage.objects where bucket_id = 'deal-docs'`).catch(() => [])).length, 0);
+  await fails(() => q(`insert into storage.objects (bucket_id, name) values ('deal-docs', $1)`, [`${o18}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf`]));
+});
+await as('authenticated', LEAH, async () => {
+  await fails(() => q(`insert into storage.objects (bucket_id, name) values ('deal-docs', $1)`, [`${o18}/x.exe`]), /row-level security/);
+  await fails(() => q(`insert into storage.objects (bucket_id, name) values ('deal-docs', $1)`, ['loose.pdf']), /row-level security/);
+  await fails(() => q('select doc_add($1::jsonb)', [{ owner_deal_id: o18, path: docPath(4) }]));
+});
+await as('service_role', null, async () => {
+  const lead = (await q(`select token from property_shares where owner_deal_id=$1 limit 1`, [o18]))[0];
+  assert.ok(!JSON.stringify((await q('select share_public_get($1) r', [lead.token]))[0].r).includes('.docx'), 'documents never on the share page');
+});
+ok('018: documents — registered only when the file is really in the private bucket; size from storage (≤ 25MB); exact path of this property, pdf / ppt(x) / doc(x) only; up to 10 per property; a registered file cannot be deleted, after removal it can; no direct writes; hidden from anon and non-members; never on the share page');
+
 console.log(`\nDB tests passed: ${pass}`);

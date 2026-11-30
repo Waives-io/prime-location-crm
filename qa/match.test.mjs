@@ -112,5 +112,23 @@ try {
   assert.deepEqual([gone[0].owner.id, gone[0].score], ['C', null]); assert.match(gone[0].reasons[0], /תנאי חובה/);
   ok('all pairs: blocked left out, best first; dismissed hidden, listed in "נדחו" (even when it no longer scores)');
 
+  // 018: several purposes on a property; "במו״מ"
+  let pp = Match.score(lead({ purpose_ids: ['lp3'] }), owner({ purpose_id: 'op1', purpose_ids: ['op1', 'op3'] }), S, text).parts.find(p => p.key === 'purpose');
+  assert.equal(pp.value, 0); assert.equal(pp.why, 'ייעוד שונה (מחסן, תעשייה)');
+  pp = Match.score(lead({ purpose_ids: ['lp2'] }), owner({ purpose_id: 'op1', purpose_ids: ['op1', 'op2'] }), S, text).parts.find(p => p.key === 'purpose');
+  assert.deepEqual([pp.value, pp.why], [1, 'ייעוד: חנות'], 'the second purpose matches');
+  assert.deepEqual(Match.ownMissing(owner({ purpose_id: null, purpose_ids: ['op2'] }), 'owner', text), []);
+  ok('a property with several purposes: one in common is enough, the matched one is named; none → all listed');
+
+  const prog = new Map([['L|B', '2026-11-01T10:00:00Z'], ['L|C', '2026-11-20T10:00:00Z'], ['L|A', '2026-11-25T10:00:00Z']]);
+  let pl = Match.all([lead()], owners, S, text, { progress: prog, dismissed: new Set(['L|A']) });
+  assert.deepEqual(pl.map(x => [x.owner.id, x.inProgress]), [['C', true], ['B', true]], 'newest mark first; a blocked pair in progress is kept; dismissed wins');
+  assert.equal(pl[0].score, null); assert.match(pl[0].reasons[0], /תנאי חובה/);
+  pl = Match.all([lead()], owners, S, text, { progress: prog, dismissed: new Set(['L|A']), showDismissed: true });
+  assert.deepEqual(pl.map(x => [x.owner.id, x.inProgress, x.since]), [['A', false, '2026-11-25T10:00:00Z']], 'נדחו: dismissed only, mark kept for restore');
+  pl = Match.all([lead()], owners, S, text, { progress: new Map([['L|B', '2026-11-01T10:00:00Z']]) });
+  assert.deepEqual(pl.map(x => x.owner.id), ['B', 'A'], 'in progress before a better score');
+  ok('"במו״מ": always listed and first (even when it no longer passes); dismissed wins; נדחו keeps the mark');
+
   console.log(`\nMatch engine passed: ${pass}`);
 } catch (e) { console.error('\n✗ FAILED:', e.message); process.exitCode = 1; }

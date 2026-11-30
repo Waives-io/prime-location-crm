@@ -55,7 +55,7 @@
       if (!n(deal.size_min) && !n(deal.size_max) && !n(deal.size_value)) out.push('גודל');
       if (!ids(deal.need_ids, deal.need_id).some(id => NEED_KIND[text(id)])) out.push('צורך (לשכור / לקנות)');
     } else {
-      if (!deal.purpose_id) out.push('ייעוד');
+      if (!ids(deal.purpose_ids, deal.purpose_id).length) out.push('ייעוד');
       if (!(+deal.built_sqm > 0) && !(+deal.plot_sqm > 0)) out.push('גודל');
       if (!deal.deal_kind) out.push('סוג עסקה');
     }
@@ -79,11 +79,11 @@
         : { value: 0, why: 'קטגוריה שונה' };
     },
     purpose(lead, owner, text) {
-      const lp = ids(lead.purpose_ids, lead.purpose_id).map(text).filter(Boolean), op = text(owner.purpose_id);
-      if (!lp.length || !op) return { value: null, why: 'ייעוד לא מולא' };
-      const ow = new Set(words(op));
-      const hit = lp.find(t => t === op || words(t).some(w => ow.has(w)));
-      return hit ? { value: 1, why: `ייעוד: ${op}` } : { value: 0, why: `ייעוד שונה (${op})` };
+      // a property can have several purposes (018): one in common is enough
+      const lp = ids(lead.purpose_ids, lead.purpose_id).map(text).filter(Boolean), ops = ids(owner.purpose_ids, owner.purpose_id).map(text).filter(Boolean);
+      if (!lp.length || !ops.length) return { value: null, why: 'ייעוד לא מולא' };
+      const hit = ops.find(op => { const ow = new Set(words(op)); return lp.some(t => t === op || words(t).some(w => ow.has(w))); });
+      return hit ? { value: 1, why: `ייעוד: ${hit}` } : { value: 0, why: `ייעוד שונה (${ops.join(', ')})` };
     },
     area(lead, owner) {
       const r = num(lead.radius_m), a = { lat: num(lead.lat), lng: num(lead.lng) }, b = { lat: num(owner.lat), lng: num(owner.lng) };
@@ -155,17 +155,22 @@
     return { status: 'ok', score: value, parts, partial: W < total, reasons };
   }
 
-  // all pairs that pass, best first; dismissed: Set of "leadId|ownerId"
-  function all(leads, owners, settings, text, { dismissed = new Set(), showDismissed = false } = {}) {
+  // all pairs that pass, best first. dismissed: Set of "leadId|ownerId"; progress: Map "leadId|ownerId" → since ("במו״מ").
+  // Dismissed wins everywhere. Without showDismissed: not dismissed; a pair "במו״מ" is always kept (even if it no longer
+  // passes) and comes first. With showDismissed: only dismissed pairs (a "במו״מ" mark stays and returns on restore).
+  function all(leads, owners, settings, text, { dismissed = new Set(), showDismissed = false, progress = new Map() } = {}) {
     const out = [];
     for (const l of leads) for (const o of owners) {
       const key = `${l.id}|${o.id}`;
       if (dismissed.has(key) !== showDismissed) continue;
+      const since = progress.get(key) || null, inProgress = !!since && !showDismissed;
       const r = score(l, o, settings, text);
-      if (r.status === 'ok') out.push({ key, lead: l, owner: o, ...r });
-      else if (showDismissed) out.push({ key, lead: l, owner: o, ...r, score: null, reasons: r.missing ? ['חסרים פרטים: ' + r.missing.join(', ')] : ['לא עומד בתנאי חובה: ' + r.reason] });
+      if (r.status === 'ok') out.push({ key, lead: l, owner: o, ...r, inProgress, since });
+      else if (showDismissed || inProgress) out.push({ key, lead: l, owner: o, ...r, score: null, inProgress, since,
+        reasons: r.missing ? ['חסרים פרטים: ' + r.missing.join(', ')] : ['לא עומד בתנאי חובה: ' + r.reason] });
     }
-    return out.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || Number(!!a.partial) - Number(!!b.partial));
+    return out.sort((a, b) => Number(b.inProgress) - Number(a.inProgress) || (a.inProgress && b.inProgress ? String(b.since).localeCompare(String(a.since)) : 0)
+      || (b.score ?? -1) - (a.score ?? -1) || Number(!!a.partial) - Number(!!b.partial));
   }
 
   const Match = { DEFAULTS, CRITERIA, LABEL, MUSTS, settingsOf, band, ownMissing, score, all, km };

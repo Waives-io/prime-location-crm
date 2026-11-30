@@ -422,9 +422,8 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}
 .home-matches,.home-settings{background:#fff;border-width:3px}
 .home-matches::after{content:none;display:none}
 
-/* Long multi-selects stay readable without turning the form into a wall of pills. */
-#category_ids{max-height:188px;overflow:auto;align-content:flex-start;padding:4px 3px 8px;margin-inline:-3px;scrollbar-width:thin;scrollbar-color:var(--ink) var(--surface)}
-#category_ids::after{content:"";flex-basis:100%;height:1px}
+/* Form categories stay in the page flow, so the links below never cover them. */
+#category_ids{align-content:flex-start;padding:4px 3px 8px;margin-inline:-3px}
 
 /* Category filters and bottom-sheet picker. */
 .cat-filter{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:5px 4px 10px;margin:0 -4px 10px;scrollbar-width:thin}
@@ -574,6 +573,54 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 .sh-list a{display:flex;flex-direction:column;gap:3px;min-height:var(--tap);padding:13px 14px;border:2px solid var(--ink);border-radius:12px;background:#fff;box-shadow:3px 3px 0 var(--ink);text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
 .sh-list a:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .sh-list .meta{color:var(--charcoal);font-size:.88rem;line-height:1.4}
+
+/* Round 9: negotiation state, project rows, documents and compact contact details. */
+.match-row.in-progress{position:relative;background:#FFFBE0}
+.match-row.in-progress::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;width:6px;background:var(--yellow);border-inline-start:2px solid var(--ink);pointer-events:none}
+.m-progress{display:table;width:max-content;max-width:100%;margin:0 0 8px;padding:3px 9px;border:1.5px solid var(--ink);border-radius:999px;background:var(--yellow);box-shadow:2px 2px 0 var(--ink);font-size:.76rem;font-weight:800;line-height:1.25;white-space:nowrap}
+.match-acts .btn.m-prog-on{flex:0 0 auto;min-height:36px;padding-inline:11px;background:#fff;font-size:.8rem;box-shadow:2px 2px 0 var(--ink)}
+.match-acts .link.m-prog-off{font-size:.82rem}
+
+.deal-row.has-project>a{background:#EAF4FF;border-inline-start-color:#79AEDA}
+.deal-row.has-project .row-project{display:block;max-width:100%;margin:4px 0 3px;overflow:hidden;color:var(--ink);font-weight:700;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.deal-row.has-project .row-project span{display:inline-block;margin-inline-end:5px;padding:1px 6px;border:1px solid var(--ink);border-radius:5px;background:#fff;font-size:.66rem;font-weight:800;letter-spacing:.025em;line-height:1.35}
+.deal-row.has-project .chip.archived,.deal-row.has-project .chip.draft{background:#fff;color:var(--ink)}
+.deal-row.has-project .chip.archived{border-color:#9A9A94}
+
+.docs .doc-list{list-style:none;margin:0 0 12px;padding:0;border-top:2px solid var(--ink)}
+.docs .doc-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 10px;min-height:54px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.doc-open{display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;padding:3px 0;border:0;background:transparent;text-align:start;cursor:pointer}
+.doc-ext{flex:0 0 auto;padding:2px 6px;border:1.5px solid var(--ink);border-radius:5px;background:var(--yellow);font:800 .64rem/1.3 var(--font-head);letter-spacing:.025em}
+.doc-name{min-width:0;overflow:hidden;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.doc-meta{color:var(--charcoal);font-size:.76rem;white-space:nowrap}
+.doc-del{min-height:36px;padding:4px 2px;color:var(--charcoal);font-size:.78rem}
+.field label.btn.doc-add,.docs .doc-add{display:inline-flex;margin:2px 0 8px;background:#fff;font-size:.9rem;box-shadow:2px 2px 0 var(--ink)}
+.docs .doc-add.is-busy{opacity:.58;cursor:progress;pointer-events:none}
+.doc-empty{margin:0 0 12px;padding:10px 12px;border-inline-start:4px solid var(--yellow);background:var(--surface);color:var(--charcoal)}
+
+.birth-row{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.42fr) minmax(0,.9fr);gap:8px;align-items:start}
+.birth-row>*{min-width:0;width:100%}
+#caddr-note,#birth-note{margin-top:8px}
+#caddr-note .link,#birth-note .link{min-height:32px;margin-inline-start:4px;padding:2px 5px;font-size:.9em}
+.est-formula{display:block;margin-top:3px;color:var(--charcoal);font-size:.78rem;font-weight:500;line-height:1.35}
+
+@media (max-width:480px){
+  .field .chips{gap:6px}
+  .field .chips label{min-height:37px;padding-inline:11px;font-size:.82rem;line-height:1.15}
+  .field .chips label:has(input:checked)::before{margin-inline-end:4px}
+  .birth-row{grid-template-columns:minmax(0,.78fr) minmax(0,1.45fr) minmax(0,.9fr);gap:6px}
+  .birth-row .input{min-height:46px;padding-inline:8px}
+}
+@media (max-width:420px){
+  .match-acts{column-gap:7px;row-gap:5px}
+  .match-acts>.btn:first-child{flex:1 1 128px;min-width:0;padding-inline:10px;white-space:nowrap}
+  .match-acts .btn.m-prog-on{flex:0 0 auto;min-height:36px;padding-inline:9px}
+  .match-acts .link{min-height:36px;padding-inline:2px;font-size:.8rem;white-space:nowrap}
+  .docs .doc-list li{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
+  .doc-open{grid-row:1 / span 2}
+  .doc-meta{align-self:end}
+  .doc-del{align-self:start;text-align:start}
+}
 @media (min-width:560px){.sg-head-acts{width:auto;display:flex}.sg-head-acts .btn{padding-inline:14px;font-size:.9rem}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -711,6 +758,13 @@ function supabaseDB() {
       ]);
       return { options: must(options), fields: must(fields), lead: must(lead), owner: must(owner) };
     },
+    // documents of a property (018): private bucket "deal-docs", a row per file; never shared
+    async loadDocs() { return must(await sb.from('property_documents').select('id, owner_deal_id, path, name, size_bytes, created_at').order('created_at')); },
+    async uploadDoc(path, file, contentType) { must(await sb.storage.from('deal-docs').upload(path, file, { contentType, upsert: false })); },
+    async addDoc(p) { return must(await sb.rpc('doc_add', { p })); },
+    async removeDoc(id) { return must(await sb.rpc('doc_remove', { p_id: id })); },
+    async deleteDocFile(path) { must(await sb.storage.from('deal-docs').remove([path])); },
+    async docUrl(path) { return must(await sb.storage.from('deal-docs').createSignedUrl(path, 300)).signedUrl; },
     async findContact(phone) { return must(await sb.from('contacts').select('*').eq('phone', phone).maybeSingle()); },
     async saveDeal(module, p) { return must(await sb.rpc(module === 'lead' ? 'save_lead_deal' : 'save_owner_deal', { p })); },
     async addOption(listKey, value) { return must(await sb.rpc('add_option', { p_list_key: listKey, p_value: value })); },
@@ -742,17 +796,20 @@ function supabaseDB() {
     async createShare(p) { return must(await sb.rpc('share_create', { p })); },
     // matches (011): weights + must-conditions, and the pairs Leah marked "לא מתאים"
     async loadMatches() {
-      const [set, dis] = await Promise.all([
+      const [set, dis, prog] = await Promise.all([
         sb.from('app_settings').select('key, value').in('key', ['match_settings', 'price_estimate']),
         sb.from('match_dismissals').select('lead_deal_id, owner_deal_id, reason'),
+        sb.from('match_progress').select('lead_deal_id, owner_deal_id, since'),
       ]);
       const rows = must(set) || [], get = (k) => rows.find(r => r.key === k)?.value || null;
-      return { matchSettings: get('match_settings'), priceEstimate: get('price_estimate'), dismissals: must(dis) };
+      return { matchSettings: get('match_settings'), priceEstimate: get('price_estimate'), dismissals: must(dis), progress: prog.error ? [] : prog.data };
     },
     async saveMatchSettings(v) { return must(await sb.rpc('save_match_settings', { p: v })); },
     async savePriceEstimate(v) { return must(await sb.rpc('save_price_estimate', { p: v })); },
     async dismissMatch(lead, owner, reason) { must(await sb.rpc('dismiss_match', { p_lead: lead, p_owner: owner, p_reason: reason })); },
     async restoreMatch(lead, owner) { must(await sb.rpc('restore_match', { p_lead: lead, p_owner: owner })); },
+    async progressMatch(lead, owner, since = null) { return must(await sb.rpc('progress_match', { p_lead: lead, p_owner: owner, p_since: since })); },
+    async unprogressMatch(lead, owner) { must(await sb.rpc('unprogress_match', { p_lead: lead, p_owner: owner })); },
     async cancelSigning(id) { must(await sb.rpc('signing_cancel', { p_id: id })); },
     async markNotificationsRead() { must(await sb.rpc('notifications_mark_read')); },
     async signedPdfUrl(path) { return must(await sb.storage.from('signed-agreements').createSignedUrl(path, 60)).signedUrl; },
@@ -777,7 +834,10 @@ const needIds = (d) => d?.need_ids?.length ? d.need_ids : d?.need_id ? [d.need_i
 const needText = (d) => needIds(d).map(optText).filter(Boolean).join(', ');
 // a lead's purposes: purpose_ids (several, 008); owners and rows saved before 008 have only purpose_id
 const purposeIds = (d) => d?.purpose_ids?.length ? d.purpose_ids : d?.purpose_id ? [d.purpose_id] : [];
-const purposeText = (d) => purposeIds(d).map(optText).filter(Boolean).join(', ');
+const purposeText = (d) => purposeIds(d).map(optText).filter(Boolean).join(', ');   // owners too (018: several purposes)
+const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const birthText = (c) => c?.birth_day && c?.birth_month ? `${c.birth_day} ב${MONTHS[c.birth_month - 1]}${c.birth_year ? ' ' + c.birth_year : ''}` : '';
+const projectKey = (d) => String(d.project_name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 const fieldsOf = (module) => (S.data?.fields || []).filter(f => f.module === module && !f.hidden);
 const SECTIONS = ['contact', 'property', 'location', 'money'];
 const sectionOf = (f) => SECTIONS.includes(f.section) ? f.section : 'money';
@@ -788,13 +848,13 @@ async function reload() {
   S.loadError = null;
   try {
     S.data = await DB.loadAll();
-    S.data.signing = []; S.data.notifications = [];
-    // signing must never block the CRM: if it fails to load, the rest works and the bell stays empty
-    if (FEATURES.signing) try { Object.assign(S.data, await DB.loadSigning()); } catch (e) { console.warn('signing', e); }
-    S.data.shares = [];
-    try { S.data.shares = await DB.loadShares(); } catch (e) { console.warn('shares', e); }   // never blocks the CRM
-    S.data.matchSettings = null; S.data.priceEstimate = null; S.data.dismissals = [];
-    try { Object.assign(S.data, await DB.loadMatches()); } catch (e) { console.warn('matches', e); }   // defaults if it fails
+    Object.assign(S.data, { signing: [], notifications: [], shares: [], docs: [], matchSettings: null, priceEstimate: null, dismissals: [], progress: [] });
+    // the rest loads in parallel and never blocks the CRM: whatever fails keeps its empty default (the bell stays empty, etc.)
+    const [sg, sh, dc, mt] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches()]);
+    if (sg.status === 'fulfilled') Object.assign(S.data, sg.value); else console.warn('signing', sg.reason);
+    if (sh.status === 'fulfilled') S.data.shares = sh.value; else console.warn('shares', sh.reason);
+    if (dc.status === 'fulfilled') S.data.docs = dc.value; else console.warn('docs', dc.reason);
+    if (mt.status === 'fulfilled') Object.assign(S.data, mt.value); else console.warn('matches', mt.reason);   // defaults if it fails
   }
   catch (e) { console.error(e); S.loadError = e; }
 }
@@ -1105,13 +1165,17 @@ function renderHome(app) {
 /* ════════════ list ════════════ */
 function dealSearchText(d) {
   const c = d.contact || {};
-  return [c.name, c.company_name, c.company_number, c.broker_license, c.email, c.phone, (c.phone || '').replace(/\D/g, ''), d.address].join(' ').toLowerCase();
+  return [c.name, c.company_name, c.company_number, c.broker_license, c.email, c.phone, (c.phone || '').replace(/\D/g, ''), d.address, d.project_name].join(' ').toLowerCase();
 }
 function rowSummary(module, d) {
   if (module === 'lead') return [needText(d), purposeText(d), leadSize(d)];
-  return [d.deal_kind === 'rent' ? 'השכרה' : d.deal_kind === 'sale' ? 'מכירה' : '', optText(d.purpose_id), fmt.size(d.built_sqm, 'sqm')];
+  return [d.deal_kind === 'rent' ? 'השכרה' : d.deal_kind === 'sale' ? 'מכירה' : '', purposeText(d), fmt.size(d.built_sqm, 'sqm')];
 }
 const dealDate = (module, d) => module === 'lead' ? d.lead_date : String(d.created_at).slice(0, 10);
+const byDate = (module) => (a, b) => (dealDate(module, b) + b.created_at).localeCompare(dealDate(module, a) + a.created_at);
+// owners: properties with a project first, grouped by project (א→ת), each group and the rest newest first
+const byProjectThenDate = (a, b) => { const pa = projectKey(a), pb = projectKey(b);
+  return (!pa - !pb) || (pa && pb && pa !== pb ? pa.localeCompare(pb, 'he') : 0) || byDate('owner')(a, b); };
 
 const draftCount = () => deals('lead').filter(d => d.is_draft && d.status === 'active').length;
 function listView(module) {
@@ -1137,7 +1201,7 @@ function listView(module) {
         .filter(d => !q || dealSearchText(d).includes(q) || (qd.length >= 3 && dealSearchText(d).includes(qd)));
       const base = rows;
       rows = rows.filter(d => catsMatch(d, st.cats))
-        .sort((a, b) => (dealDate(module, b) + b.created_at).localeCompare(dealDate(module, a) + a.created_at));
+        .sort(module === 'owner' ? byProjectThenDate : byDate(module));
       const ul = $('#rows'); if (!ul) return; // list no longer on screen (e.g. undo from elsewhere)
       $('#cat-filter').innerHTML = catFilterHTML(st.cats); mountCatFilter(st, draw, () => base.map(catIds));
       const hits = module === 'owner' ? signingHits(q) : [];
@@ -1145,10 +1209,11 @@ function listView(module) {
         ul.innerHTML = `<li class="state">${st.cats.length ? 'אין תוצאות בקטגוריות שנבחרו.' : q ? `לא נמצאו תוצאות ל־"${esc(st.q)}"` : st.tab === 'archive' ? 'אין עסקאות בארכיון.' : `${M.empty} לחצי על "+ חדש" כדי להוסיף.`}</li>`;
         return;
       }
-      ul.innerHTML = hits.map(signingHitHTML).join('') + rows.map(d => `<li class="deal-row${d.is_draft ? ' draft' : ''}" data-id="${d.id}"><a href="#/m/${module}/${d.id}">
+      ul.innerHTML = hits.map(signingHitHTML).join('') + rows.map(d => `<li class="deal-row${d.is_draft ? ' draft' : ''}${module === 'owner' && projectKey(d) ? ' has-project' : ''}" data-id="${d.id}"><a href="#/m/${module}/${d.id}">
         ${d.photos?.length ? `<img class="row-thumb" data-photo="${esc(d.photos[0].thumb)}" alt="">` : ''}
         <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}</span>
         <span class="meta">${fmt.ltr(fmt.date(dealDate(module, d)))}</span></div>
+        ${module === 'owner' && projectKey(d) ? `<div class="row-project"><span>פרויקט</span> ${esc(d.project_name)}</div>` : ''}
         <div class="meta">${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</div></a>
         <div class="row-acts">${module === 'owner' && d.status === 'active' ? `<button type="button" class="btn row-act row-share" data-a="share" aria-label="שיתוף הנכס עם מתעניין">${icon('share')}שיתוף</button>` : ''}${module === 'owner' ? `<button type="button" class="btn row-act" data-a="dup">שכפול</button>` : ''}${d.status === 'active'
           ? '<button type="button" class="btn row-act" data-a="close">סגירת עסקה</button>'
@@ -1207,13 +1272,16 @@ function mountCatFilter(state, redraw, countOf = null) {
 
 /* ════════════ matches ════════════ */
 const matchSettings = () => Match.settingsOf(S.data?.matchSettings);
-const dismissedSet = () => new Set((S.data?.dismissals || []).map(x => `${x.lead_deal_id}|${x.owner_deal_id}`));
+const pairKey = (x) => `${x.lead_deal_id}|${x.owner_deal_id}`;
+const dismissedSet = () => new Set((S.data?.dismissals || []).map(pairKey));
+const progressMap = () => new Map((S.data?.progress || []).map(x => [pairKey(x), x.since]));
+const dayMonth = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getDate()}/${d.getMonth() + 1}`; };
 const activeDeals = (m) => deals(m).filter(d => d.status === 'active' && !d.is_draft);   // a draft lead has only name + phone
 function matchList({ lead, owner, showDismissed = false } = {}) {
   const leads = lead ? [lead] : activeDeals('lead'), owners = owner ? [owner] : activeDeals('owner');
-  return Match.all(leads, owners, matchSettings(), optText, { dismissed: dismissedSet(), showDismissed });
+  return Match.all(leads, owners, matchSettings(), optText, { dismissed: dismissedSet(), showDismissed, progress: progressMap() });
 }
-const ownerShort = (o) => [optText(o.purpose_id), o.built_sqm ? `${fmt.num(o.built_sqm)} מ״ר` : '', o.deal_kind === 'rent' ? 'השכרה' : o.deal_kind === 'sale' ? 'מכירה' : ''].filter(Boolean).join(' · ');
+const ownerShort = (o) => [purposeText(o), o.built_sqm ? `${fmt.num(o.built_sqm)} מ״ר` : '', o.deal_kind === 'rent' ? 'השכרה' : o.deal_kind === 'sale' ? 'מכירה' : ''].filter(Boolean).join(' · ');
 const leadShort = (l) => [purposeText(l), leadSize(l)].filter(Boolean).join(' · ');
 // WhatsApp to the lead about the property: no address (it is sent only after a brokerage order is signed)
 function matchWaText(l, o) {
@@ -1223,15 +1291,17 @@ function matchWaText(l, o) {
 function matchRowHTML(m, { show = 'both' } = {}) {
   const { lead: l, owner: o } = m;
   const b = Match.band(m.score, S.data?.matchSettings);
-  return `<li class="match-row ${b ? `score-${{ green: 'high', yellow: 'mid', orange: 'low' }[b]}` : 'score-none'}${m.partial ? ' is-partial' : ''}" data-band="${b || 'none'}" data-key="${m.key}">
+  return `<li class="match-row ${b ? `score-${{ green: 'high', yellow: 'mid', orange: 'low' }[b]}` : 'score-none'}${m.partial ? ' is-partial' : ''}${m.inProgress ? ' in-progress' : ''}" data-band="${b || 'none'}" data-key="${m.key}">
     <button type="button" class="match-score" data-a="why" aria-label="ציון ${m.score}, למה ההתאמה הזו?"><strong class="num">${m.score ?? '—'}</strong>${m.partial ? '<small>מידע חלקי</small>' : ''}</button>
     <div class="match-body">
+      ${m.inProgress ? `<span class="m-progress">במו״מ מ־<bdi class="num">${dayMonth(m.since)}</bdi></span>` : ''}
       ${show !== 'owner' ? `<a class="match-who" href="#/m/lead/${l.id}"><span class="name">${esc(l.contact?.name)}</span> <span class="meta">${esc(leadShort(l))}</span></a>` : ''}
       ${show !== 'lead' ? `<a class="match-what" href="#/m/owner/${o.id}"><span class="name">${esc(o.contact?.name || 'בעלים')}</span>${o.address ? ` <span class="addr">${esc(o.address)}</span>` : ''} <span class="meta">${esc(ownerShort(o))}</span></a>` : ''}
       <ul class="match-reasons">${m.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       <div class="match-acts">
         <button type="button" class="btn" data-a="wa">WhatsApp ל${esc(firstName(l.contact?.name))}</button>
-        ${m.dismissed ? '<button type="button" class="link" data-a="restore">החזרה להתאמות</button>' : '<button type="button" class="link" data-a="dismiss">לא מתאים</button>'}
+        ${m.dismissed ? '<button type="button" class="link" data-a="restore">החזרה להתאמות</button>'
+          : `${m.inProgress ? '<button type="button" class="link m-prog-off" data-a="unprogress">ביטול במו״מ</button>' : '<button type="button" class="btn m-prog-on" data-a="progress">במו״מ</button>'}<button type="button" class="link" data-a="dismiss">לא מתאים</button>`}
       </div></div></li>`;
 }
 function whyDialog(m) {
@@ -1263,7 +1333,7 @@ function dismissDialog(m, after) {
     const [lid, oid] = m.key.split('|');
     try {
       await DB.dismissMatch(lid, oid, b.dataset.r || null);
-      S.data.dismissals = [...(S.data.dismissals || []).filter(x => `${x.lead_deal_id}|${x.owner_deal_id}` !== m.key), { lead_deal_id: lid, owner_deal_id: oid, reason: b.dataset.r || null }];
+      S.data.dismissals = [...(S.data.dismissals || []).filter(x => pairKey(x) !== m.key), { lead_deal_id: lid, owner_deal_id: oid, reason: b.dataset.r || null }];
       try { after(); } catch { render(); }
       toast('ההתאמה הוסתרה', { label: 'ביטול', run: () => restoreMatch(m.key, after) });
     } catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); }
@@ -1272,9 +1342,22 @@ function dismissDialog(m, after) {
 }
 async function restoreMatch(key, after) {
   const [lid, oid] = key.split('|');
-  try { await DB.restoreMatch(lid, oid); S.data.dismissals = (S.data.dismissals || []).filter(x => `${x.lead_deal_id}|${x.owner_deal_id}` !== key); }
+  try { await DB.restoreMatch(lid, oid); S.data.dismissals = (S.data.dismissals || []).filter(x => pairKey(x) !== key); }
   catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); return; }
   try { after(); } catch { render(); }
+}
+// "במו״מ": mark / unmark a match Leah is already working on (the first date is kept; undo restores it)
+async function setProgress(key, on, after, btn, since = null) {
+  const [lid, oid] = key.split('|');
+  const old = S.data.progress.find(x => pairKey(x) === key), rest = S.data.progress.filter(x => x !== old);
+  if (btn) btn.disabled = true;
+  try {
+    if (on) { const t = await DB.progressMatch(lid, oid, since); S.data.progress = [...rest, { lead_deal_id: lid, owner_deal_id: oid, since: t || since || new Date().toISOString() }]; }
+    else { await DB.unprogressMatch(lid, oid); S.data.progress = rest; }
+  } catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); if (btn) btn.disabled = false; return; }
+  try { after(); } catch { render(); }
+  if (on && !since) toast('ההתאמה סומנה במו״מ');
+  else if (!on && old) toast('הסימון במו״מ הוסר', { label: 'ביטול', run: () => setProgress(key, true, after, null, old.since) });
 }
 // one click handler for every match list (dashboard and card sections)
 function mountMatchList(ul, list, redraw) {
@@ -1285,6 +1368,8 @@ function mountMatchList(ul, list, redraw) {
     if (b.dataset.a === 'wa') return window.open(Phone.wa(m.lead.contact?.phone || '') + '?text=' + encodeURIComponent(matchWaText(m.lead, m.owner)), '_blank', 'noopener');
     if (b.dataset.a === 'dismiss') return dismissDialog(m, redraw);
     if (b.dataset.a === 'restore') return restoreMatch(m.key, redraw);
+    if (b.dataset.a === 'progress') return setProgress(m.key, true, redraw, b);
+    if (b.dataset.a === 'unprogress') return setProgress(m.key, false, redraw, b);
   };
 }
 const MS = { tab: 'open', cats: [], min: 0 };   // dashboard filters, kept while the app is open
@@ -1296,6 +1381,7 @@ function matchesView(r) {
     <p class="note">ההתאמות עדיין בכיול: הציון מחושב לפי המשקלים ב<a href="#/settings">הגדרות</a>.</p>
     <div class="tabs"><div class="seg" role="radiogroup" aria-label="סינון">
       <label><input type="radio" name="mtab" value="open" ${MS.tab === 'open' ? 'checked' : ''}><span>מומלצות</span></label>
+      <label><input type="radio" name="mtab" value="progress" ${MS.tab === 'progress' ? 'checked' : ''}><span>במו״מ</span></label>
       <label><input type="radio" name="mtab" value="dismissed" ${MS.tab === 'dismissed' ? 'checked' : ''}><span>נדחו</span></label></div></div>
     <div id="m-filters"></div>
     <p class="meta" id="m-count" aria-live="polite"></p>
@@ -1305,14 +1391,16 @@ function matchesView(r) {
     const draw = () => {
       $('#m-filters').innerHTML = `${catFilterHTML(MS.cats)}
         <label class="m-min">ציון מינימלי <select class="input" id="m-min">${[0, 50, 70, 85].map(v => `<option value="${v}" ${MS.min === v ? 'selected' : ''}>${v ? v + '+' : 'הכול'}</option>`).join('')}</select></label>`;
-      mountCatFilter(MS, draw, () => matchList({ ...focus, showDismissed: MS.tab === 'dismissed' }).filter(m => (m.score ?? 0) >= MS.min)
-        .map(m => [...catIds(m.lead), ...catIds(m.owner)]));
+      // a match "במו״מ" is shown whatever its score; the "במו״מ" tab shows only those
+      const tabList = () => matchList({ ...focus, showDismissed: MS.tab === 'dismissed' })
+        .filter(m => (MS.tab !== 'progress' || m.inProgress) && (m.inProgress || (m.score ?? 0) >= MS.min));
+      mountCatFilter(MS, draw, () => tabList().map(m => [...catIds(m.lead), ...catIds(m.owner)]));
       $('#m-min').onchange = (e) => { MS.min = +e.target.value; draw(); };
-      current = matchList({ ...focus, showDismissed: MS.tab === 'dismissed' }).map(m => ({ ...m, dismissed: MS.tab === 'dismissed' }))
-        .filter(m => (m.score ?? 0) >= MS.min && (catsMatch(m.lead, MS.cats) || catsMatch(m.owner, MS.cats)));
+      current = tabList().map(m => ({ ...m, dismissed: MS.tab === 'dismissed' }))
+        .filter(m => catsMatch(m.lead, MS.cats) || catsMatch(m.owner, MS.cats));
       $('#m-count').textContent = current.length ? `${current.length} התאמות` : '';
       $('#m-rows').innerHTML = current.length ? current.slice(0, 200).map(m => matchRowHTML(m, { show: focus.lead ? 'owner' : focus.owner ? 'lead' : 'both' })).join('')
-        : `<li class="state">${MS.tab === 'dismissed' ? 'אין התאמות שנדחו.' : 'אין עדיין התאמות. כדאי למלא קטגוריה, ייעוד, מיקום וגודל במתעניינים ובנכסים.'}</li>`;
+        : `<li class="state">${MS.tab === 'dismissed' ? 'אין התאמות שנדחו.' : MS.tab === 'progress' ? 'אין התאמות במו״מ. לחצי "במו״מ" על התאמה שכבר בטיפול.' : 'אין עדיין התאמות. כדאי למלא קטגוריה, ייעוד, מיקום וגודל במתעניינים ובנכסים.'}</li>`;
     };
     mountMatchList($('#m-rows'), () => current, draw);
     $$('input[name=mtab]').forEach(x => x.onchange = () => { MS.tab = x.value; draw(); });
@@ -1441,6 +1529,77 @@ function settingsView() {
   return { html, mount };
 }
 
+/* ════════════ documents of a property (018): only Leah sees them; never shared ════════════ */
+const DOC_TYPES = { pdf: 'application/pdf', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+const DOC_MAX = 25 * 1024 * 1024, DOC_LIMIT = 10, DOC_ADD = '+ העלאת מצגת / מסמך';
+const docsOf = (d) => (S.data?.docs || []).filter(x => x.owner_deal_id === d.id);
+const docSize = (n) => n >= 1048576 ? `${fmt.num(Math.round(n / 104857.6) / 10)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`;
+const docExt = (name) => (String(name).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+function docsListHTML(d) {
+  const list = docsOf(d);
+  return list.length ? `<ul class="doc-list">${list.map(x => `<li data-doc="${x.id}">
+      <button type="button" class="doc-open" data-a="open"><span class="doc-ext">${esc(docExt(x.name).toUpperCase() || 'קובץ')}</span><span class="doc-name">${esc(x.name)}</span></button>
+      <span class="meta doc-meta"><bdi class="num">${docSize(x.size_bytes)}</bdi> · <bdi class="num">${fmt.date(x.created_at)}</bdi></span>
+      <button type="button" class="link doc-del" data-a="del" aria-label="מחיקת ${esc(x.name)}">מחיקה</button></li>`).join('')}</ul>`
+    : '<p class="hint doc-empty">עדיין אין מסמכים. אפשר להעלות מצגת, PDF או קובץ Word.</p>';
+}
+const docsSectionHTML = (d) => `<section class="m-section docs" id="docs" aria-labelledby="docs-h"><div class="m-head"><h3 id="docs-h">מסמכים</h3></div>
+    <div id="doc-items">${docsListHTML(d)}</div>
+    <label class="btn doc-add" id="doc-add"><input type="file" id="doc-input" accept=".pdf,.ppt,.pptx,.doc,.docx" hidden><span id="doc-add-t">${DOC_ADD}</span></label>
+    <p class="hint">PDF, PowerPoint או Word, עד 25MB. רק את רואה אותם: הם לא נשלחים בשיתוף.</p>
+    <p class="err" id="docs-err" aria-live="polite"></p></section>`;
+function mountDocs(d) {
+  const box = $('#docs'); if (!box) return;
+  const items = $('#doc-items'), err = $('#docs-err'), add = $('#doc-add'), input = $('#doc-input');
+  const redraw = () => { items.innerHTML = docsListHTML(d); add.hidden = docsOf(d).length >= DOC_LIMIT; };
+  redraw();
+  input.onchange = async () => {
+    const file = input.files[0]; input.value = ''; err.textContent = ''; if (!file) return;
+    const ext = docExt(file.name);
+    if (!DOC_TYPES[ext]) { err.textContent = 'אפשר להעלות רק PDF, PowerPoint או Word.'; return; }
+    if (file.size > DOC_MAX) { err.textContent = 'הקובץ גדול מ־25MB. נסי לשמור אותו כ־PDF קטן יותר.'; return; }
+    const path = `${d.id}/${uuid()}.${ext}`, label = $('#doc-add-t');
+    add.classList.add('is-busy'); label.textContent = 'מעלה…';
+    let uploaded = false;
+    try {
+      await DB.uploadDoc(path, file, DOC_TYPES[ext]); uploaded = true;
+      const row = await DB.addDoc({ owner_deal_id: d.id, path, name: file.name });
+      S.data.docs = [...(S.data.docs || []), row];
+      redraw(); toast('המסמך נשמר');
+    } catch (ex) {
+      console.error(ex);
+      if (uploaded) await DB.deleteDocFile(path).catch(console.error);   // never a file without a row
+      err.textContent = /עד 10/.test(ex?.message || '') ? 'אפשר לשמור עד 10 מסמכים לנכס.' : 'ההעלאה נכשלה. בדקי את החיבור ונסי שוב.';
+    } finally { add.classList.remove('is-busy'); label.textContent = DOC_ADD; }
+  };
+  items.onclick = (e) => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const x = docsOf(d).find(y => y.id === b.closest('[data-doc]').dataset.doc); if (!x) return;
+    if (b.dataset.a === 'open') return openLater(() => DB.docUrl(x.path)).catch(ex => { console.error(ex); toast('המסמך לא נפתח. נסי שוב.'); });
+    const dlg = $('#dlg'); dlg.oninput = null;
+    dlg.innerHTML = `<h2>למחוק את "${esc(x.name)}"?</h2><p class="hint">המסמך יימחק לגמרי, ואי אפשר לשחזר אותו.</p>
+      <div class="stack"><button type="button" class="btn primary" data-a="yes">מחיקה</button><button type="button" class="link" data-a="no">ביטול</button></div>`;
+    dlg.onclick = async (ev) => {
+      const a = ev.target.closest('[data-a]')?.dataset.a; if (ev.target === dlg || a === 'no') return dlg.close(); if (a !== 'yes') return;
+      dlg.close();
+      try {
+        await DB.removeDoc(x.id);
+        S.data.docs = (S.data.docs || []).filter(y => y.id !== x.id);
+        try { await DB.deleteDocFile(x.path); }
+        catch (ex) {   // the file is still there: put the row back so the delete can be retried (never a hidden file)
+          console.error(ex);
+          const row = await DB.addDoc({ owner_deal_id: d.id, path: x.path, name: x.name }).catch(e2 => (console.error(e2), null));
+          if (row) S.data.docs = [...S.data.docs, row];
+          redraw(); return toast('המחיקה נכשלה. נסי שוב.');
+        }
+        redraw(); toast('המסמך נמחק');
+      } catch (ex) { console.error(ex); toast('המחיקה נכשלה. נסי שוב.'); }
+    };
+    dlg.showModal();
+  };
+}
+
 /* ════════════ card ════════════ */
 // photos keep their own proportions (width follows the stored w/h at a fixed height)
 const photoStrip = (d) => d.photos?.length ? `<div class="card-photos" id="card-photos">${d.photos.map((x, i) =>
@@ -1456,6 +1615,8 @@ function cardView(module, id) {
   const add = (k, v) => { if (v !== '' && v != null) groups[sec].push(`<dt>${k}</dt><dd>${v}</dd>`); };
   add('טלפון', fmt.ltr(c.phone));
   if (has(c.email)) add('מייל', `<a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a>`);
+  if (module === 'lead') add('כתובת הלקוח/ה', esc(c.address));
+  add(c.entity_type === 'company' ? 'יום הולדת של איש/אשת הקשר' : 'יום הולדת', esc(birthText(c)));
   add('סוג', ENTITY[c.entity_type] || 'פרטי');
   if (c.entity_type === 'company') add('ח.פ.', has(c.company_number) ? fmt.ltr(c.company_number) : '');
   if (c.entity_type === 'broker') add('מס׳ רישיון תיווך', has(c.broker_license) ? fmt.ltr(c.broker_license) : '');
@@ -1469,19 +1630,22 @@ function cardView(module, id) {
     add('גודל', leadSize(d) ? fmt.bi(leadSize(d)) : '');
     add('גובה נדרש', has(d.height_m) ? fmt.bi(fmt.num(d.height_m) + ' מ׳') : '');
     sec = 'location';
-    add('כתובת / אזור', esc(d.address));
+    add('אזור חיפוש', esc(d.address));
     add('רדיוס חיפוש', has(d.lat) && has(d.radius_m) ? fmt.bi(fmt.num(d.radius_m / 1000) + ' ק״מ') : '');
     sec = 'money';
     add('תקציב', has(d.budget_value) ? fmt.ltr(fmt.money(d.budget_value, d.budget_currency)) + (d.budget_kind === 'per_sqm' ? ' למ״ר' : ' סה״כ') : '');
     add('דדליין', fmt.ltr(fmt.date(d.needed_by)));
     add('הערות', esc(d.notes));
   } else {
-    add('ייעוד', esc(optText(d.purpose_id)));
+    add('פרויקט', esc(d.project_name));
+    add('ייעוד', esc(purposeText(d)));
     add('קטגוריה', esc(catText(d)));
     add('שטח בנוי', has(d.built_sqm) ? fmt.bi(fmt.size(d.built_sqm, 'sqm')) : '');
     add('שטח מגרש', has(d.plot_sqm) ? fmt.bi(fmt.size(d.plot_sqm, 'sqm')) : '');
     const est = d.deal_kind === 'sale' ? estimateValue(d.built_sqm, d.plot_sqm) : null;
-    add('הערכת שווי', est ? `${fmt.ltr(fmt.money(est.total))} <small>(הערכה${est.built && est.plot
+    const manual = d.deal_kind === 'sale' && +d.value_override > 0 ? +d.value_override : null;   // Leah's own value wins (018)
+    add('הערכת שווי', manual ? `${fmt.ltr(fmt.money(manual))} <small>(ידנית)</small>${est ? `<span class="est-formula">לפי הנוסחה: ${fmt.ltr(fmt.money(est.total))}</span>` : ''}`
+      : est ? `${fmt.ltr(fmt.money(est.total))} <small>(הערכה${est.built && est.plot
       ? ` · בנוי ${fmt.ltr(fmt.money(est.built))} · מגרש ${fmt.ltr(fmt.money(est.plot))}` : ''})</small>` : '');
     add('תיאור', esc(d.description));
     add(MEDIA_LABEL, photoStrip(d));
@@ -1524,6 +1688,7 @@ function cardView(module, id) {
     <dl class="dl">${rows.join('')}</dl>
     ${has(d.lat) && has(d.lng) ? '<div id="card-map" class="map small" style="margin-top:16px" dir="ltr"></div>' : ''}
     ${matchSectionHTML(module, d)}
+    ${module === 'owner' ? docsSectionHTML(d) : ''}
     ${sharesSectionHTML(module, d)}
     ${signingSectionHTML(module, d)}
   </div>`;
@@ -1538,6 +1703,7 @@ function cardView(module, id) {
     $('#close-deal')?.addEventListener('click', () => closeDialog(module, d));
     mountSigningSection(module, d);
     mountMatchSection(module, d);
+    if (module === 'owner') mountDocs(d);
     const strip = $('#card-photos');
     if (strip) { Photos.hydrate(strip); strip.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) lightbox(d.photos, +b.dataset.i); }; }
     $('#restore-deal')?.addEventListener('click', async (e) => {
@@ -1760,7 +1926,7 @@ function signingCandidates(kind) {
 function signingDialog(d, kind = 'client_order') {
   const coop = kind === 'broker_coop', who = coop ? 'מתווך' : 'לקוח';
   const dlg = $('#dlg'); dlg.oninput = null;
-  const teaser = { purpose: optText(d.purpose_id), built_sqm: d.built_sqm, plot_sqm: d.plot_sqm, deal_kind: d.deal_kind,
+  const teaser = { purpose: purposeText(d), built_sqm: d.built_sqm, plot_sqm: d.plot_sqm, deal_kind: d.deal_kind,
     sale_price: d.deal_kind === 'sale' ? d.asking_price : null, monthly_rent: d.deal_kind === 'rent' ? d.asking_price : null };
   const factsHTML = (t) => [t.purpose && ['ייעוד', esc(t.purpose)],
     (t.built_sqm || t.plot_sqm) && ['שטח', [t.built_sqm ? `${fmt.bi(fmt.num(t.built_sqm))} מ״ר בנוי` : '', t.plot_sqm ? `${fmt.bi(fmt.num(t.plot_sqm))} מ״ר מגרש` : ''].filter(Boolean).join(' · ')],
@@ -2248,12 +2414,12 @@ function formView(r) {
       { hint: 'אפשר למלא רק "מ־" או רק "עד"' })}
     ${field('height_m', 'גובה נדרש', numInput('height_m', d.height_m, 'מ׳'), { hint: 'גובה תקרה מינימלי במטרים' })}`;
   const ownerProperty = `
-    ${field('purpose_id', 'ייעוד', optSelect('purpose_id', LISTS.owner_purpose, d.purpose_id))}
+    ${field('purpose_ids', 'ייעוד <small>(אפשר לבחור כמה)</small>', optChecks('purpose_ids', LISTS.owner_purpose, purposeIds(d)))}
     ${field('category_ids', 'קטגוריה <small>(אפשר לבחור כמה)</small>', optChecks('category_ids', LISTS.category, catIds(d)))}
     <div class="row">${field('built_sqm', 'שטח בנוי', numInput('built_sqm', d.built_sqm, 'מ״ר'))}${field('plot_sqm', 'שטח מגרש', numInput('plot_sqm', d.plot_sqm, 'מ״ר'))}</div>
     ${field('description', 'תיאור הנכס', `<textarea class="input" id="description" name="description">${esc(d.description)}</textarea>`, { required: false })}`;
   const locSection = `
-    ${field('address', isLead ? 'כתובת / אזור' : 'כתובת', `<div class="add-inline geo-box" style="margin:0">
+    ${field('address', isLead ? 'אזור חיפוש' : 'כתובת', `<div class="add-inline geo-box" style="margin:0">
         <input class="input" id="address" name="address" type="search" autocomplete="off" enterkeyhint="search" placeholder="למשל: אזור התעשייה, קריית גת" value="${esc(d.address)}">
         <button type="button" class="btn" id="geo-go">חיפוש</button></div>
       <ul class="geo-results" id="geo-results" aria-live="polite"></ul>`,
@@ -2284,7 +2450,8 @@ function formView(r) {
         <div class="calc" id="yield" aria-live="polite"></div>
       </div>
     </div>
-    <div id="sale-block" hidden><div class="calc" id="sale-calc" aria-live="polite"></div></div>
+    <div id="sale-block" hidden><div class="calc" id="sale-calc" aria-live="polite"></div>
+      ${field('value_override', 'הערכת שווי ידנית', moneyInput('value_override', d.value_override), { hint: 'ריק = לפי הנוסחה שבהגדרות' })}</div>
     ${field('owner_notes', 'הערות', `<textarea class="input" id="owner_notes" name="owner_notes">${esc(d.notes)}</textarea>`)}`;
 
   const html = `${topbar(title, back)}
@@ -2296,9 +2463,20 @@ function formView(r) {
       ${field('name', 'שם', textInput('name', c.name, 'autocomplete="name"'), { required: true })}
       ${field('email', 'מייל', textInput('email', c.email, 'inputmode="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com" spellcheck="false" autocapitalize="off" aria-describedby="email-warn"')
         + '<p class="warn" id="email-warn" aria-live="polite"></p>')}
+      ${isLead ? field('caddr', 'כתובת הלקוח/ה', `<input class="input" id="caddr" name="caddr" type="search" autocomplete="off" enterkeyhint="search" placeholder="רחוב, מספר ועיר" value="${esc(c.address)}">
+        <ul class="geo-results" id="caddr-results" aria-live="polite"></ul><p class="note" id="caddr-note" hidden aria-live="polite"></p>`,
+        { hint: 'לצורך פילוח אזורי ופרסום עתידי' }) : ''}
+      ${field('birth_day', '<span class="not-company">יום הולדת</span><span class="company-only">יום הולדת של איש/אשת הקשר</span>', `<div class="row birth-row">
+          <select class="input" id="birth_day" name="birth_day" aria-label="יום"><option value="">יום</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${+c.birth_day === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
+          <select class="input" id="birth_month" name="birth_month" aria-label="חודש"><option value="">חודש</option>${MONTHS.map((m, i) => `<option value="${i + 1}" ${+c.birth_month === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>
+          <input class="input num" id="birth_year" name="birth_year" inputmode="numeric" maxlength="4" dir="ltr" placeholder="שנה" aria-label="שנה (לא חובה)" value="${esc(c.birth_year ?? '')}"></div>
+        <p class="note" id="birth-note" hidden aria-live="polite"></p>`, { hint: 'שנה לא חובה' })}
       ${field('lead_source_id', 'איך הגיע/ה אליי?', optSelect('lead_source_id', LISTS.lead_source, c.lead_source_id))}
       ${field('entity_type', isLead ? 'פרטי / חברה / מתווך' : 'פרטי / חברה', seg('entity_type', [['private', 'פרטי'], ['company', 'חברה'], ['broker', 'מתווך']], c.entity_type || 'private'))}
       ${field('company_name', 'שם החברה', textInput('company_name', c.company_name, 'autocomplete="organization"'), { cls: 'company-only', required: true })}
+      ${isLead ? '' : field('project_name', 'שם הפרויקט', textInput('project_name', d.project_name, 'list="project-names" autocomplete="off" maxlength="120"')
+        + `<datalist id="project-names">${[...new Set(deals('owner').map(x => String(x.project_name || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he')).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`,
+        { cls: 'company-only', hint: 'נכסים עם פרויקט מופיעים ראשונים ברשימה' })}
       ${field('company_number', 'ח.פ.', textInput('company_number', c.company_number, 'inputmode="numeric" dir="ltr"'), { cls: 'company-only' })}
       ${field('broker_license', 'מס׳ רישיון תיווך', textInput('broker_license', c.broker_license, 'inputmode="numeric" dir="ltr"'), { cls: 'broker-only' })}
       ${cfBlock('contact')}
@@ -2332,6 +2510,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   /* visibility */
   const sync = () => {
     $$('.company-only', form).forEach(el => el.hidden = radio('entity_type') !== 'company');
+    $$('.not-company', form).forEach(el => el.hidden = radio('entity_type') === 'company');
     $$('.broker-only', form).forEach(el => el.hidden = radio('entity_type') !== 'broker');
     // owners: the "מתווך" choice shows only for a contact that is already a broker (shared with the leads module)
     if (!isLead) { const bl = form.querySelector('input[name="entity_type"][value="broker"]')?.closest('label'); if (bl) bl.hidden = radio('entity_type') !== 'broker'; }
@@ -2344,7 +2523,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
       $('#yield').textContent = price && rent ? `תשואה: ${fmt.pct(rent * 12 / price * 100)}` : 'תשואה: מלאי מחיר ושכירות';
       const est = estimateValue(built, parseNum(val('plot_sqm')));
       $('#sale-calc').innerHTML = `<div>מחיר למ״ר מבוקש: ${price && built ? fmt.ltr(fmt.money(price / built)) : '—'}</div>
-        <div>הערכת שווי: ${est ? fmt.ltr(fmt.money(est.total)) : '—'} <small>(הערכה)</small></div>`;
+        <div>הערכת שווי לפי הנוסחה: ${est ? fmt.ltr(fmt.money(est.total)) : '—'} <small>(הערכה)</small></div>`;
     }
   };
 
@@ -2356,6 +2535,15 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
     company_name: () => radio('entity_type') !== 'company' || val('company_name').trim() ? '' : 'יש למלא שם חברה',
   };
   const optNum = (id) => rules[id] = () => (!val(id).trim() || parseNum(val(id)) > 0 ? '' : 'יש להזין מספר גדול מ-0');
+  // birthday: day + month together, a real date; the year is optional
+  rules.birth_day = () => {
+    const dd = +val('birth_day') || 0, mm = +val('birth_month') || 0, yy = val('birth_year').trim();
+    if (!dd && !mm && !yy) return '';
+    if (!dd || !mm) return 'יש לבחור יום וחודש';
+    if (yy && (!/^\d{4}$/.test(yy) || +yy < 1900 || +yy > new Date().getFullYear())) return 'שנה לא תקינה';
+    const max = new Date(yy ? +yy : 2000, mm, 0).getDate();
+    return dd > max ? `ב${MONTHS[mm - 1]}${yy ? ' ' + yy : ''} יש ${max} ימים` : '';
+  };
   if (isLead) {
     rules.size_min = () => {
       const a = val('size_min').trim(), b = val('size_max').trim(), na = parseNum(a), nb = parseNum(b);
@@ -2364,7 +2552,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
     };
     optNum('height_m'); optNum('budget_value');
   } else {
-    optNum('built_sqm'); optNum('plot_sqm'); optNum('asking_price'); optNum('monthly_rent');
+    optNum('built_sqm'); optNum('plot_sqm'); optNum('asking_price'); optNum('monthly_rent'); optNum('value_override');
   }
   const check = (id) => {
     const wrap = form.querySelector(`[data-field="${id}"]`); if (!wrap || !rules[id]) return true;
@@ -2405,18 +2593,70 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   emailEl.addEventListener('input', () => checkEmail(true));
   if (emailEl.value) checkEmail(false);
 
+  /* client address (lead) + birthday: shared contact fields. A key is sent only when the stored value was loaded into the
+     form (edit / duplicate / phone lookup) or Leah changed the field, so a quick save never clears what is stored. */
+  const send = { addr: mode !== 'new', birth: mode !== 'new' };   // true = what is stored is known (or Leah changed it)
+  const fromContact = { addr: mode !== 'new', birth: mode !== 'new' };   // the value shown came from the contact, not typed
+  const caddrEl = $('#caddr');
+  const pickOf = (c) => c?.address_lat != null ? { city: c.address_city, lat: c.address_lat, lng: c.address_lng } : null;
+  let caddrPick = mode !== 'new' ? pickOf(src?.contact) : null;
+  ['birth_day', 'birth_month', 'birth_year'].forEach(id => form.elements[id].addEventListener('change', () => { send.birth = true; fromContact.birth = false; $('#birth-note').hidden = true; }));
+  form.elements.birth_year.addEventListener('input', () => { send.birth = true; fromContact.birth = false; });
+  const offerStored = (note, text, use) => { note.innerHTML = `שמור/ה כבר: <b>${esc(text)}</b> <button type="button" class="link">להשתמש בזה</button>`; note.hidden = false;
+    note.querySelector('button').onclick = () => { use(); note.hidden = true; Dirty.on = true; }; };
+  const setBirth = (x) => { form.elements.birth_day.value = x.birth_day || ''; form.elements.birth_month.value = x.birth_month || ''; form.elements.birth_year.value = x.birth_year || ''; check('birth_day'); };
+  const fillStored = (c) => {   // c: the contact found by phone (or null)
+    if (caddrEl) {
+      const typed = caddrEl.value.trim(), use = () => { caddrEl.value = c.address; caddrPick = pickOf(c); fromContact.addr = true; };
+      if (c?.address && !typed) use();
+      else if (c?.address && typed !== c.address) offerStored($('#caddr-note'), c.address, use);
+      send.addr = true;
+    }
+    const typedB = form.elements.birth_month.value || form.elements.birth_day.value;
+    const useB = () => { setBirth(c); fromContact.birth = true; };
+    if (c?.birth_month && !typedB) useB();
+    else if (c?.birth_month && (+form.elements.birth_day.value !== c.birth_day || +form.elements.birth_month.value !== c.birth_month)) offerStored($('#birth-note'), birthText(c), useB);
+    send.birth = true;
+  };
+  if (caddrEl) {
+    let seq = 0, timer;
+    const ul = $('#caddr-results');
+    const search = async () => {
+      const q = caddrEl.value.trim(), my = ++seq;
+      if (q.length < 3) { ul.innerHTML = ''; return; }
+      ul.innerHTML = '<li class="hint" style="padding:8px"><span class="spinner"></span> מחפשת…</li>';
+      try {
+        const res = await Geo.search(q); if (my !== seq) return;
+        ul.innerHTML = res.length ? res.slice(0, 5).map((r, i) => `<li><button type="button" data-i="${i}">${esc(r.full || r.label)}</button></li>`).join('')
+          : '<li class="hint" style="padding:8px">לא נמצאה כתובת. אפשר להשאיר את מה שהוקלד.</li>';
+        $$('button', ul).forEach(b => b.onclick = () => { const r = res[b.dataset.i];
+          caddrEl.value = Geo.isExact(r, q) || !/\d/.test(q) ? r.label : q; caddrPick = { city: r.city || '', lat: r.lat, lng: r.lng }; ul.innerHTML = ''; Dirty.on = true; });
+      } catch (ex) { console.error(ex); if (my === seq) ul.innerHTML = '<li class="hint" style="padding:8px">החיפוש נכשל. אפשר להשאיר את מה שהוקלד.</li>'; }
+    };
+    caddrEl.addEventListener('input', () => { send.addr = true; fromContact.addr = false; caddrPick = null; $('#caddr-note').hidden = true; clearTimeout(timer); timer = setTimeout(search, 700); });
+    caddrEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); search(); } });
+  }
+
   /* phone first: existing contact prefill */
   const phoneEl = $('#phone');
   let lastPhone = Phone.normalize(phoneEl.value);
-  const lookupPhone = async () => {
+  let lookupP = null;   // the save waits for a lookup in flight, so every prefilled field (name, type, email, address, birthday) is known
+  const lookupPhone = () => (lookupP = lookupPhoneNow().finally(() => { lookupP = null; }));
+  const lookupPhoneNow = async () => {
     const p = Phone.normalize(phoneEl.value);
     if (!p) return;
     phoneEl.value = p;
     if (p === lastPhone) return;
     lastPhone = p;
+    send.addr = send.birth = false;   // another contact: what is stored is not known yet (typing again sets it)
+    // what the previous contact's card filled in belongs to that person: never carry it to another one
+    if (caddrEl && fromContact.addr) { caddrEl.value = ''; caddrPick = null; fromContact.addr = false; }
+    if (fromContact.birth) { setBirth({}); fromContact.birth = false; }
+    $('#caddr-note') && ($('#caddr-note').hidden = true); $('#birth-note').hidden = true;
     try {
       const c = await DB.findContact(p);
       if (Phone.normalize(phoneEl.value) !== p || !document.body.contains(phoneEl)) return; // stale answer: phone changed meanwhile
+      fillStored(c);
       $('#existing-note').hidden = !c;
       if (c) {
         form.elements.name.value = c.name;
@@ -2713,6 +2953,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (saving) return;
+    if (lookupP) { saving = true; try { await lookupP; } finally { saving = false; } }   // the stored contact is known before validating / saving
     const ids = Object.keys(rules);
     const bad = ids.filter(id => !check(id));
     if (bad.length) {
@@ -2738,6 +2979,15 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
     const optId = (id) => (val(id) && val(id) !== '__new' ? val(id) : null);
     contact.lead_source_id = optId('lead_source_id');
     contact.email = Email.clean(val('email')) || null;
+    if (caddrEl && send.addr) {
+      const a = caddrEl.value.trim();
+      Object.assign(contact, { address: a || null, address_city: a && caddrPick ? caddrPick.city || null : null,
+        address_lat: a && caddrPick ? caddrPick.lat : null, address_lng: a && caddrPick ? caddrPick.lng : null });
+    }
+    if (send.birth) {
+      const bm = +val('birth_month') || null;
+      Object.assign(contact, { birth_month: bm, birth_day: bm ? +val('birth_day') || null : null, birth_year: bm && /^\d{4}$/.test(val('birth_year').trim()) ? +val('birth_year').trim() : null });
+    }
     let p;
     if (isLead) {
       const smin = parseNum(val('size_min')), smax = parseNum(val('size_max'));
@@ -2751,7 +3001,10 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
         needed_by: val('needed_by') || null, address: val('address').trim() || null, category_ids: picked('category_ids'), custom };
     } else {
       const kind = radio('deal_kind') || null, ir = radio('is_rented'), rented = kind && ir ? ir === 'true' : null;
-      p = { v: 2, id: dealId, contact, purpose_id: optId('purpose_id'), built_sqm: parseNum(val('built_sqm')), plot_sqm: parseNum(val('plot_sqm')),
+      const purposesPicked = picked('purpose_ids');
+      p = { v: 2, id: dealId, contact, purpose_ids: purposesPicked, purpose_id: purposesPicked[0] || null,
+        project_name: et === 'company' ? val('project_name').trim().replace(/\s+/g, ' ') || null : null,
+        value_override: kind === 'sale' ? parseNum(val('value_override')) : null, built_sqm: parseNum(val('built_sqm')), plot_sqm: parseNum(val('plot_sqm')),
         lat: pin.lat, lng: pin.lng, address: val('address').trim() || null, description: val('description').trim() || null,
         notes: val('owner_notes').trim() || null, deal_kind: kind,
         asking_price: parseNum(val('asking_price')), is_rented: rented, monthly_rent: rented ? parseNum(val('monthly_rent')) : null,

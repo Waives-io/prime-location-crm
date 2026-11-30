@@ -214,7 +214,7 @@ try {
   await page.goto(BASE + `#/m/owner/${saleId}/edit`); await page.waitForSelector('#deal-form');
   await page.locator('#deal_kind label', { hasText: 'מכירה' }).click();
   await page.fill('#built_sqm', '200'); await page.fill('#plot_sqm', '1500');
-  assert.match(await page.locator('#sale-calc').innerText(), /הערכת שווי: ₪ 7,000,000/);
+  assert.match(await page.locator('#sale-calc').innerText(), /הערכת שווי לפי הנוסחה: ₪ 7,000,000/);
   await save();
   assert.match(await page.locator('.dl').innerText(), /הערכת שווי\s*₪ 7,000,000\s*\(הערכה · בנוי ₪ 1,000,000 · מגרש ₪ 6,000,000\)/);
   await page.goto(BASE + `#/m/owner/${saleId}/edit`); await page.waitForSelector('#deal-form');

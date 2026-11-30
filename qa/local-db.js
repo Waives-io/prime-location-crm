@@ -16,7 +16,7 @@
     owner_purpose: ['מחסן', 'תעשייה', 'מסחר', 'חנות'],
     category: ['רכב', 'לוגיסטיקה / אחסנה', 'אופנה', 'בנקים', 'בתי קפה', 'קוסמטיקה', 'הנעלה', 'חברים', 'חד״כ', 'חניונים', 'חשמל', 'יזמים - בניה', 'סטוקים'],
     lead_source: ['פייסבוק', 'חבר המליץ', 'גוגל', 'יד 2', 'מדלן', 'מניבים', 'ChatGPT'] };
-  const db = { options: [], fields: [], contacts: [], lead: [], owner: [], signing: [], notifications: [], dismissals: [], shares: [],
+  const db = { options: [], fields: [], contacts: [], lead: [], owner: [], signing: [], notifications: [], dismissals: [], shares: [], progress: [], docs: [],
     matchSettings: { version: 1, weights: { category: 25, area: 25, purpose: 20, size: 15, budget: 15, height: 0, yield: 0 }, must: { deal_type: true, category: false, area: false, purpose: false } } };
   let agreementNo = 76773;
   for (const [k, vs] of Object.entries(seedOpts)) vs.forEach((v, i) => db.options.push({ id: id(), list_key: k, value: v, sort: (i + 1) * 10, created_at: now() }));
@@ -47,6 +47,12 @@
       broker_license: t === 'broker' ? (('broker_license' in c) ? c.broker_license : row.broker_license) || null : null });
     if ('lead_source_id' in c) row.lead_source_id = c.lead_source_id || null;
     if ('email' in c) row.email = (c.email || '').trim().toLowerCase() || null;
+    if ('address' in c) { const a = (c.address || '').trim() || null; const pt = a && c.address_lat != null && c.address_lng != null;
+      Object.assign(row, { address: a, address_city: a ? c.address_city || null : null, address_lat: pt ? +c.address_lat : null, address_lng: pt ? +c.address_lng : null }); }
+    if ('birth_month' in c) {   // same rule as contacts_birthday_check (018)
+      const m = c.birth_month || null, d = m ? c.birth_day || null : null, y = m ? c.birth_year || null : null;
+      if (m && (!d || d > new Date(y || 2000, m, 0).getDate())) throw new Error('violates check constraint "contacts_birthday_check"');
+      Object.assign(row, { birth_month: m, birth_day: d, birth_year: y }); }
     return row.id;
   };
   const delay = () => new Promise(r => setTimeout(r, 60));
@@ -124,7 +130,25 @@
         photos: (p.photos || []).map(x => ({ path: x })), created_at: now(), first_opened_at: null };
       db.shares.push(r);
       return { id: r.id, token: r.token, lead_id: lead.id, contact_id: c.id, draft_created: draft }; },
-    async loadMatches() { await delay(); return { matchSettings: clone(db.matchSettings), priceEstimate: clone(db.priceEstimate ?? null), dismissals: clone(db.dismissals) }; },
+    async loadMatches() { await delay(); return { matchSettings: clone(db.matchSettings), priceEstimate: clone(db.priceEstimate ?? null), dismissals: clone(db.dismissals), progress: clone(db.progress) }; },
+    async progressMatch(l, o, since = null) { await delay(); this.calls.push({ progress: [l, o, since] });
+      let r = db.progress.find(x => x.lead_deal_id === l && x.owner_deal_id === o);
+      if (!r) { r = { lead_deal_id: l, owner_deal_id: o, since: since || now() }; db.progress.push(r); } return r.since; },
+    async unprogressMatch(l, o) { await delay(); this.calls.push({ unprogress: [l, o] }); db.progress = db.progress.filter(x => !(x.lead_deal_id === l && x.owner_deal_id === o)); },
+    // documents (018): storage stand-in in this.files; doc_add needs the uploaded object, size from it
+    docBlobs: new Map(),
+    async loadDocs() { await delay(); return clone(db.docs); },
+    async uploadDoc(path, file, type) { await delay(); this.calls.push({ uploadDoc: path, type }); if (window.PL_TEST_FAIL_NEXT_DOC) { window.PL_TEST_FAIL_NEXT_DOC = false; throw new Error('network'); } this.docBlobs.set(path, file.size); },
+    async addDoc(p) { await delay();
+      if (!this.docBlobs.has(p.path)) throw new Error('הקובץ לא הועלה');
+      if (!new RegExp(`^${p.owner_deal_id}/[0-9a-f-]{36}\\.(pdf|ppt|pptx|doc|docx)$`).test(p.path)) throw new Error('סוג קובץ לא נתמך');
+      const same = db.docs.find(x => x.path === p.path); if (same) { same.name = p.name; return clone(same); }
+      if (db.docs.filter(x => x.owner_deal_id === p.owner_deal_id).length >= 10) throw new Error('אפשר לשמור עד 10 מסמכים לנכס');
+      const r = { id: id(), owner_deal_id: p.owner_deal_id, path: p.path, name: p.name, size_bytes: this.docBlobs.get(p.path), created_at: now() };
+      db.docs.push(r); return clone(r); },
+    async removeDoc(did) { await delay(); const r = db.docs.find(x => x.id === did); db.docs = db.docs.filter(x => x.id !== did); return r?.path || null; },
+    async deleteDocFile(path) { this.calls.push({ deleteDoc: path }); if (window.PL_TEST_FAIL_NEXT_DOCDEL) { window.PL_TEST_FAIL_NEXT_DOCDEL = false; throw new Error('network'); } if (db.docs.some(x => x.path === path)) throw new Error('in use'); this.docBlobs.delete(path); },
+    async docUrl(path) { this.calls.push({ docUrl: path }); return 'about:blank#' + path; },
     async savePriceEstimate(v) { await delay(); this.calls.push({ priceEstimate: clone(v) });
       if (!(v.built_per_sqm >= 0 && v.plot_per_dunam >= 0)) throw new Error('יש להזין מספרים'); db.priceEstimate = clone(v); return clone(v); },
     async saveMatchSettings(v) { await delay(); this.calls.push({ matchSettings: clone(v) });

@@ -69,16 +69,15 @@ try {
   ok('login: eye icon shows the password');
   await page.fill('#password', 'qa-pass-1234');
   await page.click('button[type=submit]');
-  await page.waitForSelector('.home-btn');
-  const counts = await page.locator('.home-btn small').allInnerTexts();
-  assert.deepEqual(counts.map(s => s.replace(/\s+/g, ' ')), ['2 פעילות', '1 פעילות', '1 התאמות']);
-  ok('home: two module buttons with active counts');
+  await page.waitForSelector('.td-body');
+  assert.equal(await text('.topbar h1'), 'למי לפנות היום');
+  ok('home: "היום" (who to contact today)');
   await shot('02-home');
-  await page.reload(); await page.waitForSelector('.home-btn');
+  await page.reload(); await page.waitForSelector('.td-body');
   ok('session remembered after reload');
 
-  /* change password */
-  await page.click('[data-act=password]');
+  /* change password (☰ → שינוי סיסמה) */
+  await page.click('.topbar .menu-btn'); await page.click('#dlg [data-act=password]');
   await page.fill('#pw1', 'short'); await page.locator('#pw1').blur();
   assert.equal(await text('#pw1-err'), 'הסיסמה צריכה להכיל לפחות 8 תווים');
   await page.fill('#pw1', 'qa-pass-1234'); await page.fill('#pw2', 'qa-pass-9999');
@@ -93,10 +92,11 @@ try {
   ok('change password: min length, match check, same-password error, success toast');
 
   /* ── list, archive, search ── */
-  await page.click('.home-btn >> nth=0');
+  await page.click('.bottom-nav .nav-clients');
   await page.waitForSelector('#rows li a');
   assert.equal(await page.locator('#rows li a').count(), 2);
-  assert.equal(await page.locator('.bottom-nav a[aria-current=page]').innerText(), 'מתעניינים');
+  assert.equal(await page.locator('.bottom-nav a[aria-current=page]').innerText(), 'לקוחות');
+  assert.equal(await page.getAttribute('.client-tabs a[aria-selected=true]', 'href'), '#/m/lead');
   await shot('03-list');
   await radio('tab', 'archive');
   assert.equal(await page.locator('#rows li a').count(), 1);
@@ -110,9 +110,9 @@ try {
   await page.fill('#q', 'אברהם לוגיסטיקה'); assert.equal(await page.locator('#rows li a').count(), 2);
   await page.fill('#q', '');
   ok('list: tabs; search covers active + archive (archived row marked "ארכיון"); name, phone, company; empty state');
-  assert.deepEqual(await page.locator('.bottom-nav a').allInnerTexts(), ['מתעניינים', '+ חדש', 'בעלים / משכיר']);
+  assert.deepEqual((await page.locator('.bottom-nav a').allInnerTexts()).map(s => s.trim()), ['היום', 'התאמות', 'לקוחות', 'חדש']);
   assert.equal(await page.isVisible('.new-top'), false); assert.equal(await page.locator('.fab').count(), 0);
-  ok('phone: "+ חדש" sits in the middle of the bottom bar (no floating button over the rows)');
+  ok('phone: bottom bar היום · התאמות · לקוחות · + חדש (no floating button over the rows)');
 
   /* daily sweep: close / restore from the list */
   const firstName = await page.locator('#rows li .name').first().innerText();
@@ -135,7 +135,7 @@ try {
   ok('archive tab: "החזרה לפעילות" on a row restores it');
 
   /* ── new lead: validation ── */
-  await page.click('.bottom-nav .nav-new');
+  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/lead/new"]');
   await page.waitForSelector('#deal-form');
   assert.equal(await page.locator('.back').innerText(), 'חזרה');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.back'), '::before').content), '"→"');
@@ -308,7 +308,7 @@ try {
   ok('archive → "החזרה לפעילות" restores');
 
   /* ── round 2: phone + name only, broker, exact address, paste, no photos for leads ── */
-  await page.click('.bottom-nav .nav-new'); await page.waitForSelector('#deal-form');
+  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/lead/new"]'); await page.waitForSelector('#deal-form');
   assert.equal(await page.locator('#photo-input').count(), 0);
   assert.match(await text('[data-field=needed_by] label'), /דדליין/);
   await page.locator('#phone').focus();
@@ -350,7 +350,7 @@ try {
   assert.doesNotMatch(cardTxt, /NaN|undefined|null/);
   ok('broker contact with licence number; a lead saves with only phone + name + address, card has no empty junk');
   await page.click('.back'); await page.waitForSelector('#rows');
-  await page.click('.bottom-nav .nav-new'); await page.waitForSelector('#deal-form');
+  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/lead/new"]'); await page.waitForSelector('#deal-form');
   await fill('#phone', '0523335555'); await fill('#name', 'רק שם');
   await page.click('#save'); await page.waitForSelector('.card-head');
   assert.equal(await page.locator('#card-map').count(), 0);
@@ -361,9 +361,9 @@ try {
   ok('list rows cope with empty fields');
 
   /* ── owner: rent + rented → yield ── */
-  await page.click('.bottom-nav a:has-text("בעלים")');
+  await page.click('.client-tabs a[href="#/m/owner"]');
   await page.waitForSelector('#rows');
-  await page.click('.bottom-nav .nav-new');
+  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/owner/new"]');
   await page.waitForSelector('#deal-form');
   assert.equal(await page.locator('#entity_type label:visible').count(), 2); // owners: פרטי / חברה only
   assert.match(await text('[data-field=photos] .lbl'), /עד 5 קבצים, תמונה עד 30MB/);

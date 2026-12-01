@@ -50,7 +50,7 @@ const go = async (h, sel) => { await page.goto(BASE + h); await page.waitForSele
 try {
   await page.goto(BASE);
   await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234');
-  await page.click('button[type=submit]'); await page.waitForSelector('.hero-top');
+  await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
   const owner = await page.evaluate(() => PL_TEST_DB._db.owner[0].id);
   const lead = await page.evaluate(() => PL_TEST_DB._db.lead[0].id);
 

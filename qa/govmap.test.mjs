@@ -32,8 +32,8 @@ let pass = 0; const ok = (n) => { pass++; console.log('  ✓', n); };
 try {
   await page.goto(`http://127.0.0.1:${srv.address().port}/`);
   await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234'); await page.click('button[type=submit]');
-  await page.waitForSelector('.home-btn'); await page.click('.home-btn >> nth=1'); await page.waitForSelector('#rows');
-  await page.click('.bottom-nav .nav-new'); await page.waitForSelector('#deal-form');
+  await page.waitForSelector('.td-body'); await page.goto(page.url().split('#')[0] + '#/m/owner'); await page.waitForSelector('#rows');
+  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/owner/new"]'); await page.waitForSelector('#deal-form');
   await page.fill('#address', 'דרך מצדה 6 באר שבע'); await page.click('#geo-go');
   await page.waitForSelector('#geo-results button:has-text("דרך מצדה 6")'); await page.click('#geo-results button');
   assert.equal(await page.inputValue('#address'), 'דרך מצדה 6 באר שבע');

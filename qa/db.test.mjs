@@ -989,4 +989,99 @@ await as('service_role', null, async () => {
 });
 ok('018: documents — registered only when the file is really in the private bucket; size from storage (≤ 25MB); exact path of this property, pdf / ppt(x) / doc(x) only; up to 10 per property; a registered file cannot be deleted, after removal it can; no direct writes; hidden from anon and non-members; never on the share page');
 
+// ── 019: "היום" — call log, marks, reminder settings ──
+const todaySql = readFileSync(new URL('../supabase/019_today.sql', import.meta.url), 'utf8');
+const before19 = (await cnt())[0];
+await db.exec(todaySql); await db.exec(todaySql);
+assert.deepEqual((await cnt())[0], before19);
+const goLive = (await q(`select value from app_settings where key = 'today'`))[0].value;
+assert.deepEqual({ ...goLive, go_live: 'x' }, { lead: 30, owner: 14, deadline: [14, 7, 3], excl: [14, 7, 3], go_live: 'x' });
+assert.match(goLive.go_live, /^\d{4}-\d\d-\d\d$/);
+ok('019: runs twice; nothing deleted; settings seeded with go_live = the day it ran');
+
+const cid = (await q(`select contact_id from lead_deals where not is_draft limit 1`))[0].contact_id;
+const day = (n) => (n >= 0 ? new Date(Date.now() + n * 864e5) : new Date(Date.now() - -n * 864e5)).toISOString().slice(0, 10);
+let oldFu = null;
+await as('authenticated', LEAH, async () => {
+  const save = async (p) => (await q('select call_save($1::jsonb) r', [{ contact_id: cid, type: 'שיחה', ...p }]))[0].r;
+  const open = async () => (await q('select id, fu_what from contact_calls where contact_id=$1 and fu_date is not null and fu_closed_at is null', [cid]));
+  const a = await save({ text: '  מעוניין  ', fu_date: day(3), fu_what: 'לשלוח מחיר' });
+  assert.equal(a.text, 'מעוניין'); assert.equal((await open()).length, 1);
+  const b = await save({ type: 'בוצע', text: 'יום הולדת', closes_fu: false });
+  assert.equal((await open())[0].id, a.id, 'closes_fu = false keeps the follow-up');
+  const c = await save({ text: 'דיברנו', fu_date: day(7), fu_what: 'לבדוק' });
+  assert.deepEqual((await open()).map(x => x.id), [c.id], 'a new follow-up replaces the open one');
+  await save({ text: 'עוד שיחה' });
+  assert.equal((await open()).length, 0, 'a new summary closes the open follow-up');
+  await q('select call_close_fu($1, false)', [c.id]); assert.equal((await open())[0].id, c.id, 'undo of ✓ reopens it');
+  const still = (await q('select call_close_fu($1, false) r', [a.id]))[0].r;
+  assert.equal(still?.id ?? null, null, 'undo while another follow-up is open: left closed, no error'); assert.deepEqual((await open()).map(x => x.id), [c.id]);
+  const e = await save({ id: c.id, text: 'דיברנו (עודכן)', fu_date: day(7), fu_what: 'לבדוק' });
+  assert.equal(e.fu_closed_at, null); assert.equal(e.text, 'דיברנו (עודכן)');
+  const ae = await save({ id: a.id, text: 'מעוניין מאוד', fu_date: day(3), fu_what: 'לשלוח מחיר' });
+  assert.ok(ae.fu_closed_at, 'an old, closed follow-up stays closed when its text is fixed');
+  assert.deepEqual((await open()).map(x => x.id), [c.id], '... and the open follow-up is not touched');
+  oldFu = a.id;
+  await save({ id: c.id, text: 'בלי פולואפ', fu_date: null, fu_what: 'נשאר?' });
+  assert.equal((await q('select fu_what from contact_calls where id=$1', [c.id]))[0].fu_what, null, 'no date → no "what"');
+  await fails(() => save({ fu_date: day(-5) }), /תאריך/);
+  await fails(() => save({ fu_date: day(800) }), /תאריך/);
+  await fails(() => save({ type: 'מייל' }), /check/);
+  await fails(() => save({ contact_id: '00000000-0000-4000-8000-000000000000' }), /לא נמצא/);
+  const other = (await q(`select id from contacts where id <> $1 limit 1`, [cid]))[0].id;
+  await fails(() => save({ id: a.id, contact_id: other }), /לא נמצא/);
+  const del = (await q('select call_delete($1) r', [b.id]))[0].r;
+  assert.equal(del.id, b.id); assert.equal((await q('select count(*)::int n from contact_calls where id=$1', [b.id]))[0].n, 0);
+  await q('select call_restore($1::jsonb)', [del]);
+  assert.equal((await q('select text from contact_calls where id=$1', [b.id]))[0].text, 'יום הולדת', 'undo of delete puts it back as it was');
+  await q('select call_restore($1::jsonb)', [del]);   // twice: no error, no copy
+  await fails(() => q(`insert into contact_calls (contact_id, type) values ($1, 'שיחה')`, [cid]));
+
+  const mk = async (p) => (await q('select mark_set($1::jsonb) r', [p]))[0].r;
+  await mk({ key: `bday:${cid}:2026`, status: 'done', label: 'יום הולדת', contact_id: cid });
+  await mk({ key: `bday:${cid}:2026`, status: 'snoozed', until: day(1), label: 'יום הולדת', contact_id: cid });
+  const m = (await q('select status, until::text u from today_marks where key=$1', [`bday:${cid}:2026`]))[0];
+  assert.deepEqual([m.status, m.u], ['snoozed', day(1)], 'set again = replaced');
+  await fails(() => mk({ key: `bday:${cid}:2026`, status: 'snoozed', until: day(-1) }), /תאריך/);
+  await fails(() => mk({ key: `bday:${cid}:2026`, status: 'snoozed' }), /תאריך/);
+  await fails(() => mk({ key: 'x:<script>', status: 'done' }), /check/);
+  await fails(() => mk({ key: `deadline:${'a'.repeat(300)}`, status: 'done' }), /check/);
+  await fails(() => mk({ key: `sign:${cid}`, status: 'maybe' }), /check/);
+  await q('select mark_clear($1)', [`bday:${cid}:2026`]);
+  assert.equal((await q('select count(*)::int n from today_marks'))[0].n, 0);
+  // ✓ all or nothing: a bad mark rolls back the call-log line too; undo removes both
+  const nCalls = async () => (await q('select count(*)::int n from contact_calls where contact_id=$1', [cid]))[0].n;
+  const before = await nCalls();
+  await fails(() => q('select today_done($1::jsonb)', [{ call: { contact_id: cid, type: 'בוצע', closes_fu: false }, marks: [{ key: `nocontact:${cid}:2026-12-01`, status: 'done' }, { key: 'bad key', status: 'done' }] }]));
+  assert.equal(await nCalls(), before, 'nothing written when one mark fails');
+  const dc = (await q('select today_done($1::jsonb) r', [{ call: { contact_id: cid, type: 'בוצע', closes_fu: false }, marks: [{ key: `nocontact:${cid}:2026-12-01`, status: 'done', contact_id: cid }] }]))[0].r;
+  assert.equal(await nCalls(), before + 1); assert.equal((await q('select count(*)::int n from today_marks'))[0].n, 1);
+  await q('select today_undo($1::jsonb)', [{ keys: [`nocontact:${cid}:2026-12-01`], call_id: dc.id }]);
+  assert.equal(await nCalls(), before); assert.equal((await q('select count(*)::int n from today_marks'))[0].n, 0, 'undo: line and mark gone');
+  await fails(() => q(`insert into today_marks (key, status) values ('sign:aa', 'done')`));
+
+  const t = (await q('select save_today_settings($1::jsonb) r', [{ lead: 21, owner: 10, deadline: [20, 10, 2], excl: [30, 14, 7] }]))[0].r;
+  assert.equal(t.go_live, goLive.go_live, 'go_live kept'); assert.equal(t.lead, 21);
+  for (const bad of [{ lead: 0 }, { lead: 1.5 }, { owner: 400 }, { lead: '30' }, { deadline: [7, 14, 3] }, { deadline: [14, 7] }, { excl: [14, 14, 3] }, { excl: [100, 7, 3] }]) {
+    await fails(() => q('select save_today_settings($1::jsonb)', [{ lead: 30, owner: 14, deadline: [14, 7, 3], excl: [14, 7, 3], ...bad }]), /לא תקין|לא תקינות/);
+  }
+  await q(`update app_settings set value = '{}' where key = 'today'`).catch(() => {});
+  assert.equal((await q(`select value->>'lead' v from app_settings where key = 'today'`))[0].v, '21', 'no direct write to the settings');
+});
+// a summary written weeks ago: its follow-up date is long past, and its text can still be fixed
+await db.query('update contact_calls set fu_date = $2 where id = $1', [oldFu, day(-20)]);
+await as('authenticated', LEAH, async () => {
+  const r = (await q('select call_save($1::jsonb) r', [{ id: oldFu, contact_id: cid, type: 'שיחה', text: 'תיקון', fu_date: day(-20), fu_what: 'לשלוח מחיר' }]))[0].r;
+  assert.equal(r.text, 'תיקון');
+  await fails(() => q('select call_save($1::jsonb)', [{ id: oldFu, contact_id: cid, type: 'שיחה', fu_date: day(-19) }]), /תאריך/);
+});
+for (const role of ['anon', 'authenticated']) await as(role, role === 'anon' ? null : OTHER, async () => {
+  for (const tbl of ['contact_calls', 'today_marks']) assert.equal((await q(`select * from ${tbl}`).catch(() => [])).length, 0, tbl);
+  await fails(() => q('select call_save($1::jsonb)', [{ contact_id: cid, type: 'שיחה' }]));
+  await fails(() => q('select mark_set($1::jsonb)', [{ key: `sign:${cid}`, status: 'done' }]));
+  await fails(() => q('select save_today_settings($1::jsonb)', [{ lead: 1, owner: 1, deadline: [3, 2, 1], excl: [3, 2, 1] }]));
+  await fails(() => q('select call_restore($1::jsonb)', [{ id: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a9a', contact_id: cid, type: 'שיחה' }]));
+});
+ok('019: call log — text trimmed; one open follow-up per person (a new summary closes it, a ✓ line can keep it, undo reopens); edit; dates / types / contact checked; delete + restore exactly once; marks — replace, snooze needs a future date, key checked; settings validated, go_live kept; no direct writes; closed to anon and non-members');
+
 console.log(`\nDB tests passed: ${pass}`);

@@ -18,6 +18,10 @@
     lead_source: ['פייסבוק', 'חבר המליץ', 'גוגל', 'יד 2', 'מדלן', 'מניבים', 'ChatGPT'] };
   const db = { options: [], fields: [], contacts: [], lead: [], owner: [], signing: [], notifications: [], dismissals: [], shares: [], progress: [], docs: [],
     matchSettings: { version: 1, weights: { category: 25, area: 25, purpose: 20, size: 15, budget: 15, height: 0, yield: 0 }, must: { deal_type: true, category: false, area: false, purpose: false } } };
+  const todayLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  // "היום" went live 40 days ago, so every seeded client is already due for "no contact"
+  Object.assign(db, { contactCalls: [], marks: [], todaySettings: { lead: 30, owner: 14, deadline: [14, 7, 3], excl: [14, 7, 3],
+    go_live: new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10) } });
   let agreementNo = 76773;
   for (const [k, vs] of Object.entries(seedOpts)) vs.forEach((v, i) => db.options.push({ id: id(), list_key: k, value: v, sort: (i + 1) * 10, created_at: now() }));
   const opt = (k, v) => db.options.find(o => o.list_key === k && o.value === v).id;
@@ -130,6 +134,44 @@
         photos: (p.photos || []).map(x => ({ path: x })), created_at: now(), first_opened_at: null };
       db.shares.push(r);
       return { id: r.id, token: r.token, lead_id: lead.id, contact_id: c.id, draft_created: draft }; },
+    // "היום" (019_today.sql semantics); window.PL_TEST_NO_TODAY = true → as if 019 was not run yet
+    async loadToday() { await delay(); if (window.PL_TEST_NO_TODAY) throw Object.assign(new Error('relation "contact_calls" does not exist'), { code: '42P01' });
+      if (window.PL_TEST_TODAY_FAIL) throw new Error('Failed to fetch');
+      return { calls: clone([...db.contactCalls].sort((a, b) => (b.at + b.created_at).localeCompare(a.at + a.created_at))), marks: clone(db.marks), todaySettings: clone(db.todaySettings) }; },
+    async callSave(p) { await delay(); this.calls.push({ callSave: clone(p) });
+      if (!db.contacts.some(c => c.id === p.contact_id)) throw new Error('איש הקשר לא נמצא');
+      const open = (x) => x.contact_id === p.contact_id && x.fu_date && !x.fu_closed_at;
+      const fu = p.fu_date || null, what = fu ? (p.fu_what || '').trim() || null : null, text = (p.text || '').trim() || null;
+      if (!p.id) {
+        if (fu || p.closes_fu !== false) db.contactCalls.filter(open).forEach(x => { x.fu_closed_at = now(); });
+        const r = { id: id(), contact_id: p.contact_id, deal_module: p.deal_module || null, deal_id: p.deal_id || null, at: todayLocal(), type: p.type, text, fu_date: fu, fu_what: what, fu_closed_at: null, created_at: now() };
+        db.contactCalls.push(r); return clone(r);
+      }
+      const r = db.contactCalls.find(x => x.id === p.id && x.contact_id === p.contact_id); if (!r) throw new Error('הסיכום לא נמצא');
+      if (fu && (r.fu_date !== fu || !r.fu_closed_at)) db.contactCalls.filter(x => open(x) && x.id !== r.id).forEach(x => { x.fu_closed_at = now(); });
+      Object.assign(r, { type: p.type, text, fu_closed_at: !fu ? null : r.fu_date !== fu ? null : r.fu_closed_at, fu_date: fu, fu_what: what }); return clone(r); },
+    async callDelete(cid) { await delay(); const r = db.contactCalls.find(x => x.id === cid); db.contactCalls = db.contactCalls.filter(x => x.id !== cid); return clone(r || null); },
+    async callRestore(row) { await delay(); if (db.contactCalls.some(x => x.id === row.id)) return null;
+      const r = clone(row); if (r.fu_date && !r.fu_closed_at && db.contactCalls.some(x => x.contact_id === r.contact_id && x.fu_date && !x.fu_closed_at)) r.fu_closed_at = now();
+      db.contactCalls.push(r); return clone(r); },
+    async callCloseFu(cid, closed) { await delay(); const r = db.contactCalls.find(x => x.id === cid && x.fu_date);
+      if (r && (closed || !db.contactCalls.some(x => x.contact_id === r.contact_id && x.id !== r.id && x.fu_date && !x.fu_closed_at))) r.fu_closed_at = closed ? now() : null; return clone(r || null); },
+    async markSet(p) { await delay(); this.calls.push({ markSet: clone(p) });
+      if (!/^(fu|bday|deadline|excl|sign|match|share|nocontact):[0-9a-f:|.-]{1,200}$/.test(p.key)) throw new Error('violates check constraint "today_marks_key_check"');
+      if (p.status === 'snoozed' && !(p.until >= todayLocal())) throw new Error('תאריך לא תקין');
+      db.marks = db.marks.filter(m => m.key !== p.key);
+      const r = { key: p.key, status: p.status, until: p.status === 'snoozed' ? p.until : null, label: p.label || null, contact_id: p.contact_id || null, done_at: now() };
+      db.marks.push(r); return clone(r); },
+    async markClear(key) { await delay(); db.marks = db.marks.filter(m => m.key !== key); },
+    async todayDone(p) { await delay(); this.calls.push({ todayDone: clone(p) });
+      const snap = clone({ c: db.contactCalls, m: db.marks });   // all or nothing, like the SQL transaction
+      try { const call = p.call ? await this.callSave(p.call) : null; for (const m of p.marks) await this.markSet(m); return call; }
+      catch (e) { db.contactCalls = snap.c; db.marks = snap.m; throw e; } },
+    async todayUndo(p) { await delay(); db.marks = db.marks.filter(m => !p.keys.includes(m.key));
+      if (p.call_id) db.contactCalls = db.contactCalls.filter(x => x.id !== p.call_id);
+      if (p.reopen_fu) await this.callCloseFu(p.reopen_fu, false); },
+    async saveTodaySettings(p) { await delay(); this.calls.push({ todaySettings: clone(p) });
+      db.todaySettings = { lead: p.lead, owner: p.owner, deadline: p.deadline, excl: p.excl, go_live: db.todaySettings.go_live }; return clone(db.todaySettings); },
     async loadMatches() { await delay(); return { matchSettings: clone(db.matchSettings), priceEstimate: clone(db.priceEstimate ?? null), dismissals: clone(db.dismissals), progress: clone(db.progress) }; },
     async progressMatch(l, o, since = null) { await delay(); this.calls.push({ progress: [l, o, since] });
       let r = db.progress.find(x => x.lead_deal_id === l && x.owner_deal_id === o);

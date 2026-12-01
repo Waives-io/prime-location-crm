@@ -40,10 +40,11 @@ const reqs = () => page.evaluate(() => PL_TEST_DB._db.signing.map(r => ({ id: r.
 try {
   await page.goto(BASE);
   await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234');
-  await page.click('button[type=submit]'); await page.waitForSelector('.hero-top');
-  assert.equal(await page.locator('.hero-top .bell').count(), 1);
+  await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
+  assert.equal(await page.locator('.topbar .bell').count(), 1);
   assert.equal(await page.locator('.bell-n').count(), 0);
   ok('home: bell shown, no unread count');
+  await page.goto(BASE + '#/m/owner'); await page.waitForSelector('#rows');   // cards opened from the lists open on פרטים
 
   const oid = await ownerId();
   await page.goto(BASE + '#/m/owner/' + oid); await page.waitForSelector('#signing');
@@ -282,7 +283,7 @@ try {
   await p2.addInitScript(() => { window.PL_APP.features.signing = false; });
   await p2.goto(BASE);
   await p2.fill('#email', 'qa@prime.test'); await p2.fill('#password', 'qa-pass-1234');
-  await p2.click('button[type=submit]'); await p2.waitForSelector('.hero-top');
+  await p2.click('button[type=submit]'); await p2.waitForSelector('.td-body'); await p2.goto(p2.url().split('#')[0] + '#/m/owner'); await p2.waitForSelector('#rows');
   assert.equal(await p2.locator('.bell').count(), 0);
   await p2.goto(BASE + '#/m/owner'); await p2.waitForSelector('#rows li a');
   await p2.click('#rows li a'); await p2.waitForSelector('.actions');

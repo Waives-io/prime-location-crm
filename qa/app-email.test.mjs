@@ -44,7 +44,7 @@ const lastCall = (m) => page.evaluate((m) => PL_TEST_DB.calls.filter(c => c.modu
 try {
   await page.goto(BASE);
   await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234');
-  await page.click('button[type=submit]'); await page.waitForSelector('.hero-top');
+  await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
   const { owner, lead } = await ids();
 
   // owner: typo in a common domain → one-tap fix

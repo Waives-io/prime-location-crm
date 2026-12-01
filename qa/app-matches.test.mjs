@@ -40,11 +40,9 @@ const save = async () => { await page.click('#save'); await page.waitForSelector
 try {
   await page.goto(BASE);
   await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234');
-  await page.click('button[type=submit]'); await page.waitForSelector('.hero-top');
-  assert.match(await page.locator('.home-matches').innerText(), /התאמות[\s\S]*1/);
-  assert.equal(await page.locator('.hero-settings:visible').count(), 0);
-  for (const k of ['lead', 'owner', 'matches', 'settings']) assert.equal(await page.locator(`.home-btn .ico-${k}`).count(), 1, k);
-  assert.match(await page.locator('.home-btn.home-settings').innerText(), /הגדרות/);
+  await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
+  assert.equal(await page.locator('.bottom-nav .nav-matches .ico-matches').count(), 1);
+  await page.click('.topbar .menu-btn'); assert.match(await page.locator('#dlg .td-menu').innerText(), /הגדרות/); await page.click('#dlg [data-x]');
   ok('home: "התאמות" with the count, then a "הגדרות" button; an icon on every button');
   await shot('m01-home');
 
@@ -119,7 +117,7 @@ try {
   assert.equal(await page.getAttribute('.topbar .back', 'href'), '#/matches', 'still back to matches after the edit form');
   await page.click('.topbar .back'); await page.waitForSelector('#m-rows .match-row');
   ok('a property opened from the matches: its owner\'s card; "חזרה" returns to the matches (also after edit)');
-  await page.goto(BASE + '#/'); await page.waitForSelector('.hero-top');
+  await page.goto(BASE + '#/m/owner'); await page.waitForSelector('#rows');
   await page.goto(BASE + `#/m/owner/${owner}`); await page.waitForSelector('.card-head');
   assert.equal(await page.getAttribute('.topbar .back', 'href'), '#/m/owner');
   await page.goto(BASE + '#/matches'); await page.waitForSelector('#m-rows .match-row');
@@ -165,7 +163,7 @@ try {
   ok('a card without matches says what is missing ("כדי לראות התאמות, חסר: קטגוריה")');
 
   // settings
-  await page.goto(BASE); await page.click('.home-settings'); await page.waitForSelector('#ms-form');
+  await page.goto(BASE); await page.waitForSelector('.td-body'); await page.click('.topbar .menu-btn'); await page.click('#dlg a[href="#/settings"]'); await page.waitForSelector('#ms-form');
   assert.equal(await page.locator('[data-k=yield]').count(), 1); assert.match(await page.locator('#w-yield').innerText(), /^0%/);
   assert.match(await page.locator('.ms-color[data-band=orange]').innerText(), /אדום/);
   assert.match(await page.locator('#ms-total').innerText(), /100%/);
@@ -227,7 +225,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
   page.once('dialog', d => d.accept());   // reset without saving → "לצאת בלי לשמור?"
   await page.goto(BASE + '#/m/lead');
-  assert.equal(await page.getAttribute('.topbar .back', 'href'), '#/'); await page.waitForSelector('#rows');
+  await page.waitForSelector('#rows'); assert.equal(await page.locator('.topbar .back').count(), 0, 'a top-level screen (לקוחות) has no back link');
   assert.equal(await page.locator('.side-nav a[href="#/matches"]').isVisible(), true);
   assert.equal(await page.locator('.side-nav a[href="#/settings"]').isVisible(), true);
   await page.click('.side-nav a[href="#/matches"]'); await page.waitForSelector('#m-rows');
@@ -239,7 +237,7 @@ try {
 
   // scroll position: kept on a data reload (coming back to the app), restored on "חזרה" from a card
   await page.setViewportSize({ width: 390, height: 420 });
-  await page.goto(BASE + '#/'); await page.waitForSelector('.hero-top');
+  await page.goto(BASE + '#/m/lead'); await page.waitForSelector('#rows');
   await page.evaluate(() => { location.hash = '#/m/lead/' + PL_TEST_DB._db.lead[0].id; }); await page.waitForSelector('#matches');
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' })); const y1 = await page.evaluate(() => scrollY); assert.ok(y1 > 300, String(y1));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(600);

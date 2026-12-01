@@ -18,6 +18,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script src="match.js"></script>
+<script src="today.js"></script>
 <style>
 /* ── tokens ── */
 :root{
@@ -623,6 +624,95 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 }
 @media (min-width:560px){.sg-head-acts{width:auto;display:flex}.sg-head-acts .btn{padding-inline:14px;font-size:.9rem}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* ── היום (019) ── */
+.menu-btn{width:var(--tap);height:var(--tap);min-width:var(--tap);padding:0;border:2px solid var(--ink);border-radius:50%;background:var(--bg);display:grid;place-items:center;cursor:pointer;flex:none}
+.menu-btn svg.ico{width:20px;height:20px}
+
+.td-daybar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.td-arr{width:var(--tap);height:var(--tap);min-width:var(--tap);padding:0;border:2px solid var(--line);border-radius:50%;background:var(--bg);display:grid;place-items:center;cursor:pointer}
+.td-arr:hover{border-color:var(--ink)}
+.td-arr svg.ico{width:20px;height:20px}
+.td-dn{flex:1;min-width:0;text-align:center;font-weight:700;line-height:1.25}
+.td-dn small{display:block;font-size:.82rem;font-weight:400;color:var(--charcoal)}
+.td-chip-today{min-height:var(--tap);padding:0 4px;border:0;background:none;color:var(--ink);font-weight:700;font-size:.82rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.content.td-body{padding:4px 14px 112px;overflow-x:hidden}
+.td-fold{width:100%;min-height:44px;margin:14px 0 4px;padding:0 2px;border:0;background:none;display:flex;align-items:center;gap:8px;text-align:start;color:var(--ink);font-family:var(--font-head);font-size:1.1rem;font-weight:700;cursor:pointer}
+.td-fold svg.ico{width:18px;height:18px;flex:none;transition:transform .18s}
+.td-fold[aria-expanded=false] svg.ico{transform:rotate(90deg)}
+.td-rows{list-style:none;margin:0;padding:0}
+.td-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 2px;border-bottom:1px solid var(--line);align-items:baseline}
+.td-who{min-width:0;padding:0;border:0;background:none;color:var(--ink);font-weight:800;font-size:1.02rem;text-align:start;text-decoration:none}
+.td-who:hover{text-decoration:underline}
+.td-when{font-family:var(--font-head);font-weight:700;white-space:nowrap;color:var(--ink);background:none}
+.td-when.r{color:var(--error)}.td-when.y{color:#A87C00;background:none}.td-when.g{color:#176B3A}
+.td-why{grid-column:1/-1;color:var(--charcoal);font-size:.92rem;line-height:1.35}
+.td-tag{display:inline-block;margin-inline-end:6px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:.76rem;font-weight:700;vertical-align:1px}
+.td-tag.y{color:#A87C00;background:#FFF8C9;border-color:#E9D46A}
+.td-tag.r{color:var(--error);background:#FDECEC;border-color:#F2B8B8}
+.td-acts{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0;margin-top:4px}
+.td-mini{width:44px;height:44px;flex:none;padding:0;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);display:grid;place-items:center;color:var(--ink)}
+.td-mini:hover{border-color:var(--ink)}
+.td-mini svg.ico{width:20px;height:20px}
+.td-later{min-height:44px;padding:0 4px;border:0;background:none;color:var(--charcoal);font-size:.9rem;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;cursor:pointer}
+.td-spacer{flex:1;min-width:0}
+.td-done{min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);font-family:var(--font-head);font-weight:700;box-shadow:3px 3px 0 var(--ink);white-space:nowrap;cursor:pointer}
+.td-done:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.td-empty{margin:0;padding:22px 10px;text-align:center;font-weight:700}
+.td-empty.soft{color:var(--charcoal);font-weight:400}
+.td-dlist{list-style:none;margin:0;padding:0 2px}
+.td-dlist li{padding:9px 0;border-bottom:1px solid var(--line);color:var(--charcoal);font-size:.94rem}
+.td-dlist li::before{content:"✓ ";color:#176B3A;font-weight:800}
+.td-partial{margin:10px 0!important;border-inline-start:4px solid var(--error)}
+.td-sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:18px 2px 8px}
+.td-sec h2,.td-sec h3{margin:0;font-size:1.1rem;font-weight:700}.td-sec span{color:var(--charcoal);font-size:.88rem}
+.td-meets{list-style:none;margin:0;padding:8px 10px;border-radius:var(--radius);background:var(--surface);display:grid;gap:4px}
+.td-meets li{display:flex;gap:12px;padding:5px 6px;border-radius:10px}.td-meets time{flex:0 0 46px;font-weight:700}.td-meets small{color:var(--charcoal)}
+.td-meets li.past,.td-meets li.past small,.td-meets li.busy,.td-meets li.busy small{color:#8A8A85}
+.td-meets li.busy{background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(26,26,26,.07) 7px 9px)}
+.td-meets li.none{color:var(--charcoal);font-size:.92rem}
+
+.td-sheet h2{margin:0 0 14px;font-size:1.2rem}.td-chips{display:flex;gap:6px;flex-wrap:wrap}.td-chips>.btn{min-height:44px;padding-inline:14px}
+.td-chips.seg{flex-wrap:nowrap}.td-chips.seg label{min-height:44px}
+.td-check{display:flex;align-items:center;gap:10px;min-height:48px;margin:8px 0 10px;font-weight:700}.td-check input{width:24px;height:24px;accent-color:var(--ink)}
+.td-fubox{padding:12px;border:1.5px solid #E9D46A;border-radius:14px;background:#FFF8C9}.td-fubox .td-chips{margin-bottom:12px}
+.td-menu{list-style:none;margin:0;padding:0}.td-menu :is(a,button){width:100%;min-height:54px;padding:0 4px;border:0;border-bottom:1px solid var(--line);background:none;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink);font-weight:700;font-size:1.02rem;text-align:start;text-decoration:none}
+.td-menu button[disabled]{color:#8A8A85;cursor:not-allowed}.td-menu small{color:#8A8A85;font-size:.8rem;font-weight:400}
+
+#callp.td-callp{position:fixed;z-index:39;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:620px;margin-inline:auto;padding:14px;border:2px solid var(--ink);border-radius:18px;background:var(--bg);box-shadow:5px 5px 0 var(--ink)}
+#callp.td-callp[hidden]{display:none!important}#callp.td-callp b{font-family:var(--font-head);font-size:1.05rem}
+.td-callp-acts{display:flex;gap:8px;margin-top:10px}.td-callp-acts .btn{flex:1;min-width:0;padding-inline:10px}
+
+.td-fu-pill{min-height:44px;padding:6px 12px;border:1.5px solid #E9D46A;border-radius:999px;background:#FFF8C9;color:var(--ink);font-weight:700;text-align:start;cursor:pointer}
+.client-tabs{display:flex;gap:6px;padding:0 0 12px}.client-tabs :is(a,button)[role=tab]{flex:1;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:999px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--ink);font-family:var(--font-head);font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.client-tabs :is(a,button)[role=tab][aria-selected=true]{border-color:var(--ink);background:var(--yellow)}
+.card-tabs{margin:4px 0 14px;padding:0}.td-sum{margin-bottom:12px}.td-fu-open{margin-top:12px;padding:12px 14px;border:1.5px solid #E9D46A;border-radius:14px;background:#FFF8C9}.td-fu-open b{font-family:var(--font-head)}
+.td-log{list-style:none;margin:0;padding:0}.td-log li{padding:12px 0;border-bottom:1px solid var(--line)}.td-lh{display:flex;align-items:center;gap:8px;color:var(--charcoal);font-size:.86rem}.td-log p{margin:4px 0 0}
+.td-fu{margin-top:6px;font-size:.88rem;font-weight:700}.td-fu.closed{color:#8A8A85;font-weight:400;text-decoration:line-through}.td-ed{display:flex;gap:14px;margin-top:6px}.td-ed .link.danger{color:var(--error)}
+.td-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px;padding:10px 12px;border:1.5px solid var(--error);border-radius:12px;font-size:.9rem}.td-confirm .btn{min-height:40px}.td-confirm .btn.danger{border-color:var(--error);background:var(--error);color:#fff}
+.last-contact{margin-top:3px;color:#8A8A85;font-size:.8rem}.last-contact.old{color:var(--error);font-weight:700}
+
+.bottom-nav .nav-today,.bottom-nav .nav-matches,.bottom-nav .nav-clients{flex:1 1 0;min-width:0;flex-direction:column;gap:3px}
+.bottom-nav :is(.nav-today,.nav-matches,.nav-clients,.nav-new) svg.ico{width:21px;height:21px;flex:0 0 21px}
+.bottom-nav .nav-new{flex:0 0 auto;min-width:70px;flex-direction:row;gap:4px;margin-inline-start:6px}
+
+#reminders .rem-set{list-style:none;margin:0;padding:0}#reminders .rem-set li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
+#reminders .lbl{line-height:1.35}#reminders .lbl small{display:block;color:var(--charcoal);font-size:.84rem}
+#reminders .step{display:grid;grid-template-columns:40px 88px 40px;align-items:center;justify-items:center;flex:none}
+#reminders .step button{width:40px;height:40px;min-height:40px;padding:0;border:2px solid var(--ink);border-radius:50%;background:var(--bg);display:grid;place-items:center}
+#reminders .step button svg.ico{width:16px;height:16px}#reminders .step .val{display:flex;align-items:center;justify-content:center;width:100%;height:40px;font-weight:700;white-space:nowrap}
+#reminders .lv{display:flex;gap:6px;flex:none}#reminders .lv input{width:48px;height:42px;min-height:42px;padding:0;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-family:var(--font-head);font-size:1.05rem;font-weight:700;text-align:center}
+#reminders .lv input.g{color:#176B3A}#reminders .lv input.y{color:#A87C00;background:var(--bg)}#reminders .lv input.r{color:var(--error)}
+
+@media (max-width:899px){
+  dialog:has(> .td-sheet){position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:88dvh;margin:0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;border:0;border-top:3px solid var(--ink);border-radius:24px 24px 0 0}
+}
+@media (max-width:390px){
+  .td-acts{gap:5px}.td-mini{width:42px}.td-later{padding-inline:2px;font-size:.86rem}.td-done{padding-inline:11px}
+  .td-callp-acts{flex-wrap:wrap}.td-callp-acts .btn{flex:1 1 calc(50% - 4px)}
+  #reminders .rem-set li{align-items:flex-start;flex-direction:column}#reminders .step,#reminders .lv{align-self:flex-end}
+}
+@media (min-width:900px){.menu-btn{display:none}.content.td-body{padding:12px 36px 100px}}
 </style>
 </head>
 <body>
@@ -643,7 +733,7 @@ const MAP_CENTER = [31.61, 34.77]; // קריית גת
 const GOVMAP_TOKEN = (window.PL_APP && 'govmapToken' in window.PL_APP) ? window.PL_APP.govmapToken : '811e5502-cd1e-4557-a510-ddd38cf0d8f9';
 // Brokerage-order signing (supabase/009_signing.sql + Edge Function "signing-public"). PL_APP.features.signing overrides.
 // On for everyone since 2026-11-11 (Galli + Leah tested on the live site; Leah approved the wording). PL_APP.features.signing = false turns it off.
-const FEATURES = { signing: window.PL_APP?.features?.signing ?? true };
+const FEATURES = { signing: window.PL_APP?.features?.signing ?? true, meetings: window.PL_APP?.features?.meetings ?? false };   // meetings: phase 2
 const SIGN_PAGE = new URL('sign.html', location.href.split('#')[0].split('?')[0]).href;
 const SHARE_PAGE = new URL('p.html', location.href.split('#')[0].split('?')[0]).href;   // a property shared with a lead (014)
 const LISTS = { need: 'lead_need', lead_purpose: 'lead_purpose', owner_purpose: 'owner_purpose', category: 'category', lead_source: 'lead_source' };
@@ -729,13 +819,14 @@ function estimateValue(builtSqm, plotSqm, s = priceSettings()) {
 }
 
 // toast(msg) or toast(msg, { label: 'ביטול', run }) – the action button keeps the toast up a bit longer
-function toast(msg, action) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show'); t.classList.toggle('has-action', !!action);
-  if (action) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label;
-    b.onclick = () => { t.classList.remove('show'); action.run(); }; t.append(' ', b);
+function toast(msg, action) {   // action: { label, run } or a list of them
+  const acts = [].concat(action || []);
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show'); t.classList.toggle('has-action', acts.length > 0);
+  for (const a of acts) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = a.label;
+    b.onclick = () => { t.classList.remove('show'); a.run(); }; t.append(' ', b);
   }
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), action ? 6000 : 2600);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), acts.length ? 6000 : 2600);
 }
 
 /* ════════════ data layer ════════════ */
@@ -810,6 +901,27 @@ function supabaseDB() {
     async restoreMatch(lead, owner) { must(await sb.rpc('restore_match', { p_lead: lead, p_owner: owner })); },
     async progressMatch(lead, owner, since = null) { return must(await sb.rpc('progress_match', { p_lead: lead, p_owner: owner, p_since: since })); },
     async unprogressMatch(lead, owner) { must(await sb.rpc('unprogress_match', { p_lead: lead, p_owner: owner })); },
+    // "היום" (019): call log, ✓ / "אחר כך" marks, reminder settings. Missing (019 not run yet) → the old home screen.
+    async loadToday() {
+      // all rows, page by page: the API returns at most 1000 at a time (marks and calls only grow)
+      const pages = async (q) => { const out = []; for (let i = 0; ; i += 1000) { const r = must(await q().range(i, i + 999)); out.push(...r); if (r.length < 1000) return { data: out }; } };
+      const [calls, marks, set] = await Promise.all([
+        pages(() => sb.from('contact_calls').select('*').order('at', { ascending: false }).order('created_at', { ascending: false }).order('id')),
+        pages(() => sb.from('today_marks').select('*').order('key')),
+        sb.from('app_settings').select('value').eq('key', 'today').maybeSingle(),
+      ]);
+      const v = must(set); if (!v) throw Object.assign(new Error('today settings missing'), { code: 'NO_TODAY' });
+      return { calls: must(calls), marks: must(marks), todaySettings: v.value };
+    },
+    async callSave(p) { return must(await sb.rpc('call_save', { p })); },
+    async callDelete(id) { return must(await sb.rpc('call_delete', { p_id: id })); },
+    async callRestore(row) { return must(await sb.rpc('call_restore', { p: row })); },
+    async callCloseFu(id, closed) { return must(await sb.rpc('call_close_fu', { p_id: id, p_closed: closed })); },
+    async markSet(p) { return must(await sb.rpc('mark_set', { p })); },
+    async markClear(key) { must(await sb.rpc('mark_clear', { p_key: key })); },
+    async todayDone(p) { return must(await sb.rpc('today_done', { p })); },
+    async todayUndo(p) { must(await sb.rpc('today_undo', { p })); },
+    async saveTodaySettings(p) { return must(await sb.rpc('save_today_settings', { p })); },
     async cancelSigning(id) { must(await sb.rpc('signing_cancel', { p_id: id })); },
     async markNotificationsRead() { must(await sb.rpc('notifications_mark_read')); },
     async signedPdfUrl(path) { return must(await sb.storage.from('signed-agreements').createSignedUrl(path, 60)).signedUrl; },
@@ -848,13 +960,18 @@ async function reload() {
   S.loadError = null;
   try {
     S.data = await DB.loadAll();
-    Object.assign(S.data, { signing: [], notifications: [], shares: [], docs: [], matchSettings: null, priceEstimate: null, dismissals: [], progress: [] });
-    // the rest loads in parallel and never blocks the CRM: whatever fails keeps its empty default (the bell stays empty, etc.)
-    const [sg, sh, dc, mt] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches()]);
-    if (sg.status === 'fulfilled') Object.assign(S.data, sg.value); else console.warn('signing', sg.reason);
-    if (sh.status === 'fulfilled') S.data.shares = sh.value; else console.warn('shares', sh.reason);
+    Object.assign(S.data, { signing: [], notifications: [], shares: [], docs: [], matchSettings: null, priceEstimate: null, dismissals: [], progress: [],
+      calls: [], marks: [], todaySettings: null, todayOk: false, partial: [] });
+    // the rest loads in parallel and never blocks the CRM: whatever fails keeps its empty default (the bell stays empty, etc.);
+    // "היום" says so when one of its sources is missing (partial), instead of a false "סיימת"
+    const [sg, sh, dc, mt, td] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches(), DB.loadToday()]);
+    if (sg.status === 'fulfilled') Object.assign(S.data, sg.value); else { console.warn('signing', sg.reason); S.data.partial.push('signing'); }
+    if (sh.status === 'fulfilled') S.data.shares = sh.value; else { console.warn('shares', sh.reason); S.data.partial.push('shares'); }
     if (dc.status === 'fulfilled') S.data.docs = dc.value; else console.warn('docs', dc.reason);
-    if (mt.status === 'fulfilled') Object.assign(S.data, mt.value); else console.warn('matches', mt.reason);   // defaults if it fails
+    if (mt.status === 'fulfilled') Object.assign(S.data, mt.value); else { console.warn('matches', mt.reason); S.data.partial.push('matches'); }   // defaults if it fails
+    if (td.status === 'fulfilled') Object.assign(S.data, td.value, { todayOk: true });
+    else if (['42P01', 'PGRST205', 'NO_TODAY'].includes(td.reason?.code)) console.warn('today: 019 not run', td.reason);   // → the old home
+    else { console.warn('today', td.reason); S.data.todayOk = true; S.data.partial.push('today'); }
   }
   catch (e) { console.error(e); S.loadError = e; }
 }
@@ -958,6 +1075,14 @@ const ICON_PATHS = {
   matches: '<path d="M7 10h14l-4 -4"/><path d="M17 14h-14l4 4"/>',
   share: '<path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/>',
   settings: '<path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
+  today: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M9 15l2 2 4-4"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  wa: '<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
+  // fixed directions, never mirrored: right = back in time, left = forward
+  right: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 6l-6 6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
 };
 const icon = (k) => `<svg class="ico ico-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[k]}</svg>`;
 
@@ -986,7 +1111,7 @@ function noteBack(from, to) {
   if (!isCardHash(to) || from.startsWith(to + '/') || Back[from] === to) return;   // own edit form / going back: keep
   const chainHas = (h) => { for (let x = from, i = 0; x && i < 50; x = Back[x], i++) if (x === to) return true; return false; };
   if (chainHas()) return;   // "to" is already behind us: keep its own way back
-  if (from.startsWith('#/matches') || (isCardHash(from) && from !== to)) Back[to] = from; else delete Back[to];
+  if (from.startsWith('#/matches') || from === '#/' || (isCardHash(from) && from !== to)) Back[to] = from; else delete Back[to];
 }
 // scroll position: kept when the same screen is redrawn (data reload when coming back to the app),
 // restored when going back to a screen visited earlier in this trail (list → card → "חזרה")
@@ -1006,6 +1131,7 @@ window.addEventListener('hashchange', (e) => {
     Dirty.on = false;
   }
   let from = ''; try { from = new URL(e.oldURL).hash || '#/'; noteBack(from, location.hash); } catch {}
+  if (isCardHash(location.hash) && !Scroll.going_back && !from.startsWith(location.hash + '/')) CardTab[location.hash] = from === '#/' ? 'comm' : 'info';
   noteScroll(from, location.hash || '#/');
   render();
 });
@@ -1025,8 +1151,9 @@ async function render() {
   document.body.dataset.screen = r.name;
   if (r.name !== 'form' && formDiscard) { formDiscard(); formDiscard = null; }
   if (r.name !== 'form') Dirty.on = false;
-  if (r.name === 'home') return renderHome(app);
-  const inner = r.name === 'list' ? listView(r.module) : r.name === 'card' ? cardView(r.module, r.id)
+  if (r.module) S.lastModule = r.module;
+  if (r.name === 'home' && !todayOn()) return renderHome(app);
+  const inner = r.name === 'home' ? todayView() : r.name === 'list' ? listView(r.module) : r.name === 'card' ? cardView(r.module, r.id)
     : r.name === 'notifications' ? notificationsView() : r.name === 'matches' ? matchesView(r)
     : r.name === 'settings' ? settingsView() : formView(r);
   app.innerHTML = shell(r, inner.html);
@@ -1036,6 +1163,7 @@ async function render() {
 }
 
 function shell(r, html) {
+  const clients = r.module || S.lastModule || 'lead', cur = (on) => on ? 'aria-current="page"' : '';
   const navLinks = (cls) => Object.entries(MODULES).map(([k, m]) =>
     `<a class="${cls}" href="#/m/${k}" ${r.module === k ? 'aria-current="page"' : ''}><span>${m.title}</span>${icon(k)}</a>`).join('');
   const sideExtra = `<a class="mod mod-matches" href="#/matches" ${r.name === 'matches' ? 'aria-current="page"' : ''}><span>התאמות</span>${icon('matches')}</a>
@@ -1044,6 +1172,7 @@ function shell(r, html) {
   return `<div class="shell ${bottom ? 'has-bottom-nav' : ''}">
     <nav class="side-nav" aria-label="מודולים">
       <a href="#/" class="brand-side"><img src="assets/logo.png" alt="פריים לוקיישן – לדף הבית" style="width:150px"></a>
+      ${todayOn() ? `<a class="mod mod-today nav-today" href="#/" ${cur(r.name === 'home')}><span>היום</span>${icon('today')}</a>` : ''}
       ${navLinks('mod')}
       ${sideExtra}
       <div class="spacer"></div>
@@ -1051,12 +1180,17 @@ function shell(r, html) {
       <button class="link" data-act="logout">יציאה</button>
     </nav>
     <div class="main">${html}</div>
-    ${bottom ? `<nav class="bottom-nav" aria-label="מודולים">${navLinks('').replace('</a><a', `</a><a class="nav-new" href="#/m/${r.module || 'lead'}/new">+ חדש</a><a`)}</nav>` : ''}
+    ${bottom ? `<nav class="bottom-nav" aria-label="ניווט">
+      <a class="nav-today" href="#/" ${cur(r.name === 'home')}>${icon('today')}<span>היום</span></a>
+      <a class="nav-matches" href="#/matches" ${cur(r.name === 'matches')}>${icon('matches')}<span>התאמות</span></a>
+      <a class="nav-clients" href="#/m/${clients}" ${cur(['list', 'card'].includes(r.name))}>${icon('people')}<span>לקוחות</span></a>
+      <a class="nav-new" href="#/m/${clients}/new" data-act="new" aria-haspopup="dialog">${icon('plus')}<span>חדש</span></a></nav>` : ''}
   </div>`;
 }
 const topbar = (title, backHref, backText = 'חזרה', action = '') => `<header class="topbar">
   ${backHref ? `<a class="back" href="${backHref}">${backText}</a>` : ''}
   <h1>${esc(title)}</h1>${action}${bellHTML()}
+  <button type="button" class="icon-btn menu-btn" data-act="menu" aria-label="תפריט" aria-haspopup="dialog">${icon('menu')}</button>
   <a class="brand-mini" href="#/" aria-label="דף הבית"><img src="assets/pin.png" alt=""></a>
 </header>`;
 
@@ -1162,6 +1296,317 @@ function renderHome(app) {
     </div></main>`;
 }
 
+/* ════════════ "היום": who to contact today (019 + today.js) ════════════ */
+// The rows are derived by today.js from the data; ✓ / "אחר כך" are stored as marks, conversations in the call log.
+const TD = { day: 0, todoOpen: true, doneOpen: false };   // the day on screen (0 = today), kept while the app is open
+const TD_KIND = { fu: 'פולואפ', bday: 'יום הולדת', deadline: 'דדליין', excl: 'בלעדיות', sign: 'חתימה', match: 'התאמה', share: 'שיתוף', nocontact: 'בלי קשר' };
+const TD_CONTACT = new Set(['fu', 'nocontact', 'deadline']);   // ✓ on these also writes a line in the call log ("קשר אחרון" moves)
+const CALL_TYPES = ['שיחה', 'וואטסאפ', 'פגישה'];
+const QUICK_DAYS = [['מחר', 1], ['בעוד שבוע', 7], ['בעוד חודש', 30]];   // snooze and follow-up presets
+const SIG = '\n\nליאה ארז, פריים לוקיישן';
+const todayOn = () => S.data?.todayOk === true;
+const todaySet = () => Today.settingsOf(S.data?.todaySettings);
+const dm = (iso) => { if (!iso) return ''; const [, m, d] = String(iso).slice(0, 10).split('-'); return `${+d}.${+m}`; };
+const WEEKDAY = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const longDate = (iso) => { const d = new Date(iso + 'T12:00:00'); return `יום ${WEEKDAY[d.getDay()]}, ${d.getDate()} ב${MONTHS[d.getMonth()]}`; };
+const agoText = (iso) => { const n = Today.diff(todayISO(), iso); return n <= 0 ? 'היום' : n === 1 ? 'אתמול' : `לפני ${n} ימים`; };
+const dayLabel = (iso) => { const n = Today.diff(iso, todayISO()); return n === 0 ? 'היום' : n === -1 ? 'אתמול' : n === 1 ? 'מחר' : dm(iso); };
+const callsOf = (cid) => (S.data?.calls || []).filter(c => c.contact_id === cid).sort((a, b) => (b.at + b.created_at).localeCompare(a.at + a.created_at));
+const openFuOf = (cid) => callsOf(cid).find(c => c.fu_date && !c.fu_closed_at);
+const contactById = (id) => { for (const m of ['lead', 'owner']) { const d = deals(m).find(x => x.contact_id === id); if (d?.contact) return d.contact; } return null; };
+// matches is a getter: the match pass runs only when the rows read it (not for past days)
+const todayInput = () => ({ lead: deals('lead'), owner: deals('owner'), calls: S.data.calls, marks: S.data.marks, signing: signings(), shares: shares(),
+  get matches() { return matchList(); }, settings: S.data.todaySettings, greenAt: matchSettings().colors.green });
+const todayRows = () => Today.rows({ ...todayInput(), now: new Date() }, todayISO(), todayISO());
+async function reloadToday() {
+  try { Object.assign(S.data, await DB.loadToday()); S.data.partial = S.data.partial.filter(x => x !== 'today'); }
+  catch (e) { console.warn('today', e); toast('הרשימה לא התעדכנה. רענני את הדף כשיש חיבור.'); }
+}
+
+// what a row says: the tag, the line, the date with its colour; overdue = red date + "באיחור"
+function rowView(r) {
+  const first = firstName(r.contact?.name);
+  const text = r.kind === 'fu' ? esc(r.call.fu_what || `לחזור ל${first}`)
+    : r.kind === 'bday' ? 'ברכה מוכנה לוואטסאפ'
+    : r.kind === 'deadline' ? esc(leadShort(r.deal) || 'הדדליין של המתעניין')
+    : r.kind === 'excl' ? `סוף הבלעדיות על ${esc(r.deal.address || 'הנכס')}`
+    : r.kind === 'sign' ? `${esc(kindLabel(r.req))} מחכה לחתימה מ־<bdi class="num">${dm(r.date)}</bdi>`
+    : r.kind === 'match' ? `נכס חדש מתאים: <b>${esc(ownerShort(r.match.owner) || r.match.owner.address || 'נכס')}</b> (<bdi class="num">${r.match.score}%</bdi>)${r.more ? ` ועוד ${r.more}` : ''}`
+    : r.kind === 'share' ? `עוד לא פתח/ה את הנכס ששלחת${r.keys.length > 1 ? ` (${r.keys.length} נכסים)` : ''}`
+    : r.last ? `אין קשר מאז <bdi class="num">${dm(r.last)}</bdi>` : 'עוד לא נרשם קשר';
+  if (r.late) return { date: r.due, tone: 'r', tag: 'באיחור', tagCls: 'r', text: r.kind === 'fu' ? text : `${TD_KIND[r.kind]} · ${text}` };
+  const dated = ['fu', 'bday', 'deadline', 'excl'].includes(r.kind);
+  return { date: dated ? r.date : null, tone: r.tone || '', tag: TD_KIND[r.kind], tagCls: r.kind === 'fu' ? 'y' : '', text };
+}
+// the WhatsApp text of a row; to a lead it never has the address or the owner's name
+function rowMsg(r) {
+  const f = firstName(r.contact?.name);
+  if (r.kind === 'bday') return `${f}, מזל טוב! 🎉\nמאחלת לך שנה מצוינת, מלאה בהצלחות.${SIG}`;
+  if (r.kind === 'deadline') return `היי ${f}, מה שלומך?\nרציתי לבדוק איך מתקדמים, כדי שנספיק לפני ${dm(r.date)}.${SIG}`;
+  if (r.kind === 'excl') return `היי ${f}, מה שלומך?\nהבלעדיות שלנו על הנכס מסתיימת ב־${dm(r.date)}. אשמח לדבר על ההמשך.${SIG}`;
+  if (r.kind === 'sign') return waTextFor(r.req);
+  if (r.kind === 'match') return matchWaText(r.match.lead, r.match.owner);
+  if (r.kind === 'share') return `היי ${f}, שלחתי לך פרטים על נכס שיכול להתאים לך. הספקת להציץ?${SIG}`;
+  if (r.kind === 'nocontact') return `היי ${f}, מה שלומך?\nרציתי לבדוק אם יש משהו חדש אצלך, ואם אפשר לעזור.${SIG}`;
+  return `היי ${f}, מה שלומך?\nחוזרת אלייך לגבי מה שדיברנו.${SIG}`;
+}
+const waHref = (phone, text = '') => Phone.wa(phone || '') + (text ? '?text=' + encodeURIComponent(text) : '');
+function tdRowHTML(r) {
+  const v = rowView(r), c = r.contact || {}, name = esc(c.name || '');
+  return `<li class="td-row" data-key="${esc(r.key)}">
+    ${r.deal ? `<a class="td-who" href="#/m/${r.module}/${r.deal.id}">${name}</a>` : `<span class="td-who">${name}</span>`}${v.date ? `<span class="td-when ${v.tone} num">${dm(v.date)}</span>` : '<span></span>'}
+    <div class="td-why"><span class="td-tag ${v.tagCls}">${v.tag}</span> ${v.text}</div>
+    <div class="td-acts">
+      ${c.phone ? `<a class="td-mini" href="${Phone.tel(c.phone)}" data-ret="call" aria-label="התקשרות ל${name}">${icon('phone')}</a>
+      <a class="td-mini" href="${esc(waHref(c.phone, rowMsg(r)))}" target="_blank" rel="noopener" data-ret="wa" aria-label="וואטסאפ ל${name}">${icon('wa')}</a>` : ''}
+      <button type="button" class="td-later" data-later>אחר כך</button>
+      <span class="td-spacer"></span>
+      <button type="button" class="td-done" data-done>✓ בוצע</button>
+    </div></li>`;
+}
+const foldHTML = (key, label, n, open) => `<button type="button" class="td-fold" data-fold="${key}" aria-expanded="${open}">${icon('down')}<span>${label} (<bdi class="num">${n}</bdi>)</span></button>`;
+// meetings (phase 2: Leah's calendar + Google busy slots). Built, off until FEATURES.meetings.
+function meetingsHTML(day) {
+  if (!FEATURES.meetings) return '';
+  const list = (S.data.meetings || []).filter(m => m.date === day).sort((a, b) => a.time.localeCompare(b.time));
+  const now = new Date().toTimeString().slice(0, 5), past = (m) => day < todayISO() || (day === todayISO() && (m.to || m.time) <= now);
+  return `<div class="td-sec"><h2>${day === todayISO() ? 'הפגישות היום' : 'פגישות'}</h2><span>${list.filter(m => !m.busy).length} פגישות</span></div>
+    <ul class="td-meets">${list.length ? list.map(m => m.busy
+      ? `<li class="busy"><time class="num">${esc(m.time)}</time><span>תפוס עד <span class="num">${esc(m.to)}</span> <small>· מהיומן הפרטי שלך</small></span></li>`
+      : `<li class="${past(m) ? 'past' : ''}"><time class="num">${esc(m.time)}</time><span>${esc(m.text)}<br><small>${esc(m.place || '')}</small></span></li>`).join('')
+      : '<li class="none">אין פגישות ביום הזה</li>'}</ul>`;
+}
+let tdRows = [];
+function todayView() {
+  const today = todayISO(), day = Today.addDays(today, TD.day);
+  const title = TD.day === 0 ? 'למי לפנות היום' : TD.day === 1 ? 'למי לפנות מחר' : TD.day > 1 ? 'למי לפנות' : TD.day === -1 ? 'אתמול' : 'מה היה';
+  const bar = `<div class="td-daybar"><button type="button" class="td-arr" data-day="-1" aria-label="יום קודם">${icon('right')}</button>
+    <div class="td-dn">${longDate(day)}${TD.day ? '<small><button type="button" class="td-chip-today" data-day="0">חזרה להיום</button></small>' : ''}</div>
+    <button type="button" class="td-arr" data-day="1" aria-label="יום הבא">${icon('left')}</button></div>`;
+  const input = todayInput(), partial = S.data.partial?.length
+    ? '<p class="note td-partial" role="alert">חלק מהמידע לא נטען, אז ייתכן שחסרות פניות. רענני את הדף כשיש חיבור.</p>' : '';
+  const name = (id) => esc(contactById(id)?.name || '');
+  const doneList = (list) => `<ul class="td-dlist">${list.map(x => `<li>${name(x.contactId)}: ${esc(x.label)}</li>`).join('')}</ul>`;
+  let list = '';
+  tdRows = [];
+  if (S.data.partial.includes('today')) {
+    // the reminders themselves did not load: no rows rather than wrong ones (everything would look new and late)
+    list = '';
+  } else if (TD.day < 0) {
+    const done = Today.doneOn(input, day);
+    list = foldHTML('todo', 'בוצעו', done.length, TD.todoOpen) + (TD.todoOpen ? (done.length ? doneList(done) : '<p class="td-empty soft">לא נרשמו פעולות ביום הזה</p>') : '');
+  } else {
+    tdRows = Today.rows({ ...input, now: new Date() }, day, today);
+    list = foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', tdRows.length, TD.todoOpen)
+      + (TD.todoOpen ? (tdRows.length ? `<ul class="td-rows" id="td-rows">${tdRows.map(tdRowHTML).join('')}</ul>`
+        : `<p class="td-empty">${TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל הפניות להיום'}</p>`) : '');
+    const done = TD.day === 0 ? Today.doneOn(input, today) : [];
+    if (done.length) list += foldHTML('done', 'בוצע היום', done.length, TD.doneOpen) + (TD.doneOpen ? doneList(done) : '');
+  }
+  const html = `${topbar(title)}${bar}<div class="content td-body" id="td-body">${partial}${meetingsHTML(day)}${list}</div>`;
+  const mount = () => {
+    const body = $('#td-body');
+    $('.td-daybar').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; TD.day = +b.dataset.day ? TD.day + (+b.dataset.day) : 0; render(); };
+    body.onclick = (e) => {
+      const f = e.target.closest('[data-fold]');
+      if (f) { const k = f.dataset.fold === 'todo' ? 'todoOpen' : 'doneOpen'; TD[k] = !TD[k]; render(); return; }
+      const li = e.target.closest('.td-row'); if (!li) return;
+      const r = tdRows.find(x => x.key === li.dataset.key); if (!r) return;
+      if (e.target.closest('[data-done]')) return doneRow(r, null, e.target.closest('button'));
+      if (e.target.closest('[data-later]')) return laterSheet(r);
+      const ret = e.target.closest('[data-ret]'); if (ret) returnPrompt({ contactId: r.contactId, via: ret.dataset.ret, row: r });
+    };
+    // swipe between days: left-to-right = the next day (RTL: forward in time is to the left)
+    let tx = null;
+    body.ontouchstart = (e) => { tx = [e.touches[0].clientX, e.touches[0].clientY]; };
+    body.ontouchend = (e) => { if (!tx) return; const t = e.changedTouches[0], dx = t.clientX - tx[0], dy = t.clientY - tx[1]; tx = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { TD.day += dx > 0 ? 1 : -1; render(); } };
+  };
+  return { html, mount };
+}
+
+// ✓: closes the row at once, no questions; "ביטול" puts it back, "+ פולואפ" opens the summary with a follow-up
+async function doneRow(r, via, btn) {
+  hidePrompt();
+  if (btn) btn.disabled = true;
+  const label = TD_KIND[r.kind], keys = r.keys || [r.key];
+  const logs = !!via || TD_CONTACT.has(r.kind);
+  let call = null;
+  try {   // one transaction: the call-log line and the marks, all or nothing
+    call = await DB.todayDone({ marks: keys.map(key => ({ key, status: 'done', label, contact_id: r.contactId })),
+      call: logs ? { contact_id: r.contactId, deal_module: r.module || null, deal_id: r.deal?.id || null,
+        type: via === 'wa' ? 'וואטסאפ' : via === 'call' ? 'שיחה' : 'בוצע',
+        text: r.kind === 'fu' && r.call.fu_what ? `${label}: ${r.call.fu_what}` : label, closes_fu: r.kind === 'fu' } : null });
+  } catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); if (btn) btn.disabled = false; await reloadToday(); render(); return; }
+  await reloadToday(); render();
+  const undo = { label: 'ביטול', run: async () => {
+    // the follow-up stays closed if a new one was opened meanwhile
+    try { await DB.todayUndo({ keys, call_id: call?.id || null, reopen_fu: r.kind === 'fu' ? r.call.id : null }); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+    await reloadToday(); render();
+  } };
+  toast(`✓ ${r.contact?.name || ''}`, TD_CONTACT.has(r.kind) ? [undo, { label: '+ פולואפ', run: () => summarySheet({ contactId: r.contactId, module: r.module, dealId: r.deal?.id, withFu: true }) }] : undo);
+}
+function laterSheet(r) {
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet"><h2>מתי להזכיר שוב?</h2><div class="td-chips">${QUICK_DAYS.map(([t, n]) => `<button type="button" class="btn" data-n="${n}">${t}</button>`).join('')}</div>
+    <div class="stack"><button type="button" class="link" data-n="">ביטול</button></div></div>`;
+  dlg.onclick = async (e) => {
+    if (e.target === dlg) return dlg.close();
+    const b = e.target.closest('[data-n]'); if (!b) return;
+    dlg.close(); if (!b.dataset.n) return;
+    const until = Today.addDays(todayISO(), +b.dataset.n), keys = r.keys || [r.key];
+    try { await Promise.all(keys.map(key => DB.markSet({ key, status: 'snoozed', until, label: TD_KIND[r.kind], contact_id: r.contactId }))); }
+    catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); return; }
+    await reloadToday(); render();
+    toast(`${r.contact?.name || ''}: יחזור ב־${dm(until)}`, { label: 'ביטול', run: async () => {
+      try { await Promise.all(keys.map(k => DB.markClear(k))); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+      await reloadToday(); render();
+    } });
+  };
+  dlg.showModal();
+}
+
+// after 📞 / 💬 (from "היום" or a card): "חזרת מהשיחה?" → ✓ בוצע closes the row (or writes a line in the call log)
+let RET = null;
+function returnPrompt(ret) {
+  if (!todayOn()) return;
+  RET = ret;
+  const c = contactById(ret.contactId) || ret.row?.contact || {};
+  let el = $('#callp'); if (!el) { el = document.createElement('div'); el.id = 'callp'; el.className = 'td-callp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'אחרי השיחה'); document.body.append(el); }
+  el.innerHTML = `<b>${ret.via === 'wa' ? `שלחת ל${esc(firstName(c.name))}?` : `חזרת מהשיחה עם ${esc(c.name || '')}?`}</b>
+    <div class="td-callp-acts"><button type="button" class="btn primary" data-r="done">✓ בוצע</button>${ret.via === 'call' ? '<button type="button" class="btn" data-r="sum">סיכום</button>' : ''}<button type="button" class="btn" data-r="no">לא עכשיו</button></div>`;
+  el.hidden = false;
+  el.onclick = async (e) => {
+    const a = e.target.closest('[data-r]')?.dataset.r; if (!a) return;
+    const r = RET; hidePrompt();
+    if (a === 'sum') return summarySheet({ contactId: r.contactId, module: r.module || r.row?.module, dealId: r.dealId || r.row?.deal?.id, type: 'שיחה' });
+    if (a !== 'done') return;
+    // the row it came from, or this person's contact row due today
+    const row = (r.row && tdRows.find(x => x.key === r.row.key)) || r.row
+      || todayRows().find(x => x.contactId === r.contactId && TD_CONTACT.has(x.kind));
+    if (row) return doneRow(row, r.via);
+    try { await DB.callSave({ contact_id: r.contactId, deal_module: r.module || null, deal_id: r.dealId || null, type: r.via === 'wa' ? 'וואטסאפ' : 'שיחה', closes_fu: false }); }
+    catch (ex) { console.error(ex); toast('השמירה נכשלה. נסי שוב.'); return; }
+    await reloadToday(); render(); toast('נרשם ביומן השיחות');
+  };
+}
+function hidePrompt() { RET = null; const el = $('#callp'); if (el) el.hidden = true; }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && RET) hidePrompt(); });
+
+// summary of a conversation: text optional; a date only when "נדרש פולואפ" is ticked. A new summary closes the open follow-up.
+function summarySheet({ contactId, module, dealId, editId = null, withFu = false, type = 'שיחה' }) {
+  hidePrompt();
+  const c = contactById(contactId) || {}, old = editId && (S.data.calls || []).find(x => x.id === editId);
+  const v = old ? { type: CALL_TYPES.includes(old.type) ? old.type : 'שיחה', text: old.text || '', fu: !!old.fu_date, date: old.fu_date || '', what: old.fu_what || '' }
+    : { type, text: '', fu: withFu, date: '', what: '' };
+  const prevFu = !old && openFuOf(contactId);
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<form id="sum-form" class="td-sheet" novalidate><h2>${old ? 'עריכת סיכום' : 'סיכום שיחה'} עם ${esc(c.name || '')}</h2>
+    <div class="td-chips seg" role="radiogroup" aria-label="סוג">${CALL_TYPES.map(t => `<label><input type="radio" name="sum-type" value="${t}" ${v.type === t ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+    <div class="field"><label for="sum-text">מה היה? <small>(לא חובה)</small></label>
+      <textarea class="input" id="sum-text" maxlength="4000" placeholder="למשל: רוצה לראות את המחסן ביום ראשון, לשלוח לו מחיר">${esc(v.text)}</textarea></div>
+    ${prevFu ? `<p class="hint">הסיכום יסגור את הפולואפ הפתוח: ${esc(prevFu.fu_what || 'לחזור')} (<bdi class="num">${dm(prevFu.fu_date)}</bdi>)</p>` : ''}
+    <label class="td-check"><input type="checkbox" id="sum-fu" ${v.fu ? 'checked' : ''}> נדרש פולואפ</label>
+    <div class="td-fubox" id="sum-fubox" ${v.fu ? '' : 'hidden'}>
+      <div class="td-chips">${QUICK_DAYS.map(([t, n]) => `<button type="button" class="btn" data-fud="${n}" aria-pressed="false">${t}</button>`).join('')}</div>
+      <div class="field"><label for="sum-date">או תאריך</label><input class="input num" type="date" id="sum-date" min="${todayISO()}" value="${esc(v.date)}"></div>
+      <p class="err" id="sum-err" aria-live="polite"></p>
+      <div class="field"><label for="sum-what">מה לעשות? <small>(לא חובה)</small></label><input class="input" id="sum-what" maxlength="300" value="${esc(v.what)}" placeholder="למשל: לשלוח מחיר"></div>
+    </div>
+    <div class="stack"><button class="btn primary" type="submit">שמירה</button><button class="link" type="button" id="sum-cancel">ביטול</button></div></form>`;
+  const fu = $('#sum-fu'), box = $('#sum-fubox'), date = $('#sum-date'), err = $('#sum-err');
+  fu.onchange = () => { box.hidden = !fu.checked; err.textContent = ''; };
+  box.onclick = (e) => { const b = e.target.closest('[data-fud]'); if (!b) return;
+    date.value = Today.addDays(todayISO(), +b.dataset.fud); err.textContent = '';
+    $$('[data-fud]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  date.oninput = () => { err.textContent = ''; $$('[data-fud]', box).forEach(x => x.setAttribute('aria-pressed', 'false')); };
+  $('#sum-cancel').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  $('#sum-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const withDate = fu.checked;
+    if (withDate && !date.value) { err.textContent = 'בחרי מתי לחזור'; date.focus(); return; }
+    const btn = $('button[type=submit]', dlg); btn.disabled = true;
+    const p = { id: old?.id || null, contact_id: contactId, deal_module: old?.deal_module || module || null, deal_id: old?.deal_id || dealId || null,
+      type: $('input[name=sum-type]:checked', dlg)?.value || 'שיחה', text: $('#sum-text').value.trim(), fu_date: withDate ? date.value : null, fu_what: withDate ? $('#sum-what').value.trim() : null };
+    try {
+      await DB.callSave(p);
+      // the conversation also covers this person's deadline reminder due today
+      if (!old) await Promise.all(todayRows().filter(x => x.contactId === contactId && x.kind === 'deadline' && (!dealId || module !== 'lead' || x.deal?.id === dealId))
+        .map(r => DB.markSet({ key: r.key, status: 'done', label: TD_KIND.deadline, contact_id: contactId })));
+    } catch (ex) { console.error(ex); err.textContent = 'השמירה נכשלה. נסי שוב.'; btn.disabled = false; return; }
+    dlg.close(); await reloadToday(); render();
+    toast(old ? 'הסיכום עודכן' : withDate ? `נשמר. פולואפ עם ${firstName(c.name)} ב־${dm(date.value)}` : 'נשמר ביומן השיחות');
+  };
+  dlg.showModal();
+}
+
+// "תקשורת" tab of a card: summary button, the open follow-up, the call log (edit / delete with an inline confirm)
+const CardTab = {};   // card hash → 'info' | 'comm'; from "היום" a card opens on "תקשורת"
+function commHTML(module, d) {
+  const logs = callsOf(d.contact_id), f = openFuOf(d.contact_id);
+  return `<button type="button" class="btn primary block td-sum" id="sum-new">סיכום שיחה</button>
+    ${f ? `<div class="td-fu-open"><b>פולואפ <span class="td-when ${f.fu_date < todayISO() ? 'r' : ''} num">${dm(f.fu_date)}</span>:</b> ${esc(f.fu_what || 'לחזור ל' + firstName(d.contact?.name))}</div>` : ''}
+    <div class="td-sec"><h3>יומן שיחות</h3><span>${logs.length ? 'קשר אחרון: ' + agoText(logs[0].at) : ''}</span></div>
+    ${logs.length ? `<ul class="td-log" id="td-log">${logs.map(l => `<li data-id="${l.id}">
+      <div class="td-lh"><span class="td-tag">${esc(l.type)}</span><span class="num">${dayLabel(l.at)}</span></div>
+      ${l.text ? `<p>${esc(l.text)}</p>` : ''}
+      ${l.fu_date ? `<div class="td-fu ${l.fu_closed_at ? 'closed' : ''}">↩ פולואפ <span class="num">${dm(l.fu_date)}</span>${l.fu_what ? ': ' + esc(l.fu_what) : ''}</div>` : ''}
+      <div class="td-ed"><button type="button" class="link" data-edit>עריכה</button><button type="button" class="link danger" data-del>מחיקה</button></div>
+    </li>`).join('')}</ul>` : '<p class="td-empty soft">עדיין אין סיכומים. אחרי השיחה הבאה לחצי "סיכום שיחה".</p>'}`;
+}
+function mountComm(module, d) {
+  $('#sum-new')?.addEventListener('click', () => summarySheet({ contactId: d.contact_id, module, dealId: d.id }));
+  const ul = $('#td-log'); if (!ul) return;
+  ul.onclick = async (e) => {
+    const li = e.target.closest('li[data-id]'); if (!li) return;
+    const call = (S.data.calls || []).find(x => x.id === li.dataset.id); if (!call) return;
+    if (e.target.closest('[data-edit]')) return summarySheet({ contactId: d.contact_id, module, dealId: d.id, editId: call.id });
+    if (e.target.closest('[data-del]')) {
+      $$('.td-confirm', ul).forEach(x => x.remove());
+      li.insertAdjacentHTML('beforeend', `<div class="td-confirm">למחוק את הסיכום? <button type="button" class="btn danger" data-yes>מחיקה</button><button type="button" class="btn" data-no>ביטול</button></div>`);
+      return;
+    }
+    if (e.target.closest('[data-no]')) return li.querySelector('.td-confirm')?.remove();
+    if (e.target.closest('[data-yes]')) {
+      e.target.disabled = true;
+      try { await DB.callDelete(call.id); } catch (ex) { console.error(ex); toast('המחיקה נכשלה. נסי שוב.'); e.target.disabled = false; return; }
+      await reloadToday(); render();
+      toast('הסיכום נמחק', { label: 'ביטול', run: async () => {
+        try { await DB.callRestore(call); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+        await reloadToday(); render();
+      } });
+    }
+  };
+}
+
+// "+ חדש" (bottom bar) and ☰ (top bar)
+function newSheet() {
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet"><h2>מה להוסיף?</h2><div class="stack">
+    <a class="btn primary" href="#/m/lead/new">מתעניין/ת חדש/ה</a><a class="btn" href="#/m/owner/new">נכס חדש של בעלים</a>
+    <button type="button" class="link" data-x>ביטול</button></div></div>`;
+  dlg.onclick = (e) => { if (e.target === dlg || e.target.closest('a,[data-x]')) dlg.close(); };
+  dlg.showModal();
+}
+function menuSheet() {
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet"><h2>עוד</h2><ul class="td-menu">
+    <li><a href="#/settings">הגדרות</a></li>
+    <li><button type="button" data-act="password">שינוי סיסמה</button></li>
+    <li><button type="button" disabled>שליחה לכל הלקוחות <small>בשלב הבא</small></button></li>
+    <li><button type="button" disabled>יומן ויומן גוגל <small>בשלב 2</small></button></li>
+    <li><button type="button" data-act="logout">יציאה</button></li></ul>
+    <div class="stack"><button type="button" class="link" data-x>סגירה</button></div></div>`;
+  dlg.onclick = (e) => { if (e.target === dlg || e.target.closest('a,[data-x],[data-act="logout"]')) dlg.close(); };
+  dlg.showModal();
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-act="new"],[data-act="menu"]');
+  if (a) { e.preventDefault(); return a.dataset.act === 'new' ? newSheet() : menuSheet(); }
+  if (e.target.closest('a.nav-today')) TD.day = 0;   // the "היום" tab always opens today
+});
+
 /* ════════════ list ════════════ */
 function dealSearchText(d) {
   const c = d.contact || {};
@@ -1180,8 +1625,10 @@ const byProjectThenDate = (a, b) => { const pa = projectKey(a), pb = projectKey(
 const draftCount = () => deals('lead').filter(d => d.is_draft && d.status === 'active').length;
 function listView(module) {
   const st = S.list[module], M = MODULES[module];
-  const html = `${topbar(M.title, '#/', 'חזרה', `<a class="btn primary new-top" href="#/m/${module}/new">+ חדש</a>`)}
+  const html = `${topbar('לקוחות', '', 'חזרה', `<a class="btn primary new-top" href="#/m/${module}/new">+ חדש</a>`)}
   <div class="content">
+    <div class="client-tabs" role="tablist" aria-label="סוג לקוח">${Object.entries(MODULES).map(([k, m]) =>
+      `<a role="tab" href="#/m/${k}" aria-selected="${k === module}">${m.title}</a>`).join('')}</div>
     <input class="input search" id="q" type="search" placeholder="${module === 'owner' && FEATURES.signing ? 'חיפוש: שם, טלפון, חברה, כתובת, מס׳ הסכם' : 'חיפוש: שם, טלפון, חברה, כתובת'}" value="${esc(st.q)}" aria-label="חיפוש">
     <div class="tabs"><div class="seg" role="radiogroup" aria-label="סינון">
       <label><input type="radio" name="tab" value="active" ${st.tab === 'active' ? 'checked' : ''}><span>פעילות</span></label>
@@ -1203,6 +1650,10 @@ function listView(module) {
       rows = rows.filter(d => catsMatch(d, st.cats))
         .sort(module === 'owner' ? byProjectThenDate : byDate(module));
       const ul = $('#rows'); if (!ul) return; // list no longer on screen (e.g. undo from elsewhere)
+      const last = new Map(); for (const c of todayOn() ? S.data.calls : []) if (!(last.get(c.contact_id) >= c.at)) last.set(c.contact_id, c.at);
+      const cadence = todaySet()[module];
+      const lastHTML = (d) => { if (!todayOn()) return ''; const lc = last.get(d.contact_id), old = lc && Today.diff(todayISO(), lc) >= cadence;   // same day "היום" lists her
+        return `<div class="last-contact${old ? ' old' : ''}">${lc ? `קשר אחרון: ${agoText(lc)}` : 'אין קשר עדיין'}</div>`; };
       $('#cat-filter').innerHTML = catFilterHTML(st.cats); mountCatFilter(st, draw, () => base.map(catIds));
       const hits = module === 'owner' ? signingHits(q) : [];
       if (!rows.length && !hits.length) {
@@ -1214,7 +1665,7 @@ function listView(module) {
         <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}</span>
         <span class="meta">${fmt.ltr(fmt.date(dealDate(module, d)))}</span></div>
         ${module === 'owner' && projectKey(d) ? `<div class="row-project"><span>פרויקט</span> ${esc(d.project_name)}</div>` : ''}
-        <div class="meta">${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</div></a>
+        <div class="meta">${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}</a>
         <div class="row-acts">${module === 'owner' && d.status === 'active' ? `<button type="button" class="btn row-act row-share" data-a="share" aria-label="שיתוף הנכס עם מתעניין">${icon('share')}שיתוף</button>` : ''}${module === 'owner' ? `<button type="button" class="btn row-act" data-a="dup">שכפול</button>` : ''}${d.status === 'active'
           ? '<button type="button" class="btn row-act" data-a="close">סגירת עסקה</button>'
           : '<button type="button" class="btn row-act" data-a="restore">החזרה לפעילות</button>'}</div></li>`).join('');
@@ -1431,10 +1882,18 @@ function mountMatchSection(module, d) {
 /* ════════════ settings ════════════ */
 // הגדרות: one screen (Galli, round 5): match must-conditions, weights and score colours
 function settingsView() {
-  const s = structuredClone(matchSettings()), pe = priceSettings();
+  const s = structuredClone(matchSettings()), pe = priceSettings(), rs = structuredClone(todaySet());
+  const remStep = (k, label) => `<li><span class="lbl">${label}<small>אחרי כמה זמן הוא עולה ל"היום"</small></span>
+    <div class="step" data-rk="${k}"><button type="button" class="btn" data-d="1" aria-label="יותר ימים">${icon('plus')}</button><span class="val num" id="rem-${k}" aria-live="polite">${rs[k]} יום</span><button type="button" class="btn" data-d="-1" aria-label="פחות ימים">${icon('minus')}</button></div></li>`;
+  const remLv = (k, label) => `<li><span class="lbl">${label}<small>כמה ימים לפני מזכירים: ירוק, צהוב, אדום</small></span>
+    <span class="lv">${rs[k].map((n, i) => `<input class="input num ${'gyr'[i]}" type="text" inputmode="numeric" maxlength="2" data-lv="${k}" data-i="${i}" value="${n}" aria-label="${label}, ${['ירוק', 'צהוב', 'אדום'][i]}: ימים לפני">`).join('')}</span></li>`;
   const html = `${topbar('הגדרות', '#/')}
   <form class="content ms-form" id="ms-form" novalidate>
-    <p class="ms-intro">הגדרות ההתאמות בין מתעניינים לנכסים, והערכת השווי של נכסים למכירה.</p>
+    <p class="ms-intro">${todayOn() ? 'התזכורות של "היום", ' : ''}הגדרות ההתאמות בין מתעניינים לנכסים, והערכת השווי של נכסים למכירה.</p>
+    ${todayOn() ? `<section class="form-section" id="reminders"><h2>תזכורות</h2>
+      <ul class="rem-set">${remStep('lead', 'מתעניין בלי קשר')}${remStep('owner', 'בעלים בלי קשר')}${remLv('deadline', 'דדליין של מתעניין')}${remLv('excl', 'סוף בלעדיות')}</ul>
+      <p class="field-error" id="rem-err" hidden></p>
+    </section>` : ''}
     <section class="form-section"><h2>תנאי חובה</h2>
       <p class="hint">התאמה שלא עומדת בתנאי חובה לא תוצג בכלל.</p>
       ${Match.MUSTS.map(([k, label]) => `<label class="ms-must"><input type="checkbox" name="must" value="${k}" ${s.must[k] ? 'checked' : ''}><span>${label}</span></label>`).join('')}
@@ -1481,6 +1940,9 @@ function settingsView() {
       $('#' + id).addEventListener('blur', (e) => { const n = parseNum(e.target.value); e.target.value = n == null ? '' : fmt.num(n); });
     }
     const total = () => Object.values(s.weights).reduce((a, b) => a + b, 0);
+    // levels: whole days 1–99, each one fewer than the one before (green > yellow > red)
+    const remErr = () => !todayOn() || ['deadline', 'excl'].every(k => rs[k].every((n, i) => Number.isInteger(n) && n >= 1 && n <= 99 && (i === 0 || n < rs[k][i - 1])))
+      ? '' : 'בכל שורה: מספר ימים שלם (1–99), ירוק הכי מוקדם ואדום הכי מאוחר. למשל 14, 7, 3';
     const colorErr = () => {
       const g = s.colors.green, y = s.colors.yellow, ok = (x) => Number.isInteger(x) && x >= 0 && x <= 100;
       return !ok(g) || !ok(y) ? 'יש להזין מספר שלם בין 0 ל־100' : g <= y ? 'הירוק צריך להתחיל מעל הצהוב' : '';
@@ -1497,15 +1959,19 @@ function settingsView() {
       $('#pe-err').textContent = pErr; $('#pe-err').hidden = !pErr;
       const ex = pv && estimateValue(500, 1000, pv);
       $('#pe-example').innerHTML = ex ? `לדוגמה: 500 מ״ר בנוי + דונם מגרש = <strong>${fmt.ltr(fmt.money(ex.total))}</strong>` : '';
-      $('#ms-save').disabled = t !== 100 || !!ce || !pv;
+      const re = remErr(); if ($('#rem-err')) { $('#rem-err').textContent = re; $('#rem-err').hidden = !re; for (const k of ['lead', 'owner']) $(`#rem-${k}`).textContent = `${rs[k]} יום`; }
+      $('#ms-save').disabled = t !== 100 || !!ce || !pv || !!re;
     };
     form.addEventListener('click', (e) => {
+      const st = e.target.closest('[data-rk] [data-d]');
+      if (st) { const k = st.closest('[data-rk]').dataset.rk; rs[k] = Math.min(365, Math.max(1, rs[k] + +st.dataset.d)); Dirty.on = true; draw(); return; }
       const b = e.target.closest('.ms-step'); if (!b) return;
       const k = b.closest('[data-k]').dataset.k;
       s.weights[k] = Math.min(100, Math.max(0, s.weights[k] + +b.dataset.d)); Dirty.on = true; draw();
     });
     form.addEventListener('change', (e) => { if (e.target.name === 'must') { s.must[e.target.value] = e.target.checked; Dirty.on = true; } });
     form.addEventListener('input', (e) => {
+      if (e.target.dataset.lv) { const v = e.target.value.trim(); rs[e.target.dataset.lv][+e.target.dataset.i] = /^\d+$/.test(v) ? +v : NaN; Dirty.on = true; draw(); return; }
       const k = e.target.id === 'c-green' ? 'green' : e.target.id === 'c-yellow' ? 'yellow' : null; if (!k) return;
       const v = e.target.value.trim(); s.colors[k] = v === '' ? NaN : +v; Dirty.on = true; draw();
     });
@@ -1513,14 +1979,16 @@ function settingsView() {
       Object.assign(s.weights, Match.DEFAULTS.weights); Object.assign(s.must, Match.DEFAULTS.must); Object.assign(s.colors, Match.DEFAULTS.colors);
       $$('input[name=must]', form).forEach(i => { i.checked = s.must[i.value]; });
       $('#c-green').value = s.colors.green; $('#c-yellow').value = s.colors.yellow;
+      Object.assign(rs, structuredClone(Today.DEFAULTS), { go_live: rs.go_live }); $$('[data-lv]', form).forEach(i => { i.value = rs[i.dataset.lv][+i.dataset.i]; });
       $('#pe-built').value = fmt.num(PRICE_DEFAULTS.built_per_sqm); $('#pe-plot').value = fmt.num(PRICE_DEFAULTS.plot_per_dunam); Dirty.on = true; draw();
     };
     form.onsubmit = async (e) => {
-      e.preventDefault(); const pv = peVals(); if (total() !== 100 || colorErr() || !pv) return;
+      e.preventDefault(); const pv = peVals(); if (total() !== 100 || colorErr() || !pv || remErr()) return;
       const btn = $('#ms-save'); btn.disabled = true;
       try {
-        const [m, p] = await Promise.all([DB.saveMatchSettings(s), DB.savePriceEstimate(pv)]);
-        S.data.matchSettings = m; S.data.priceEstimate = p; Dirty.on = false; toast('ההגדרות נשמרו'); draw();
+        const [m, p, t] = await Promise.all([DB.saveMatchSettings(s), DB.savePriceEstimate(pv),
+          todayOn() ? DB.saveTodaySettings({ lead: rs.lead, owner: rs.owner, deadline: rs.deadline, excl: rs.excl }) : null]);
+        S.data.matchSettings = m; S.data.priceEstimate = p; if (t) S.data.todaySettings = t; Dirty.on = false; toast('ההגדרות נשמרו'); draw();
       }
       catch (ex) { console.error(ex); toast('השמירה נכשלה. נסי שוב.'); btn.disabled = false; }
     };
@@ -1666,7 +2134,9 @@ function cardView(module, id) {
     sec = sectionOf(f);
     add(esc(f.label), v == null || v === '' ? '' : f.type === 'date' ? fmt.ltr(fmt.date(v)) : f.type === 'number' ? fmt.ltr(fmt.num(v)) : esc(v));
   }
+  if (todayOn()) { sec = 'contact'; add('קצב קשר', `כל ${todaySet()[module]} יום`); }
   const rows = SECTIONS.flatMap(k => groups[k]);
+  const tab = todayOn() ? CardTab[location.hash] || 'info' : 'info', fu = todayOn() && openFuOf(d.contact_id), nCalls = todayOn() ? callsOf(d.contact_id).length : 0;
   const html = `${topbar(c.name || M.one, Back[location.hash] || `#/m/${module}`)}
   <div class="content">
     <div class="card-head">
@@ -1681,18 +2151,25 @@ function cardView(module, id) {
       </div>
     </div>
     ${d.is_draft ? `<p class="draft-note"><span class="chip draft">טיוטה</span> נוצר מהחתמה עם שם וטלפון בלבד. השלימי את שאר הפרטים ב"עריכה" ושמרי, והסימון יוסר.</p>` : ''}
-    <div class="actions">
-      <a class="btn primary" href="${Phone.tel(c.phone)}">חיוג</a>
-      <a class="btn" href="${Phone.wa(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>
+    <div class="actions" id="card-actions">
+      <a class="btn primary" href="${Phone.tel(c.phone)}" data-ret="call">חיוג</a>
+      <a class="btn" href="${Phone.wa(c.phone)}" target="_blank" rel="noopener" data-ret="wa">WhatsApp</a>
+      ${fu ? `<button type="button" class="td-fu-pill" data-ctab="comm">פולואפ <span class="td-when ${fu.fu_date < todayISO() ? 'r' : ''} num">${dm(fu.fu_date)}</span></button>` : ''}
     </div>
-    <dl class="dl">${rows.join('')}</dl>
+    ${todayOn() ? `<div class="client-tabs card-tabs" role="tablist" aria-label="הכרטיס">
+      <button type="button" role="tab" data-ctab="info" aria-selected="${tab === 'info'}">פרטים</button>
+      <button type="button" role="tab" data-ctab="comm" aria-selected="${tab === 'comm'}">תקשורת (<bdi class="num">${nCalls}</bdi>)</button></div>` : ''}
+    ${tab === 'comm' ? commHTML(module, d) : `<dl class="dl">${rows.join('')}</dl>
     ${has(d.lat) && has(d.lng) ? '<div id="card-map" class="map small" style="margin-top:16px" dir="ltr"></div>' : ''}
     ${matchSectionHTML(module, d)}
     ${module === 'owner' ? docsSectionHTML(d) : ''}
     ${sharesSectionHTML(module, d)}
-    ${signingSectionHTML(module, d)}
+    ${signingSectionHTML(module, d)}`}
   </div>`;
   const mount = () => {
+    $('#card-actions').addEventListener('click', (e) => { const a = e.target.closest('[data-ret]'); if (a) returnPrompt({ contactId: d.contact_id, via: a.dataset.ret, module, dealId: d.id }); });
+    $$('[data-ctab]').forEach(b => b.onclick = () => { CardTab[location.hash] = b.dataset.ctab; render(); });
+    if (tab === 'comm') return mountComm(module, d);
     if (window.L && $('#card-map')) {
       const m = L.map('card-map', { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false, attributionControl: true })
         .setView([d.lat, d.lng], module === 'lead' && has(d.radius_m) ? zoomForRadius(d.radius_m) : 16);

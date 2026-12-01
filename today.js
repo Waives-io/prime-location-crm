@@ -19,6 +19,9 @@
   }
   const birthday = (y, m, d) => `${y}-${pad(m)}-${pad(m === 2 && d === 29 && !leap(y) ? 28 : d)}`;
   // stable spread of the clients that had no contact before go-live: 1 … cadence days after it, not all on one day
+  // Leah does not work on Friday and Saturday (Galli, 2026-12-01): a row that would show on one of them moves to the next Sunday
+  const weekend = (iso) => { const w = toDate(iso).getUTCDay(); return w === 5 || w === 6; };
+  const workday = (iso) => { const w = toDate(iso).getUTCDay(); return w === 5 ? addDays(iso, 2) : w === 6 ? addDays(iso, 1) : iso; };
   const spread = (id, n) => { let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return 1 + ((h >>> 0) % n); };
 
   function settingsOf(v) {
@@ -41,7 +44,7 @@
    * day = the day on screen, today = the real today. Past days have no rows (see doneOn).
    */
   function rows(input, day, today) {
-    if (day < today) return [];
+    if (day < today || weekend(day)) return [];   // nothing shows on a weekend day: it waits for Sunday
     const s = settingsOf(input.settings), goLive = s.go_live || today, now = input.now || new Date();
     const marks = new Map((input.marks || []).map(m => [m.key, m]));
     const out = [];
@@ -58,6 +61,7 @@
       if (isActiveMark(m, day)) return;
       if (r.due < goLive) r.due = goLive;   // nothing was late before "היום" existed
       if (m && m.status === 'snoozed' && m.until > r.due) r.due = m.until;   // "אחר כך" moves the row, it is not late
+      r.due = workday(r.due); if (r.until && r.until < r.due) r.until = r.due;   // Friday / Saturday → Sunday, not late on it
       if (day === today ? r.due > today || (r.until && today > r.until) : r.due !== day) return;
       r.late = day === today && r.due < today;
       r.pri = pri(r);
@@ -141,7 +145,7 @@
       const l = active.lead.find(d => d.id === x.lead_deal_id); if (!l) continue;
       const made = localISO(x.created_at); if (!made || made < addDays(goLive, -7)) continue;
       // only shares due on this day join the row: a share sent today is not closed with an old one
-      const due = addDays(made, 2); if (day === today ? due > today || today > addDays(due, 30) : due !== day) continue;
+      const due = workday(addDays(made, 2)); if (day === today ? due > today || today > addDays(due, 30) : due !== day) continue;
       const key = `share:${x.id}`; if (isActiveMark(marks.get(key), day)) continue;
       const g = shareGroups.get(l.id) || { lead: l, list: [], due: addDays(made, 2) }; g.list.push({ x, key });
       if (addDays(made, 2) < g.due) g.due = addDays(made, 2); shareGroups.set(l.id, g);
@@ -176,6 +180,6 @@
     return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   }
 
-  const Today = { DEFAULTS, settingsOf, rows, doneOn, isActiveMark, addDays, diff, addMonths };
+  const Today = { DEFAULTS, settingsOf, rows, doneOn, isActiveMark, addDays, diff, addMonths, weekend, workday };
   if (typeof module !== 'undefined' && module.exports) module.exports = Today; else window.Today = Today;
 })();

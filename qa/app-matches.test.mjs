@@ -98,6 +98,7 @@ try {
   assert.ok(!/גובה/.test(why), 'height has weight 0 and is not listed');
   await shot('m04-why');
   await page.click('#why-close');
+  assert.equal(await row.locator('.ico-btn.wa[data-a=wa]').getAttribute('aria-label'), 'וואטסאפ ליוסי'); assert.equal((await row.locator('[data-a=wa]').innerText()).trim(), '');
   const [pop] = await Promise.all([page.waitForEvent('popup'), row.locator('[data-a=wa]').click()]);
   const wa = new URL(pop.url()); await pop.close();
   assert.equal(wa.pathname, '/972541110001');

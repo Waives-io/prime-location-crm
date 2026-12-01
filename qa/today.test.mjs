@@ -24,7 +24,7 @@ const kinds = (rs) => rs.map(r => r.kind).sort();
   assert.deepEqual(kinds(rs), ['fu'], 'an open follow-up replaces "no contact"');
   assert.equal(rs[0].late, true); assert.equal(rs[0].date, '2026-12-08'); assert.equal(rs[0].pri, 0);
   assert.equal(Today.rows(base({ lead: [l], calls: [call] }), '2026-12-11', T).length, 0, 'carried over: not on a future day');
-  assert.equal(Today.rows(base({ lead: [l], calls: [{ ...call, fu_date: '2026-12-12' }] }), '2026-12-12', T)[0].kind, 'fu', 'a future follow-up shows on its day');
+  assert.equal(Today.rows(base({ lead: [l], calls: [{ ...call, fu_date: '2026-12-14' }] }), '2026-12-14', T)[0].kind, 'fu', 'a future follow-up shows on its day');
   assert.equal(Today.rows(base({ lead: [l], calls: [{ ...call, fu_closed_at: ts(T) }] }), T, T).length, 0, 'closed: gone (no-contact counts from the call)');
   rs = Today.rows(base({ lead: [l], calls: [call], marks: [{ key: `fu:${call.id}:2026-12-08`, status: 'snoozed', until: '2026-12-13' }] }), T, T);
   assert.equal(rs.length, 0, 'snoozed: hidden until its day');
@@ -40,7 +40,10 @@ const kinds = (rs) => rs.map(r => r.kind).sort();
   assert.equal(due.reduce((a, b) => a + b, 0), 200, 'by day 30 every legacy lead is due');
   const perDay = {};
   for (let i = 1; i <= 30; i++) perDay[i] = many.filter(l => Today.rows(base({ lead: [l] }), addDays(GO, i), GO).length).length;
-  assert.ok(Math.max(...Object.values(perDay)) <= 20, `spread over the month, max ${Math.max(...Object.values(perDay))} a day`);
+  const wd = (i) => new Date(addDays(GO, i) + 'T00:00:00Z').getUTCDay();
+  const midweek = Object.entries(perDay).filter(([i]) => ![0, 5, 6].includes(wd(+i))).map(([, v]) => v);
+  assert.ok(Math.max(...midweek) <= 20, `spread over the month, max ${Math.max(...midweek)} on a weekday`);
+  assert.ok(Object.entries(perDay).every(([i, v]) => ![5, 6].includes(wd(+i)) || v === 0), 'nothing on Friday / Saturday');
   assert.equal(Object.values(perDay).reduce((a, b) => a + b, 0), 200);
   const c = person(), l = lead(c), o = owner(c);
   let rs = Today.rows(base({ lead: [l], owner: [o], calls: [{ id: uid('d'), contact_id: c.id, at: '2026-11-26', type: 'שיחה' }] }), T, T);
@@ -148,6 +151,34 @@ const kinds = (rs) => rs.map(r => r.kind).sort();
   const s = Today.settingsOf({ lead: 0, deadline: [3, 14, 7] });
   assert.equal(s.lead, 30); assert.deepEqual(s.deadline, [14, 7, 3]);
   ok('done list per day without duplicates; past days have no rows; snooze ends on its day; bad settings fall back to defaults');
+}
+
+// ── weekend: Friday / Saturday rows move to the next Sunday (Galli, 2026-12-01) ──
+{
+  const c = person(), l = lead(c);
+  const call = (fu) => ({ id: uid('d'), contact_id: c.id, at: '2026-12-05', type: 'שיחה', fu_date: fu, fu_what: 'x', fu_closed_at: null });
+  assert.deepEqual([Today.weekend('2026-12-11'), Today.weekend('2026-12-12'), Today.weekend('2026-12-13')], [true, true, false]);
+  assert.deepEqual(['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'].map(Today.workday), ['2026-12-13', '2026-12-13', '2026-12-13', '2026-12-14']);
+  for (const fu of ['2026-12-11', '2026-12-12']) {
+    assert.equal(Today.rows(base({ lead: [l], calls: [call(fu)] }), fu, T).length, 0, `nothing on ${fu}`);
+    const rs = Today.rows(base({ lead: [l], calls: [call(fu)] }), '2026-12-13', T);
+    assert.equal(rs.length, 1, `a follow-up for ${fu} shows on Sunday`); assert.equal(rs[0].date, fu, 'it keeps its own date');
+  }
+  // on the real Friday / Saturday the list is empty, even for rows that are late; on Sunday they are there, late ones still late
+  const thu = call('2026-12-10');
+  assert.equal(Today.rows(base({ lead: [l], calls: [thu] }), '2026-12-11', '2026-12-11').length, 0, 'Friday: empty');
+  assert.equal(Today.rows(base({ lead: [l], calls: [thu] }), '2026-12-12', '2026-12-12').length, 0, 'Saturday: empty');
+  const sun = Today.rows(base({ lead: [l], calls: [thu] }), '2026-12-13', '2026-12-13');
+  assert.equal(sun.length, 1); assert.equal(sun[0].late, true, 'Thursday\'s follow-up is late on Sunday');
+  const fri = Today.rows(base({ lead: [l], calls: [call('2026-12-11')] }), '2026-12-13', '2026-12-13');
+  assert.equal(fri[0].late, false, 'Friday\'s follow-up is not late on Sunday');
+  // "אחר כך" to a Saturday → Sunday
+  const k = `fu:${thu.id}:2026-12-10`;
+  assert.equal(Today.rows(base({ lead: [l], calls: [thu], marks: [{ key: k, status: 'snoozed', until: '2026-12-12' }] }), '2026-12-13', T)[0].late, false);
+  // a birthday on Saturday shows on Sunday (and still for its week)
+  const b = person({ birth_day: 12, birth_month: 12 });
+  assert.equal(Today.rows(base({ lead: [lead(b)] }), '2026-12-13', T).filter(r => r.kind === 'bday').length, 1);
+  ok('weekend: rows due on Friday / Saturday show on Sunday (keeping their own date, not late); Friday / Saturday screens are empty; snooze and birthdays follow');
 }
 
 console.log(`\nToday tests passed: ${pass}`);

@@ -741,6 +741,9 @@ body[data-screen=card] .content{padding-top:12px}
 .card-phone .ico-btn{width:44px;height:44px;border-color:var(--line)}
 .card-phone .ico-btn:first-of-type{margin-inline-start:6px}
 .card-phone .ico-btn.wa{color:var(--green,#176B3A)}
+/* WhatsApp everywhere = its icon in a small circle (Galli: a known sign, no big button) */
+.ico-btn.wa{width:44px;height:44px;border-color:var(--line);color:#1F8A4C}
+.ico-btn.wa svg.ico{width:21px;height:21px}
 .card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--charcoal);font-size:.9rem}
 .card-strip{position:sticky;top:72px;z-index:5;background:var(--bg);margin-top:12px}
 .card-pane{padding-top:14px}
@@ -1455,7 +1458,7 @@ function todayView() {
     tdRows = Today.rows({ ...input, now: new Date() }, day, today);
     list = foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', tdRows.length, TD.todoOpen)
       + (TD.todoOpen ? (tdRows.length ? `<ul class="td-rows" id="td-rows">${tdRows.map(tdRowHTML).join('')}</ul>`
-        : `<p class="td-empty">${TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל הפניות להיום'}</p>`) : '');
+        : `<p class="td-empty">${Today.weekend(day) ? 'סוף שבוע: המשימות של שישי ושבת עוברות ליום ראשון' : TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל הפניות להיום'}</p>`) : '');
     const done = TD.day === 0 ? Today.doneOn(input, today) : [];
     if (done.length) list += foldHTML('done', 'בוצע היום', done.length, TD.doneOpen) + (TD.doneOpen ? doneList(done) : '');
   }
@@ -1809,7 +1812,7 @@ function matchRowHTML(m, { show = 'both' } = {}) {
       ${show !== 'lead' ? `<a class="match-what" href="#/m/owner/${o.id}"><span class="name">${esc(o.contact?.name || 'בעלים')}</span>${o.address ? ` <span class="addr">${esc(o.address)}</span>` : ''} <span class="meta">${esc(ownerShort(o))}</span></a>` : ''}
       <ul class="match-reasons">${m.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       <div class="match-acts">
-        <button type="button" class="btn" data-a="wa">WhatsApp ל${esc(firstName(l.contact?.name))}</button>
+        <button type="button" class="ico-btn wa" data-a="wa" aria-label="וואטסאפ ל${esc(firstName(l.contact?.name))}" title="וואטסאפ ל${esc(firstName(l.contact?.name))}">${icon('wa')}</button>
         ${m.dismissed ? '<button type="button" class="link" data-a="restore">החזרה להתאמות</button>'
           : `${m.inProgress ? '<button type="button" class="link m-prog-off" data-a="unprogress">ביטול במו״מ</button>' : '<button type="button" class="btn m-prog-on" data-a="progress">במו״מ</button>'}<button type="button" class="link" data-a="dismiss">לא מתאים</button>`}
       </div></div></li>`;
@@ -2156,7 +2159,7 @@ function cardView(module, id) {
     add('ייעוד', esc(purposeText(d)));
     add('קטגוריה', esc(catText(d)));
     add('גודל', leadSize(d) ? fmt.bi(leadSize(d)) : '');
-    add('גובה נדרש', has(d.height_m) ? fmt.bi(fmt.num(d.height_m) + ' מ׳') : '');
+    add('גובה נדרש', has(d.height_m) ? fmt.bi(fmt.num(d.height_m) + ' מטר') : '');
     sec = 'location';
     add('אזור חיפוש', esc(d.address));
     add('רדיוס חיפוש', has(d.lat) && has(d.radius_m) ? fmt.bi(fmt.num(d.radius_m / 1000) + ' ק״מ') : '');
@@ -2411,7 +2414,7 @@ function signingRowHTML(r, { showProperty } = {}) {
     ${r.status === 'signed' && r.signer_id_number ? `<div class="meta">ת״ז / ח.פ. ${fmt.ltr(r.signer_id_number)}${r.signer_license ? ` · רשיון ${fmt.ltr(r.signer_license)}` : ''}</div>` : ''}
     <div class="meta sg-times">${times}</div>
     <div class="sg-acts">${st === 'signed' && r.pdf_path ? '<button type="button" class="btn" data-a="pdf">פתיחת המסמך החתום</button>' : ''}
-      ${live ? `<button type="button" class="btn" data-a="wa">שליחה שוב בוואטסאפ</button>
+      ${live ? `<button type="button" class="ico-btn wa" data-a="wa" aria-label="שליחה שוב בוואטסאפ" title="שליחה שוב בוואטסאפ">${icon('wa')}</button>
         <button type="button" class="link" data-a="copy">העתקת קישור</button>
         <button type="button" class="link danger" data-a="cancel">ביטול</button>` : ''}</div></li>`;
 }
@@ -2510,7 +2513,7 @@ function signingDialog(d, kind = 'client_order') {
       <div class="sg-pv"><dl class="sg-facts">${factsHTML(teaser)}</dl><p id="sg-pv-text"></p>
       <p class="sg-lock">הכתובת המלאה תוצג מיד לאחר החתימה</p></div></details>
     <p class="err" id="sg-form-err" aria-live="polite"></p>
-    <div class="stack"><button class="btn primary" type="submit" id="sg-send">שליחה בוואטסאפ</button>
+    <div class="stack"><button class="btn primary" type="submit" id="sg-send">${icon('wa')}שליחה בוואטסאפ</button>
       <button class="link" type="button" id="sg-cancel">ביטול</button></div></form>`;
   const phone = $('#sg_phone'), name = $('#sg_name'), text = $('#sg_teaser'), find = $('#sg_find');
   const setErr = (id, m) => { const el = $(`#${id}-err`); if (el) el.textContent = m;
@@ -2577,7 +2580,7 @@ function signingDialog(d, kind = 'client_order') {
     } catch (ex) {
       console.error(ex);
       $('#sg-form-err').textContent = /הכתובת/.test(ex?.message || '') ? 'הטקסט מכיל את הכתובת. הסירי אותה ונסי שוב.' : 'השליחה נכשלה. בדקי את החיבור ונסי שוב.';
-      btn.disabled = false; btn.textContent = 'שליחה בוואטסאפ';
+      btn.disabled = false; btn.innerHTML = icon('wa') + 'שליחה בוואטסאפ';
     }
   };
   dlg.showModal(); (coop ? dlg.querySelector('input[name=sg_type]') : find).focus();
@@ -2614,7 +2617,7 @@ function ownerSigningDialog(d) {
     <div class="field"><span class="lbl">ההודעה לבעלים</span><div class="os-msg" id="os-msg"></div>
       <p class="note" id="os-what"></p></div>
     <p class="err" id="os-form-err" aria-live="polite"></p>
-    <div class="stack"><button class="btn primary" type="submit" id="os-send">שליחה בוואטסאפ</button>
+    <div class="stack"><button class="btn primary" type="submit" id="os-send">${icon('wa')}שליחה בוואטסאפ</button>
       <button class="link" type="button" id="os-cancel">ביטול</button></div></form>`;
   const price = $('#os_price'), fee = $('#os_fee'), startEl = $('#os_start');
   // the choice: kind, months, start → the end date, what the agreement will hold, and the message preview
@@ -2661,10 +2664,10 @@ function ownerSigningDialog(d) {
     } catch (ex) {
       console.error(ex);
       $('#os-form-err').textContent = 'השליחה נכשלה. בדקי את החיבור ונסי שוב.';
-      btn.disabled = false; btn.textContent = 'שליחה בוואטסאפ';
+      btn.disabled = false; btn.innerHTML = icon('wa') + 'שליחה בוואטסאפ';
     }
   };
-  dlg.showModal(); (price.value ? fee : price).focus();
+  dlg.showModal(); dlg.scrollTop = 0; (price.value ? fee : price).focus({ preventScroll: true });   // opens at its top, not scrolled to the fee
 }
 
 /* ════════════ sharing a property with a lead ════════════ */
@@ -2713,7 +2716,7 @@ function shareDialog(o) {
       : '<p class="hint">אין לנכס תמונות. הדף יוצג בלי תמונות.</p>'}</fieldset>
     <details class="sg-preview"><summary>ההודעה שתישלח</summary><p class="sh-pv" id="sh-pv"></p></details>
     <p class="err" id="sh-form-err" aria-live="polite"></p>
-    <div class="stack"><button class="btn primary" type="submit" id="sh-send">שליחה בוואטסאפ</button>
+    <div class="stack"><button class="btn primary" type="submit" id="sh-send">${icon('wa')}שליחה בוואטסאפ</button>
       <button class="link" type="button" id="sh-cancel">ביטול</button></div></form>`;
   Photos.hydrate(dlg);
   const phone = $('#sh_phone'), name = $('#sh_name'), find = $('#sh_find');
@@ -2779,7 +2782,7 @@ function shareDialog(o) {
     } catch (ex) {
       console.error(ex);
       $('#sh-form-err').textContent = 'השיתוף נכשל. בדקי את החיבור ונסי שוב.';
-      btn.disabled = false; btn.textContent = 'שליחה בוואטסאפ';
+      btn.disabled = false; btn.innerHTML = icon('wa') + 'שליחה בוואטסאפ';
     }
   };
   dlg.showModal(); find.focus();
@@ -2991,7 +2994,7 @@ function formView(r) {
     ${field('category_ids', 'קטגוריה <small>(אפשר לבחור כמה)</small>', optChecks('category_ids', LISTS.category, catIds(d)))}
     ${field('size_min', 'גודל', `<div class="row size-range">${numInput('size_min', d.size_min ?? d.size_value, '', 'placeholder="מ־" aria-label="גודל מ־"')}${numInput('size_max', d.size_max ?? d.size_value, '', 'placeholder="עד" aria-label="גודל עד"')}${seg('size_unit', [['sqm', 'מ״ר'], ['dunam', 'דונם']], d.size_unit || 'sqm')}</div>`,
       { hint: 'אפשר למלא רק "מ־" או רק "עד"' })}
-    ${field('height_m', 'גובה נדרש', numInput('height_m', d.height_m, 'מ׳'), { hint: 'גובה תקרה מינימלי במטרים' })}`;
+    ${field('height_m', 'גובה נדרש', numInput('height_m', d.height_m, 'מטר'), { hint: 'גובה תקרה מינימלי במטרים' })}`;
   const ownerProperty = `
     ${field('purpose_ids', 'ייעוד <small>(אפשר לבחור כמה)</small>', optChecks('purpose_ids', LISTS.owner_purpose, purposeIds(d)))}
     ${field('category_ids', 'קטגוריה <small>(אפשר לבחור כמה)</small>', optChecks('category_ids', LISTS.category, catIds(d)))}

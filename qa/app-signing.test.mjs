@@ -166,6 +166,7 @@ try {
   // owner signing (014): the property's owner, the fee Leah fills, the WhatsApp wording of the previous system
   assert.deepEqual((await page.locator('.sg-head-acts button').allInnerTexts()).map(s => s.trim()), ['החתמת בעלים', 'החתמת מתעניין', 'החתמת שת״פ']);
   await page.click('#send-owner'); await page.waitForSelector('#os-form');
+  await page.waitForTimeout(300); assert.equal(await page.evaluate(() => document.querySelector('#dlg').scrollTop), 0, 'the owner sheet opens at its top');
   assert.match(await page.locator('#os-form h2').innerText(), /החתמת בעלים/);
   assert.match(await page.locator('.os-owner').innerText(), /מירב כהן[\s\S]*052-1110002[\s\S]*שדרות לכיש 40, קריית גת/);
   assert.match(await page.locator('label[for=os_price]').innerText(), /מחיר שכירות מבוקש \(לחודש\)/);

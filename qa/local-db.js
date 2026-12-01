@@ -51,6 +51,7 @@
       broker_license: t === 'broker' ? (('broker_license' in c) ? c.broker_license : row.broker_license) || null : null });
     if ('lead_source_id' in c) row.lead_source_id = c.lead_source_id || null;
     if ('email' in c) row.email = (c.email || '').trim().toLowerCase() || null;
+    if ('phone2' in c) row.phone2 = c.phone2 || null;
     if ('address' in c) { const a = (c.address || '').trim() || null; const pt = a && c.address_lat != null && c.address_lng != null;
       Object.assign(row, { address: a, address_city: a ? c.address_city || null : null, address_lat: pt ? +c.address_lat : null, address_lng: pt ? +c.address_lng : null }); }
     if ('birth_month' in c) {   // same rule as contacts_birthday_check (018)

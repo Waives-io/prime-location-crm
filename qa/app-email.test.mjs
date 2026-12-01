@@ -107,6 +107,28 @@ try {
   await page.fill('#q', 'dana.levi'); assert.equal(await page.locator('#rows li a').count(), 1, 'search by email');
   ok('a known phone fills in the stored email; the list search finds a deal by its email');
 
+  // the extra phone: optional, every way the Excel writes a number, a landline gets no WhatsApp icon
+  await page.goto(BASE + `#/m/lead/${lead}/edit`); await page.waitForSelector('#deal-form');
+  assert.equal(await page.locator('[data-field="phone2"] .req').count(), 0, 'not required');
+  await page.fill('#phone2', '05-5631234'); await page.locator('#phone2').blur();
+  assert.match(await page.locator('#phone2-err').innerText(), /לא נראה תקין/);
+  await page.fill('#phone2', '+972 031234567'); await page.locator('#phone2').blur();
+  assert.equal(await page.locator('#phone2-err').innerText(), '');
+  await save(); assert.equal((await lastCall('lead')).contact.phone2, '03-1234567');
+  assert.equal(await page.locator('.phone2 a[href="tel:031234567"]').count(), 1);
+  assert.equal(await page.locator('.phone2 .wa').count(), 0, 'a landline: no WhatsApp');
+  await page.goto(BASE + `#/m/lead/${lead}/edit`); await page.waitForSelector('#deal-form');
+  assert.equal(await page.inputValue('#phone2'), '03-1234567');
+  await page.fill('#phone2', '+972 0521234567'); await save();
+  assert.equal((await lastCall('lead')).contact.phone2, '052-1234567');
+  assert.equal(await page.locator('.phone2 .wa').count(), 1, 'a mobile: WhatsApp too');
+  // the main phone takes the Excel forms too
+  await page.goto(BASE + '#/m/lead/new'); await page.waitForSelector('#deal-form');
+  for (const [raw, want] of [['+972 0501239876', '050-1239876'], ['501239876', '050-1239876'], ['+972 50-123-9876', '050-1239876'], ['050-1239876 ', '050-1239876']]) {
+    await page.fill('#phone', raw); await page.locator('#phone').blur();
+    assert.equal(await page.inputValue('#phone'), want, raw);
+  }
+  ok('"טלפון נוסף": optional; "+972 0…", landline, 07X accepted, a short number gets an error; landline = call only, mobile = call + WhatsApp; the main phone takes all the Excel forms');
   assert.deepEqual(errors, []);
   console.log(`\nApp email passed: ${pass}`);
 } catch (e) {

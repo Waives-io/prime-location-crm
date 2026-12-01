@@ -39,7 +39,7 @@ await db.exec(`
   alter table storage.objects enable row level security;
   insert into auth.users values ('${LEAH}', 'leah@example.com');`);
 await db.exec(sql('schema.sql').replace('LEAH_EMAIL@example.com', 'leah@example.com'));
-for (const f of ['002_feedback.sql', '004_photos.sql', '005_round2.sql', '006_field_remove.sql', '007_multi_need.sql', '008_multi_purpose.sql', '009_signing.sql', '010_signing2.sql', '011_matches.sql', '012_match_colors.sql', '013_match_yield.sql', '014_owner_share.sql', '015_owner_fixes.sql', '016_contact_email.sql', '017_price_estimate.sql', '018_round9.sql', '019_today.sql', '020_owner_excl.sql'])
+for (const f of ['002_feedback.sql', '004_photos.sql', '005_round2.sql', '006_field_remove.sql', '007_multi_need.sql', '008_multi_purpose.sql', '009_signing.sql', '010_signing2.sql', '011_matches.sql', '012_match_colors.sql', '013_match_yield.sql', '014_owner_share.sql', '015_owner_fixes.sql', '016_contact_email.sql', '017_price_estimate.sql', '018_round9.sql', '019_today.sql', '020_owner_excl.sql', '021_phone2.sql'])
   await db.exec(sql(f).replace('LEAH_EMAIL@example.com', 'leah2@example.com'));
 const q = (s, p) => db.query(s, p).then(r => r.rows);
 async function as(role, uid, fn) {

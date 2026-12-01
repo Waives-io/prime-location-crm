@@ -744,6 +744,7 @@ body[data-screen=card] .content{padding-top:12px}
 /* WhatsApp everywhere = its icon in a small circle (Galli: a known sign, no big button) */
 .ico-btn.wa{width:44px;height:44px;border-color:var(--line);color:#1F8A4C}
 .ico-btn.wa svg.ico{width:21px;height:21px}
+.phone2{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--charcoal);font-size:.9rem}
 .card-strip{position:sticky;top:72px;z-index:5;background:var(--bg);margin-top:12px}
 .card-pane{padding-top:14px}
@@ -823,16 +824,28 @@ const Email = {
   },
 };
 const Phone = {
-  // returns '05X-XXXXXXX' or null
-  normalize(raw) {
-    const t = String(raw || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u00a0\u2007\u202f]/g, ' ');
-    // take the phone-looking part of a pasted text ("דני  +972 54-123 4567"), then keep digits only
-    const m = t.match(/(\+\s*972|00\s*972|972|0)[\d\s\-().]{8,18}/);
+  // the digits of an Israeli number in local form, however it was written:
+  // "+972 0501234567", "+972 50-123-4567", "00972…", "050-1234567 ", 501234567 (Excel dropped the 0), a pasted "דני +972 54…"
+  digits(raw) {
+    const t = String(raw ?? '').replace(/[‎‏‪-‮⁦-⁩   ]/g, ' ');
+    const m = t.match(/(?<!\d)(\+\s*972|00\s*972|972|0)[\d\s\-().]{7,18}/) || t.match(/(?<!\d)[1-9][\d\s\-().]{7,12}/);
     let d = (m ? m[0] : t).replace(/\D/g, '');
-    if (d.startsWith('00972')) d = '0' + d.slice(5);
-    else if (d.startsWith('972')) d = '0' + d.slice(3);
+    if (d.startsWith('00972')) d = d.slice(5); else if (d.startsWith('972')) d = d.slice(3);
+    return !d || d.startsWith('0') ? d : '0' + d;
+  },
+  // returns '05X-XXXXXXX' or null (the main phone: a mobile, for WhatsApp)
+  normalize(raw) {
+    const d = Phone.digits(raw);
     return /^05\d{8}$/.test(d) ? d.slice(0, 3) + '-' + d.slice(3) : null;
   },
+  // the extra phone: a mobile, 07X or a landline ('03-1234567'); null if it is none of these
+  normalizeAny(raw) {
+    const d = Phone.digits(raw);
+    if (/^0[57]\d{8}$/.test(d)) return d.slice(0, 3) + '-' + d.slice(3);
+    return /^0[23489]\d{7}$/.test(d) ? d.slice(0, 2) + '-' + d.slice(2) : null;
+  },
+  isMobile: (p) => /^05\d-/.test(p || ''),
+  errorAny: 'המספר לא נראה תקין. נייד: 10 ספרות (050-1234567). קווי: 9 ספרות (03-1234567).',
   error: 'מספר נייד צריך להכיל 10 ספרות ולהתחיל ב-05',
   wa: (p) => 'https://wa.me/972' + p.replace(/\D/g, '').slice(1),
   tel: (p) => 'tel:' + p.replace(/\D/g, ''),
@@ -1677,7 +1690,7 @@ window.addEventListener('hashchange', () => closePop());
 /* ════════════ list ════════════ */
 function dealSearchText(d) {
   const c = d.contact || {};
-  return [c.name, c.company_name, c.company_number, c.broker_license, c.email, c.phone, (c.phone || '').replace(/\D/g, ''), d.address, d.project_name].join(' ').toLowerCase();
+  return [c.name, c.company_name, c.company_number, c.broker_license, c.email, c.phone, (c.phone || '').replace(/\D/g, ''), c.phone2, (c.phone2 || '').replace(/\D/g, ''), d.address, d.project_name].join(' ').toLowerCase();
 }
 function rowSummary(module, d) {
   if (module === 'lead') return [needText(d), purposeText(d), leadSize(d)];
@@ -2145,6 +2158,7 @@ function cardView(module, id) {
   const groups = { contact: [], property: [], location: [], money: [] };
   let sec = 'contact';
   const add = (k, v) => { if (v !== '' && v != null) groups[sec].push(`<dt>${k}</dt><dd>${v}</dd>`); };
+  if (has(c.phone2)) add('טלפון נוסף', `<span class="phone2">${fmt.ltr(c.phone2)}<a class="ico-btn" href="${Phone.tel(c.phone2)}" data-ret="call" aria-label="חיוג לטלפון הנוסף">${icon('phone')}</a>${Phone.isMobile(c.phone2) ? `<a class="ico-btn wa" href="${Phone.wa(c.phone2)}" target="_blank" rel="noopener" data-ret="wa" aria-label="וואטסאפ לטלפון הנוסף">${icon('wa')}</a>` : ''}</span>`);
   if (has(c.email)) add('מייל', `<a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a>`);
   if (module === 'lead') add('כתובת הלקוח/ה', esc(c.address));
   add(c.entity_type === 'company' ? 'יום הולדת של איש/אשת הקשר' : 'יום הולדת', esc(birthText(c)));
@@ -3043,6 +3057,7 @@ function formView(r) {
         <button type="button" class="btn" id="pick-contact" hidden>מאנשי הקשר</button></div>`, { required: true, hint: 'אפשר להדביק מספר שהועתק מאנשי הקשר' })}
       <p class="note" id="existing-note" hidden aria-live="polite">לקוח קיים – אין צורך למלא שוב פרטים</p>
       ${field('name', 'שם', textInput('name', c.name, 'autocomplete="name"'), { required: true })}
+      ${field('phone2', 'טלפון נוסף', `<input class="input num" id="phone2" name="phone2" type="tel" inputmode="tel" autocomplete="off" dir="ltr" placeholder="03-1234567" value="${esc(c.phone2)}">`, { hint: 'לא חובה: נייד, עבודה או בית' })}
       ${field('email', 'מייל', textInput('email', c.email, 'inputmode="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com" spellcheck="false" autocapitalize="off" aria-describedby="email-warn"')
         + '<p class="warn" id="email-warn" aria-live="polite"></p>')}
       ${isLead ? field('caddr', 'כתובת הלקוח/ה', `<input class="input" id="caddr" name="caddr" type="search" autocomplete="off" enterkeyhint="search" placeholder="רחוב, מספר ועיר" value="${esc(c.address)}">
@@ -3113,6 +3128,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   // Only phone + name are required. Other fields are optional, but a number that was typed must be > 0.
   const rules = {
     phone: () => Phone.normalize(val('phone')) ? '' : Phone.error,
+    phone2: () => !val('phone2').trim() || Phone.normalizeAny(val('phone2')) ? '' : Phone.errorAny,
     name: () => val('name').trim() ? '' : 'יש למלא שם',
     company_name: () => radio('entity_type') !== 'company' || val('company_name').trim() ? '' : 'יש למלא שם חברה',
   };
@@ -3248,6 +3264,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
         form.elements.broker_license.value = c.broker_license || '';
         if (c.lead_source_id && !form.elements.lead_source_id.value) form.elements.lead_source_id.value = c.lead_source_id;
         if (c.email && !emailEl.value.trim()) { emailEl.value = c.email; checkEmail(false); }
+        if (c.phone2 && !form.elements.phone2.value.trim()) form.elements.phone2.value = c.phone2;
         ['name', 'company_name'].forEach(id => { if (touched.has(id) || form.querySelector(`[data-field="${id}"]`).classList.contains('invalid')) check(id); });
         sync();
       }
@@ -3561,6 +3578,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
     const optId = (id) => (val(id) && val(id) !== '__new' ? val(id) : null);
     contact.lead_source_id = optId('lead_source_id');
     contact.email = Email.clean(val('email')) || null;
+    contact.phone2 = Phone.normalizeAny(val('phone2'));
     if (caddrEl && send.addr) {
       const a = caddrEl.value.trim();
       Object.assign(contact, { address: a || null, address_city: a && caddrPick ? caddrPick.city || null : null,

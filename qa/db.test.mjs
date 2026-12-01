@@ -1126,4 +1126,31 @@ ok('019: call log — text trimmed; one open follow-up per person (a new summary
   ok('020: owner agreement — brokerage only drops the exclusivity part; 3/6/9 months from a start today or later; older apps get the old wording; checked; members only');
 }
 
+// ── 021: an optional extra phone (mobile, 07X or landline) on the shared contact ──
+{
+  const sql21 = readFileSync(new URL('../supabase/021_phone2.sql', import.meta.url), 'utf8');
+  const before21 = (await cnt())[0];
+  await db.exec(sql21); await db.exec(sql21);
+  assert.deepEqual((await cnt())[0], before21);
+  await as('authenticated', LEAH, async () => {
+    const p2 = async (ph) => (await q('select phone2, email from contacts where phone=$1', [ph]))[0];
+    const base = { id: '66666666-6666-4666-8666-666666666671', contact: { phone: '0547666011', name: 'מתעניין טלפון', entity_type: 'private', email: 'a@b.co', phone2: '+972 031234567' } };
+    await q('select save_lead_deal($1::jsonb)', [base]);
+    assert.deepEqual(await p2('054-7666011'), { phone2: '03-1234567', email: 'a@b.co' }, 'landline from "+972 0…", email still saved');
+    for (const [raw, want] of [['733879012', '073-3879012'], ['+972 52-123-4567', '052-1234567'], ['09-9561234', '09-9561234']]) {
+      await q('select save_lead_deal($1::jsonb)', [{ ...base, contact: { ...base.contact, phone2: raw } }]);
+      assert.equal((await p2('054-7666011')).phone2, want, raw);
+    }
+    await q('select save_lead_deal($1::jsonb)', [{ id: base.id, contact: { phone: '0547666011', name: 'מתעניין טלפון', entity_type: 'private' } }]);
+    assert.equal((await p2('054-7666011')).phone2, '09-9561234', 'an older app keeps it');
+    await fails(() => q('select save_lead_deal($1::jsonb)', [{ ...base, contact: { ...base.contact, phone2: '05-5631234' } }]), /הטלפון הנוסף/);
+    await q('select save_lead_deal($1::jsonb)', [{ ...base, contact: { ...base.contact, phone2: null } }]);
+    assert.equal((await p2('054-7666011')).phone2, null, 'null clears');
+    await q('select save_owner_deal($1::jsonb)', [{ id: '66666666-6666-4666-8666-666666666672', v: 1, contact: { phone: '0547666012', name: 'בעלים טלפון', entity_type: 'private', phone2: '0501112233' },
+      built_sqm: 100, deal_kind: 'rent', asking_price: 5000 }]);
+    assert.equal((await p2('054-7666012')).phone2, '050-1112233', 'owners too');
+  });
+  ok('021: runs twice; extra phone normalized (+972 0…, no leading 0, 07X, landline); kept by an older app; a short number refused; null clears; owners too');
+}
+
 console.log(`\nDB tests passed: ${pass}`);

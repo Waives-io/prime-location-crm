@@ -81,6 +81,11 @@
       if (coop && !['shared', 'each_side', 'referral'].includes(p.coop_type)) throw new Error('coop_type required');
       if (own && !(p.fee_value > 0 && p.fee_value <= 100)) throw new Error('יש למלא דמי תיווך');
       if (own && deal.deal_kind === 'rent' && p.fee_value > 12) throw new Error('דמי תיווך בהשכרה: עד 12 חודשי שכירות');
+      // 020: brokerage only (0) or exclusivity 3 / 6 / 9 months from a start today or later
+      const em = own && p.excl_months != null ? p.excl_months : null;
+      if (em != null && ![0, 3, 6, 9].includes(em)) throw new Error('תקופת בלעדיות: 3, 6 או 9 חודשים');
+      if (em > 0 && !/^\d{4}-\d\d-\d\d$/.test(p.excl_start || '')) throw new Error('יש לבחור תאריך התחלה לבלעדיות');
+      if (em > 0 && p.excl_start < new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())) throw new Error('תאריך ההתחלה של הבלעדיות לא יכול להיות לפני היום');
       const purpose = db.options.find(o => o.id === deal.purpose_id)?.value || null;
       const words = String(deal.address || '').split(/[\s,]+/).filter(w => w.length >= 3 && !/\d/.test(w));
       if (!own && p.teaser_text && words.some(w => p.teaser_text.includes(w))) throw new Error('הטקסט מכיל את הכתובת');
@@ -108,6 +113,7 @@
         coop_notes: coop ? p.coop_notes || null : null, owner_deal_id: deal.id, contact_id: c.id, lead_deal_id: lead?.id || null,
         status: 'sent', sent_at: now(), first_opened_at: null, signed_at: null, expires_at: new Date(Date.now() + 14 * 864e5).toISOString(),
         signer_full_name: null, signer_id_number: null, signer_license: null, pdf_path: null, fee_value: own ? p.fee_value : null, address_snapshot: deal.address,
+        excl_months: em, excl_start: em > 0 ? p.excl_start : null,
         teaser_snapshot: { purpose, built_sqm: deal.built_sqm, plot_sqm: deal.plot_sqm, deal_kind: deal.deal_kind, teaser_text: own ? null : p.teaser_text,
           sale_price: deal.deal_kind === 'sale' ? (own ? p.price : deal.asking_price) : null, monthly_rent: deal.deal_kind === 'rent' ? (own ? p.price : deal.asking_price) : null } };
       db.signing.push(r);

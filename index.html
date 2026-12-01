@@ -134,8 +134,6 @@ textarea.input{min-height:90px;resize:vertical}
 .card-head h2{margin:0;font-size:1.5rem;font-weight:800}
 .card-head p{margin:2px 0 0;color:var(--charcoal)}
 .card-title{min-width:0}
-.card-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%}
-.card-tools .btn{min-width:0;min-height:42px;padding-inline:8px;border-width:1.5px;background:var(--surface);box-shadow:2px 2px 0 var(--ink);font-size:.78rem;line-height:1.1;text-align:center}
 
 /* ── home & login ── */
 .hero{min-height:100dvh;display:flex;flex-direction:column;padding:16px}
@@ -159,7 +157,6 @@ textarea.input{min-height:90px;resize:vertical}
 /* list row action ("סגירת עסקה" / "החזרה לפעילות") under the date */
 .deal-row{position:relative}
 .deal-row>a>.meta:last-child{min-height:44px;padding-inline-end:142px}
-.row-act{position:absolute;inset-inline-end:10px;top:47px;min-height:44px;padding:0 12px;border-width:1.5px;background:var(--surface);font-size:.8rem;line-height:1;white-space:nowrap}
 dialog{border:0;border-radius:var(--radius);padding:20px;width:min(420px,calc(100% - 32px))}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h2{margin:0 0 14px;font-size:1.2rem}
@@ -188,9 +185,6 @@ input[dir=ltr],bdi[dir=ltr]{direction:ltr}
 .bottom-nav a{position:relative;min-width:0;min-height:56px;gap:4px;padding-inline:5px;border-radius:12px 12px 0 0;font-size:.78rem;line-height:1.1;white-space:nowrap}
 .bottom-nav a .ico{width:20px;height:20px;flex:0 0 20px}
 .bottom-nav a[aria-current=page]{box-shadow:inset 0 4px 0 var(--yellow);background:#fff8c9;color:var(--ink)}
-.bottom-nav a.nav-new{flex:0 0 64px;align-self:center;min-height:46px;margin-top:-10px;padding-inline:8px;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);box-shadow:4px 4px 0 var(--ink);font-size:.82rem;white-space:nowrap}
-.bottom-nav a.nav-new:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
-.bottom-nav a.nav-new:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
 .has-bottom-nav .main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}.content{padding:24px 20px 112px;max-width:800px}
 
 /* controls */
@@ -237,15 +231,11 @@ body[data-screen=card] .content{padding-top:28px}.card-head{padding:0 0 18px;bor
   .side-nav a.mod{position:relative;justify-content:space-between;gap:12px;min-height:52px;padding-inline:18px;border:2px solid transparent}.side-nav a.mod span{flex:1;min-width:0;text-align:start}.side-nav a.mod .ico{width:20px;height:20px;flex:0 0 20px}.side-nav a.mod:hover{background:#fff;border-color:var(--line)}.side-nav a.mod[aria-current=page]{background:var(--yellow);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
   .side-nav .mod-matches{margin-top:8px;border-top-color:#c9c9c4}
   .card-head{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:20px}
-  .card-tools{display:flex;justify-content:flex-end;width:auto;flex:0 0 auto}
-  .card-tools .btn{min-height:40px;padding-inline:12px;font-size:.8rem;white-space:nowrap}
   .topbar{padding-inline:32px}.topbar::after{inset-inline-start:32px}.content{padding:32px 36px 100px;max-width:900px}body[data-screen=form] .content{padding-bottom:128px}.sticky-save{inset-inline:auto;left:0;right:272px;padding-inline:36px}.sticky-save .btn{max-width:828px}
   .hero{padding:34px 48px}.hero-logo{width:150px}
 }
 @media (max-width:420px){.topbar{min-height:66px;padding:10px 16px}.topbar h1{font-size:1.35rem}.brand-mini{width:38px;height:38px;flex-basis:38px}.content{padding-inline:16px}.hero{padding:18px 16px}.login-box{padding:28px 22px}.row{gap:8px}.form-section{padding:20px 14px}.dl{grid-template-columns:minmax(84px,auto) 1fr}.dl dt{font-size:.88rem}}
 /* functional: + חדש in the top bar on desktop; archive marker; option editor */
-.new-top{display:none}
-@media (min-width:900px){.new-top{display:inline-flex}}
 .row-chip{margin-inline-start:6px;vertical-align:middle}
 .opt-edit{font-size:.88rem;padding:4px 0;min-height:var(--tap)}
 .opt-rows{list-style:none;margin:0 0 12px;padding:0;max-height:55vh;overflow:auto}
@@ -287,7 +277,6 @@ body[data-screen=card] .content{padding-top:28px}.card-head{padding:0 0 18px;bor
 .row>.seg label{flex:0 1 auto}
 
 /* New and supporting controls. */
-.new-top{flex:0 0 auto;min-height:46px;padding-inline:18px;white-space:nowrap}
 .row-chip{margin-inline-start:8px;padding:2px 9px;border:1px solid var(--charcoal);background:#fff;color:var(--charcoal);font-size:.75rem;line-height:1.35}
 .opt-edit,.add-field{width:max-content;color:var(--charcoal);font-size:.88rem;text-decoration-thickness:1px;text-underline-offset:4px}
 .add-field{margin-top:2px;padding-inline:8px;border:1px dashed transparent}
@@ -333,10 +322,7 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}
 .field .chips label:has(input:checked)::before{content:'✓';margin-inline-end:6px}
 .chips label:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .chip-links{display:flex;gap:18px;margin-top:8px}
-.row-acts{position:absolute;inset-inline-end:10px;top:47px;display:flex;gap:6px}
-.row-acts .row-act{position:static}
 /* owners: "שכפול" + close sit on their own line under the row, so a tap on the row text never hits them */
-.row-acts:has([data-a=dup]){position:static;justify-content:flex-end;padding:0 10px 12px}
 .deal-row:has([data-a=dup]){border-bottom:1px solid var(--line)}
 .deal-row:has([data-a=dup])>a{border-bottom:0}
 .deal-row:has([data-a=dup])>a>.meta:last-child{min-height:0;padding-inline-end:0}
@@ -526,7 +512,6 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
   body[data-screen=list] .topbar::after{inset-inline-start:10px}
   body[data-screen=list] .topbar .back{min-height:40px;padding-inline:4px;font-size:.84rem}
   body[data-screen=list] .topbar h1{min-width:0;font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  body[data-screen=list] .topbar .new-top{display:none}   /* mobile: "+ חדש" lives in the bottom bar (one control per action) */
   body[data-screen=list] .topbar .bell{width:40px;height:40px}
   body[data-screen=list] .topbar .brand-mini{width:34px;height:34px;flex-basis:34px;margin-inline-start:0}
   .hero-top{gap:7px}.hero-user{font-size:.78rem;white-space:nowrap}.hero-top .bell{margin-inline-start:0}.hero-logo{width:91px}
@@ -543,8 +528,6 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
   .ms-form .sticky-save{right:272px;grid-template-columns:minmax(280px,620px) auto;justify-content:center}
 }
 /* round 8: owner signing + sharing a property */
-.row-acts{flex-wrap:wrap}
-.row-acts .row-act{min-width:76px}
 .row-share{display:inline-flex;align-items:center;gap:5px;background:var(--yellow);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .row-share .ico{width:17px;height:17px;flex:0 0 17px}
 .sg-head-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px}
@@ -626,8 +609,6 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* ── היום (019) ── */
-.menu-btn{width:var(--tap);height:var(--tap);min-width:var(--tap);padding:0;border:2px solid var(--ink);border-radius:50%;background:var(--bg);display:grid;place-items:center;cursor:pointer;flex:none}
-.menu-btn svg.ico{width:20px;height:20px}
 
 .td-daybar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
 .td-arr{width:var(--tap);height:var(--tap);min-width:var(--tap);padding:0;border:2px solid var(--line);border-radius:50%;background:var(--bg);display:grid;place-items:center;cursor:pointer}
@@ -684,8 +665,6 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 .td-callp-acts{display:flex;gap:8px;margin-top:10px}.td-callp-acts .btn{flex:1;min-width:0;padding-inline:10px}
 
 .td-fu-pill{min-height:44px;padding:6px 12px;border:1.5px solid #E9D46A;border-radius:999px;background:#FFF8C9;color:var(--ink);font-weight:700;text-align:start;cursor:pointer}
-.client-tabs{display:flex;gap:6px;padding:0 0 12px}.client-tabs :is(a,button)[role=tab]{flex:1;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:999px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--ink);font-family:var(--font-head);font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
-.client-tabs :is(a,button)[role=tab][aria-selected=true]{border-color:var(--ink);background:var(--yellow)}
 .card-tabs{margin:4px 0 14px;padding:0}.td-sum{margin-bottom:12px}.td-fu-open{margin-top:12px;padding:12px 14px;border:1.5px solid #E9D46A;border-radius:14px;background:#FFF8C9}.td-fu-open b{font-family:var(--font-head)}
 .td-log{list-style:none;margin:0;padding:0}.td-log li{padding:12px 0;border-bottom:1px solid var(--line)}.td-lh{display:flex;align-items:center;gap:8px;color:var(--charcoal);font-size:.86rem}.td-log p{margin:4px 0 0}
 .td-fu{margin-top:6px;font-size:.88rem;font-weight:700}.td-fu.closed{color:#8A8A85;font-weight:400;text-decoration:line-through}.td-ed{display:flex;gap:14px;margin-top:6px}.td-ed .link.danger{color:var(--error)}
@@ -693,8 +672,7 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 .last-contact{margin-top:3px;color:#8A8A85;font-size:.8rem}.last-contact.old{color:var(--error);font-weight:700}
 
 .bottom-nav .nav-today,.bottom-nav .nav-matches,.bottom-nav .nav-clients{flex:1 1 0;min-width:0;flex-direction:column;gap:3px}
-.bottom-nav :is(.nav-today,.nav-matches,.nav-clients,.nav-new) svg.ico{width:21px;height:21px;flex:0 0 21px}
-.bottom-nav .nav-new{flex:0 0 auto;min-width:70px;flex-direction:row;gap:4px;margin-inline-start:6px}
+.bottom-nav :is(.nav-today,.nav-matches,.nav-clients,.nav-settings) svg.ico{width:21px;height:21px;flex:0 0 21px}
 
 #reminders .rem-set{list-style:none;margin:0;padding:0}#reminders .rem-set li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
 #reminders .lbl{line-height:1.35}#reminders .lbl small{display:block;color:var(--charcoal);font-size:.84rem}
@@ -712,7 +690,79 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
   .td-callp-acts{flex-wrap:wrap}.td-callp-acts .btn{flex:1 1 calc(50% - 4px)}
   #reminders .rem-set li{align-items:flex-start;flex-direction:column}#reminders .step,#reminders .lv{align-self:flex-end}
 }
-@media (min-width:900px){.menu-btn{display:none}.content.td-body{padding:12px 36px 100px}}
+@media (min-width:900px){.content.td-body{padding:12px 36px 100px}}
+
+/* ── compact round (2026-12-01): flat tab strips, icon buttons, ⋮ menus instead of big buttons ── */
+.topbar-gap{flex:1}
+.tab-strip{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.tab-strip::-webkit-scrollbar{display:none}
+.tab-strip [role=tab]{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 10px;border:0;border-bottom:3px solid transparent;background:none;color:var(--charcoal);font-family:var(--font-head);font-weight:600;font-size:.98rem;white-space:nowrap;text-decoration:none;cursor:pointer}
+.tab-strip [role=tab]:hover{color:var(--ink)}
+.tab-strip [role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--yellow);font-weight:800}
+.cnt{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.78rem;font-weight:700;display:inline-grid;place-items:center}
+.cnt.hot{background:var(--soft,#FFF8C9);border-color:#E9D46A}
+/* clients screen */
+.list-bar{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.list-bar .tab-strip{flex:1;min-width:0;border-bottom:0}
+.btn.add-btn{flex:none;min-height:38px;padding:0 13px;gap:4px;border-width:2px;box-shadow:2px 2px 0 var(--ink);font-size:.9rem;white-space:nowrap}
+.btn.add-btn svg.ico{width:15px;height:15px}
+.list-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 6px}
+.list-tools .search{flex:1 1 0;min-width:0;min-height:44px}
+.list-tools #cat-filter{display:contents}
+.list-tools .cat-filter{display:contents}
+.fchip,.list-tools .cat-btn{flex:none;min-height:44px;padding:0 13px;border:2px solid var(--line);border-radius:999px;background:var(--bg);box-shadow:none;color:var(--ink);font-weight:700;font-size:.9rem;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}
+.fchip svg.ico{width:14px;height:14px}
+.list-tools .cat-btn::after{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (max-width:430px){.card-strip{gap:0}.card-strip [role=tab]{padding:0 5px;gap:3px;font-size:.88rem}.card-strip .cnt{min-width:17px;height:18px;padding:0 3px;font-size:.7rem}}
+.fchip.on{border-color:var(--ink);background:#FFF8C9}
+/* ⋮ menu */
+.pop{position:fixed;z-index:60;min-width:220px;margin:0;padding:6px;list-style:none;background:var(--bg);border:2px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink)}
+.pop button{width:100%;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:start;cursor:pointer}
+.pop button:is(:hover,:focus-visible){background:#FFF8C9}
+.pop button svg.ico{width:19px;height:19px;flex:none;color:var(--charcoal)}
+.pop button[aria-checked=true]{background:var(--surface)}
+.pop button[aria-checked=true]::after{content:"✓";margin-inline-start:auto}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.pop .danger,.pop .danger svg.ico{color:var(--error)}
+/* card header */
+body[data-screen=card] .content{padding-top:12px}
+.card-head,body[data-screen=card] .card-head{display:block;padding:0;border:0}
+.card-name{display:flex;align-items:center;gap:6px}
+.card-head .card-name h2{margin:0;min-width:0;font-size:1.6rem;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
+.card-name .grow{flex:1}
+.ico-btn{flex:none;width:40px;height:40px;padding:0;border:1.5px solid transparent;border-radius:50%;background:none;display:inline-grid;place-items:center;color:var(--ink);text-decoration:none;cursor:pointer}
+.ico-btn svg.ico{width:19px;height:19px}
+.ico-btn:hover{border-color:var(--line);background:var(--surface)}
+.ico-btn.pen{width:44px;height:44px;color:var(--charcoal)}.ico-btn.pen svg.ico{width:17px;height:17px}
+.ico-btn.kebab{width:44px;height:44px;border-color:var(--line)}
+.ico-btn.kebab[aria-expanded=true]{border-color:var(--ink);background:#FFF8C9}
+.card-head .card-company{margin:0;color:var(--charcoal)}
+.card-phone{display:flex;align-items:center;gap:6px;margin-top:2px;color:var(--charcoal);font-weight:600}
+.card-phone .ico-btn{width:44px;height:44px;border-color:var(--line)}
+.card-phone .ico-btn:first-of-type{margin-inline-start:6px}
+.card-phone .ico-btn.wa{color:var(--green,#176B3A)}
+.card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--charcoal);font-size:.9rem}
+.card-strip{position:sticky;top:72px;z-index:5;background:var(--bg);margin-top:12px}
+.card-pane{padding-top:14px}
+.card-pane > section:first-child,.card-pane > :first-child{margin-top:0}
+.card-pane #docs .m-head h3{display:none}
+/* settings: the account links (on a computer they sit in the side menu) */
+.ms-account{display:flex;gap:20px;align-items:center}.ms-account h2{flex-basis:100%}
+.ms-account{flex-wrap:wrap}
+@media (min-width:900px){.ms-account{display:none}}
+/* bottom bar: four equal places; on settings (now one of them) the save bar sits above it, not over it */
+.bottom-nav a{flex:1 1 0}
+@media (max-width:899px){.has-bottom-nav .sticky-save{bottom:calc(64px + env(safe-area-inset-bottom));padding-bottom:10px}
+  .has-bottom-nav .ms-form{padding-bottom:200px}}
+/* "החתמת בעלים": the kind of agreement, the months, the start date, the message preview */
+.os-opt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.os-opt button{min-height:64px;padding:6px 10px;border:2px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font-family:var(--font-head);font-weight:700;font-size:1rem;line-height:1.25;cursor:pointer}
+.os-opt button small{display:block;font-family:inherit;font-weight:400;font-size:.8rem;color:var(--charcoal)}
+.os-opt button[aria-checked=true],.os-months button[aria-checked=true]{border-color:var(--ink);background:var(--yellow)}
+.os-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.os-months button{min-height:44px;padding:0 6px;white-space:nowrap;border:2px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
+.os-end{margin:8px 0 0;font-weight:700}.os-end strong{color:var(--green,#176B3A)}
+.os-msg{padding:12px 14px;border-radius:16px 16px 4px 16px;background:#E7F6DC;white-space:pre-line;line-height:1.5;font-size:.92rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -876,7 +926,7 @@ function supabaseDB() {
     // signing: requests + notifications (read with RLS); every change goes through an RPC
     async loadSigning() {
       const [reqs, notes] = await Promise.all([
-        sb.from('signing_requests').select('id, token, agreement_no, kind, coop_type, coop_notes, owner_deal_id, contact_id, lead_deal_id, status, sent_at, first_opened_at, signed_at, expires_at, signer_full_name, signer_id_number, signer_license, pdf_path, teaser_snapshot, fee_value, address_snapshot, contact:contacts(name, phone, entity_type)').order('sent_at', { ascending: false }),
+        sb.from('signing_requests').select('id, token, agreement_no, kind, coop_type, coop_notes, owner_deal_id, contact_id, lead_deal_id, status, sent_at, first_opened_at, signed_at, expires_at, signer_full_name, signer_id_number, signer_license, pdf_path, teaser_snapshot, fee_value, address_snapshot, excl_months, excl_start, contact:contacts(name, phone, entity_type)').order('sent_at', { ascending: false }),
         sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(200),
       ]);
       return { signing: must(reqs), notifications: must(notes) };
@@ -1083,6 +1133,12 @@ const ICON_PATHS = {
   // fixed directions, never mirrored: right = back in time, left = forward
   right: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 6l-6 6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  // compact round: edit (pencil), ⋮, and the card menu's items
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  more: '<circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  deal: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
+  restore: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>',
 };
 const icon = (k) => `<svg class="ico ico-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[k]}</svg>`;
 
@@ -1163,18 +1219,18 @@ async function render() {
 }
 
 function shell(r, html) {
+  // one way to each place (compact round, 2026-12-01): היום · לקוחות (leads / owners are tabs on that screen) · התאמות · הגדרות.
+  // "+ new" lives on the clients screen, next to its tabs.
   const clients = r.module || S.lastModule || 'lead', cur = (on) => on ? 'aria-current="page"' : '';
-  const navLinks = (cls) => Object.entries(MODULES).map(([k, m]) =>
-    `<a class="${cls}" href="#/m/${k}" ${r.module === k ? 'aria-current="page"' : ''}><span>${m.title}</span>${icon(k)}</a>`).join('');
-  const sideExtra = `<a class="mod mod-matches" href="#/matches" ${r.name === 'matches' ? 'aria-current="page"' : ''}><span>התאמות</span>${icon('matches')}</a>
-      <a class="mod mod-settings" href="#/settings" ${r.name === 'settings' ? 'aria-current="page"' : ''}><span>הגדרות</span>${icon('settings')}</a>`;
+  const inClients = ['list', 'card', 'form'].includes(r.name);
   const bottom = r.name !== 'form';
   return `<div class="shell ${bottom ? 'has-bottom-nav' : ''}">
-    <nav class="side-nav" aria-label="מודולים">
+    <nav class="side-nav" aria-label="ניווט ראשי">
       <a href="#/" class="brand-side"><img src="assets/logo.png" alt="פריים לוקיישן – לדף הבית" style="width:150px"></a>
       ${todayOn() ? `<a class="mod mod-today nav-today" href="#/" ${cur(r.name === 'home')}><span>היום</span>${icon('today')}</a>` : ''}
-      ${navLinks('mod')}
-      ${sideExtra}
+      <a class="mod mod-clients" href="#/m/${clients}" ${cur(inClients)}><span>לקוחות</span>${icon('people')}</a>
+      <a class="mod mod-matches" href="#/matches" ${cur(r.name === 'matches')}><span>התאמות</span>${icon('matches')}</a>
+      <a class="mod mod-settings" href="#/settings" ${cur(r.name === 'settings')}><span>הגדרות</span>${icon('settings')}</a>
       <div class="spacer"></div>
       <button class="link" data-act="password">שינוי סיסמה</button>
       <button class="link" data-act="logout">יציאה</button>
@@ -1183,14 +1239,14 @@ function shell(r, html) {
     ${bottom ? `<nav class="bottom-nav" aria-label="ניווט">
       <a class="nav-today" href="#/" ${cur(r.name === 'home')}>${icon('today')}<span>היום</span></a>
       <a class="nav-matches" href="#/matches" ${cur(r.name === 'matches')}>${icon('matches')}<span>התאמות</span></a>
-      <a class="nav-clients" href="#/m/${clients}" ${cur(['list', 'card'].includes(r.name))}>${icon('people')}<span>לקוחות</span></a>
-      <a class="nav-new" href="#/m/${clients}/new" data-act="new" aria-haspopup="dialog">${icon('plus')}<span>חדש</span></a></nav>` : ''}
+      <a class="nav-clients" href="#/m/${clients}" ${cur(inClients)}>${icon('people')}<span>לקוחות</span></a>
+      <a class="nav-settings" href="#/settings" ${cur(r.name === 'settings')}>${icon('settings')}<span>הגדרות</span></a></nav>` : ''}
   </div>`;
 }
+// no title = a card (its name is the card's own heading)
 const topbar = (title, backHref, backText = 'חזרה', action = '') => `<header class="topbar">
   ${backHref ? `<a class="back" href="${backHref}">${backText}</a>` : ''}
-  <h1>${esc(title)}</h1>${action}${bellHTML()}
-  <button type="button" class="icon-btn menu-btn" data-act="menu" aria-label="תפריט" aria-haspopup="dialog">${icon('menu')}</button>
+  ${title ? `<h1>${esc(title)}</h1>` : '<span class="topbar-gap"></span>'}${action}${bellHTML()}
   <a class="brand-mini" href="#/" aria-label="דף הבית"><img src="assets/pin.png" alt=""></a>
 </header>`;
 
@@ -1580,32 +1636,40 @@ function mountComm(module, d) {
   };
 }
 
-// "+ חדש" (bottom bar) and ☰ (top bar)
-function newSheet() {
-  const dlg = $('#dlg'); dlg.oninput = null;
-  dlg.innerHTML = `<div class="td-sheet"><h2>מה להוסיף?</h2><div class="stack">
-    <a class="btn primary" href="#/m/lead/new">מתעניין/ת חדש/ה</a><a class="btn" href="#/m/owner/new">נכס חדש של בעלים</a>
-    <button type="button" class="link" data-x>ביטול</button></div></div>`;
-  dlg.onclick = (e) => { if (e.target === dlg || e.target.closest('a,[data-x]')) dlg.close(); };
-  dlg.showModal();
-}
-function menuSheet() {
-  const dlg = $('#dlg'); dlg.oninput = null;
-  dlg.innerHTML = `<div class="td-sheet"><h2>עוד</h2><ul class="td-menu">
-    <li><a href="#/settings">הגדרות</a></li>
-    <li><button type="button" data-act="password">שינוי סיסמה</button></li>
-    <li><button type="button" disabled>שליחה לכל הלקוחות <small>בשלב הבא</small></button></li>
-    <li><button type="button" disabled>יומן ויומן גוגל <small>בשלב 2</small></button></li>
-    <li><button type="button" data-act="logout">יציאה</button></li></ul>
-    <div class="stack"><button type="button" class="link" data-x>סגירה</button></div></div>`;
-  dlg.onclick = (e) => { if (e.target === dlg || e.target.closest('a,[data-x],[data-act="logout"]')) dlg.close(); };
-  dlg.showModal();
-}
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('[data-act="new"],[data-act="menu"]');
-  if (a) { e.preventDefault(); return a.dataset.act === 'new' ? newSheet() : menuSheet(); }
   if (e.target.closest('a.nav-today')) TD.day = 0;   // the "היום" tab always opens today
 });
+
+// a small floating menu (⋮ on a card, "פעילים ▾" on the list): items = [{ label, icon?, run, danger? }].
+// Closes on a choice, a tap outside, Esc or scroll; focus returns to the button that opened it.
+function popMenu(btn, items) {
+  if (closePop.cur?.btn === btn) return closePop();   // the same button again closes it
+  closePop();
+  const ul = document.createElement('ul'); ul.className = 'pop'; ul.setAttribute('role', 'menu');
+  ul.innerHTML = items.map((x, i) => x === '-' ? '<li role="separator"><hr></li>'
+    : `<li><button type="button" role="menuitem${x.checked != null ? 'radio' : ''}" data-i="${i}"${x.checked != null ? ` aria-checked="${!!x.checked}"` : ''}${x.danger ? ' class="danger"' : ''}>${x.icon ? icon(x.icon) : ''}<span>${x.label}</span></button></li>`).join('');
+  document.body.appendChild(ul);
+  const r = btn.getBoundingClientRect(), w = ul.offsetWidth, h = ul.offsetHeight;
+  // under the button, its outer (left) edge lined up with the button's; kept on screen
+  let left = Math.min(Math.max(8, r.left), innerWidth - w - 8), top = r.bottom + 6;
+  if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 6);
+  Object.assign(ul.style, { left: left + 'px', top: top + 'px' });
+  btn.setAttribute('aria-expanded', 'true');
+  const done = () => { btn.setAttribute('aria-expanded', 'false'); };
+  ul.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; closePop(); btn.focus(); items[+b.dataset.i].run(); };
+  ul.onkeydown = (e) => {
+    const all = [...ul.querySelectorAll('button')], i = all.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+  };
+  closePop.cur = { ul, done, btn, at: Date.now() };
+  ul.querySelector('button')?.focus({ preventScroll: true });
+}
+function closePop() { const c = closePop.cur; if (!c) return; c.ul.remove(); c.done(); closePop.cur = null; }
+document.addEventListener('pointerdown', (e) => { const c = closePop.cur; if (c && !c.ul.contains(e.target) && !c.btn.contains(e.target)) closePop(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && closePop.cur) { const b = closePop.cur.btn; closePop(); b.focus(); } });
+window.addEventListener('scroll', () => { if (Date.now() - (closePop.cur?.at || 0) > 300) closePop(); }, { passive: true });   // not the settle right after the tap
+window.addEventListener('hashchange', () => closePop());
 
 /* ════════════ list ════════════ */
 function dealSearchText(d) {
@@ -1625,17 +1689,23 @@ const byProjectThenDate = (a, b) => { const pa = projectKey(a), pb = projectKey(
 const draftCount = () => deals('lead').filter(d => d.is_draft && d.status === 'active').length;
 function listView(module) {
   const st = S.list[module], M = MODULES[module];
-  const html = `${topbar('לקוחות', '', 'חזרה', `<a class="btn primary new-top" href="#/m/${module}/new">+ חדש</a>`)}
+  if (st.tab === 'drafts' && !draftCount()) st.tab = 'active';
+  const nActive = (k) => deals(k).filter(d => d.status === 'active' && !d.is_draft).length;
+  const STATUS = { active: 'פעילים', archive: 'ארכיון', drafts: 'טיוטות' };
+  // the clients screen: a flat tab strip (leads | owners) with a small "+" for the tab that is open (compact round)
+  const html = `${topbar('לקוחות', '')}
   <div class="content">
-    <div class="client-tabs" role="tablist" aria-label="סוג לקוח">${Object.entries(MODULES).map(([k, m]) =>
-      `<a role="tab" href="#/m/${k}" aria-selected="${k === module}">${m.title}</a>`).join('')}</div>
-    <input class="input search" id="q" type="search" placeholder="${module === 'owner' && FEATURES.signing ? 'חיפוש: שם, טלפון, חברה, כתובת, מס׳ הסכם' : 'חיפוש: שם, טלפון, חברה, כתובת'}" value="${esc(st.q)}" aria-label="חיפוש">
-    <div class="tabs"><div class="seg" role="radiogroup" aria-label="סינון">
-      <label><input type="radio" name="tab" value="active" ${st.tab === 'active' ? 'checked' : ''}><span>פעילות</span></label>
-      <label><input type="radio" name="tab" value="archive" ${st.tab === 'archive' ? 'checked' : ''}><span>ארכיון</span></label>
-      ${module === 'lead' && draftCount() ? `<label><input type="radio" name="tab" value="drafts" ${st.tab === 'drafts' ? 'checked' : ''}><span>טיוטות (${draftCount()})</span></label>` : ''}
-    </div></div>
-    <div id="cat-filter"></div>
+    <div class="list-bar">
+      <div class="tab-strip" role="tablist" aria-label="סוג לקוח">${Object.entries(MODULES).map(([k, m]) =>
+        `<a role="tab" href="#/m/${k}" aria-selected="${k === module}">${m.title}<span class="cnt num">${nActive(k)}</span></a>`).join('')}</div>
+      <a class="btn primary add-btn" href="#/m/${module}/new">${icon('plus')}${module === 'lead' ? 'מתעניין' : 'בעלים'}</a>
+    </div>
+    <div class="list-tools">
+      <input class="input search" id="q" type="search" placeholder="חיפוש" value="${esc(st.q)}"
+        aria-label="${module === 'owner' && FEATURES.signing ? 'חיפוש: שם, טלפון, חברה, כתובת, מס׳ הסכם' : 'חיפוש: שם, טלפון, חברה, כתובת'}">
+      <button type="button" class="fchip${st.tab !== 'active' ? ' on' : ''}" id="st-btn" aria-haspopup="menu" aria-expanded="false">${STATUS[st.tab]}${st.tab === 'drafts' ? ` (${draftCount()})` : ''}${icon('down')}</button>
+      <div id="cat-filter"></div>
+    </div>
     <ul class="list" id="rows"></ul>
   </div>
 `;
@@ -1657,7 +1727,7 @@ function listView(module) {
       $('#cat-filter').innerHTML = catFilterHTML(st.cats); mountCatFilter(st, draw, () => base.map(catIds));
       const hits = module === 'owner' ? signingHits(q) : [];
       if (!rows.length && !hits.length) {
-        ul.innerHTML = `<li class="state">${st.cats.length ? 'אין תוצאות בקטגוריות שנבחרו.' : q ? `לא נמצאו תוצאות ל־"${esc(st.q)}"` : st.tab === 'archive' ? 'אין עסקאות בארכיון.' : `${M.empty} לחצי על "+ חדש" כדי להוסיף.`}</li>`;
+        ul.innerHTML = `<li class="state">${st.cats.length ? 'אין תוצאות בקטגוריות שנבחרו.' : q ? `לא נמצאו תוצאות ל־"${esc(st.q)}"` : st.tab === 'archive' ? 'אין עסקאות בארכיון.' : `${M.empty} לחצי על "+ ${module === 'lead' ? 'מתעניין' : 'בעלים'}" כדי להוסיף.`}</li>`;
         return;
       }
       ul.innerHTML = hits.map(signingHitHTML).join('') + rows.map(d => `<li class="deal-row${d.is_draft ? ' draft' : ''}${module === 'owner' && projectKey(d) ? ' has-project' : ''}" data-id="${d.id}"><a href="#/m/${module}/${d.id}">
@@ -1665,26 +1735,15 @@ function listView(module) {
         <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}</span>
         <span class="meta">${fmt.ltr(fmt.date(dealDate(module, d)))}</span></div>
         ${module === 'owner' && projectKey(d) ? `<div class="row-project"><span>פרויקט</span> ${esc(d.project_name)}</div>` : ''}
-        <div class="meta">${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}</a>
-        <div class="row-acts">${module === 'owner' && d.status === 'active' ? `<button type="button" class="btn row-act row-share" data-a="share" aria-label="שיתוף הנכס עם מתעניין">${icon('share')}שיתוף</button>` : ''}${module === 'owner' ? `<button type="button" class="btn row-act" data-a="dup">שכפול</button>` : ''}${d.status === 'active'
-          ? '<button type="button" class="btn row-act" data-a="close">סגירת עסקה</button>'
-          : '<button type="button" class="btn row-act" data-a="restore">החזרה לפעילות</button>'}</div></li>`).join('');
+        <div class="meta">${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}</a></li>`).join('');
       Photos.hydrate(ul);
     };
-    // quick daily sweep: close / restore straight from the list, without leaving it or jumping to the top
-    $('#rows').onclick = async (e) => {
-      const hit = e.target.closest('[data-sg]'); if (hit) return openSigning(hit.dataset.sg);
-      const b = e.target.closest('button.row-act'); if (!b) return;
-      const d = findDeal(module, b.closest('li').dataset.id); if (!d) return;
-      if (b.dataset.a === 'dup') { location.hash = `#/m/${module}/new/dup/${d.id}`; return; }
-      if (b.dataset.a === 'share') return shareDialog(d);
-      if (b.dataset.a === 'close') return closeDialog(module, d, draw);
-      b.disabled = true;
-      try { await setStatusWithUndo(module, d, 'active', 'העסקה הוחזרה לפעילות', draw); }
-      catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); b.disabled = false; }
-    };
+    // row actions (share, duplicate, close, restore) live in the card's ⋮ menu now: a row only opens its card
+    $('#rows').onclick = (e) => { const hit = e.target.closest('[data-sg]'); if (hit) openSigning(hit.dataset.sg); };
     $('#q').oninput = (e) => { st.q = e.target.value; draw(); };
-    $$('input[name=tab]').forEach(r => r.onchange = () => { st.tab = r.value; draw(); });
+    $('#st-btn').onclick = (e) => popMenu(e.currentTarget, ['active', 'archive', ...(module === 'lead' && draftCount() ? ['drafts'] : [])].map(k => ({
+      label: k === 'drafts' ? `${STATUS[k]} (${draftCount()})` : STATUS[k], checked: st.tab === k,
+      run: () => { st.tab = k; render(); } })));
     draw();
   };
   return { html, mount };
@@ -1859,14 +1918,13 @@ function matchesView(r) {
   };
   return { html, mount };
 }
-// "התאמות" section in a lead / owner card: top 3
-function matchSectionHTML(module, d) {
-  if (d.status !== 'active' || d.is_draft) return '';
-  const list = matchList(module === 'lead' ? { lead: d } : { owner: d });
-  return `<section class="m-section" id="matches" aria-labelledby="matches-h"><div class="m-head"><h3 id="matches-h">התאמות</h3>
-    ${list.length > 3 ? `<a class="link" href="#/matches/${module}/${d.id}">הצגת הכול (${list.length})</a>` : ''}</div>
-    ${list.length ? `<ul class="match-list" id="m-card">${list.slice(0, 3).map(m => matchRowHTML(m, { show: module === 'lead' ? 'owner' : 'lead' })).join('')}</ul>`
-      : emptyMatchHint(module, d)}</section>`;
+// "התאמות" tab of a lead / owner card: the whole list (a tab has the room; the matches screen keeps its filters)
+function matchPaneHTML(module, d, list) {
+  const body = d.is_draft ? '<p class="hint">טיוטה: אחרי שתשלימי את הפרטים יופיעו כאן התאמות.</p>'
+    : d.status !== 'active' ? '<p class="hint">העסקה בארכיון, אין לה התאמות.</p>'
+    : list.length ? `<ul class="match-list" id="m-card">${list.map(m => matchRowHTML(m, { show: module === 'lead' ? 'owner' : 'lead' })).join('')}</ul>`
+    : emptyMatchHint(module, d);
+  return `<section class="m-section" id="matches" aria-label="התאמות">${body}</section>`;
 }
 function emptyMatchHint(module, d) {
   const miss = Match.ownMissing(d, module, optText);
@@ -1927,6 +1985,9 @@ function settingsView() {
       <p class="pe-example" id="pe-example" aria-live="polite"></p>
       <p class="field-error" id="pe-err" hidden></p>
     </section>
+    <section class="form-section ms-account"><h2>החשבון</h2>
+      <button class="link" type="button" data-act="password">שינוי סיסמה</button>
+      <button class="link" type="button" data-act="logout">יציאה</button></section>
     <div class="sticky-save">
       <button class="btn primary block" type="submit" id="ms-save">שמירה</button>
       <button class="link" type="button" id="ms-reset">שחזור ברירת המחדל</button></div>
@@ -2081,7 +2142,6 @@ function cardView(module, id) {
   const groups = { contact: [], property: [], location: [], money: [] };
   let sec = 'contact';
   const add = (k, v) => { if (v !== '' && v != null) groups[sec].push(`<dt>${k}</dt><dd>${v}</dd>`); };
-  add('טלפון', fmt.ltr(c.phone));
   if (has(c.email)) add('מייל', `<a href="mailto:${esc(c.email)}" dir="ltr">${esc(c.email)}</a>`);
   if (module === 'lead') add('כתובת הלקוח/ה', esc(c.address));
   add(c.entity_type === 'company' ? 'יום הולדת של איש/אשת הקשר' : 'יום הולדת', esc(birthText(c)));
@@ -2136,40 +2196,55 @@ function cardView(module, id) {
   }
   if (todayOn()) { sec = 'contact'; add('קצב קשר', `כל ${todaySet()[module]} יום`); }
   const rows = SECTIONS.flatMap(k => groups[k]);
-  const tab = todayOn() ? CardTab[location.hash] || 'info' : 'info', fu = todayOn() && openFuOf(d.contact_id), nCalls = todayOn() ? callsOf(d.contact_id).length : 0;
-  const html = `${topbar(c.name || M.one, Back[location.hash] || `#/m/${module}`)}
+  // compact round (2026-12-01): name + ✏️ + ⋮ (actions), phone with 📞 💬 under the name, then a tab strip
+  const fu = todayOn() && openFuOf(d.contact_id);
+  const matches = d.status === 'active' && !d.is_draft ? matchList(module === 'lead' ? { lead: d } : { owner: d }) : [];
+  const signs = cardSignings(module, d);
+  const TABS = [['info', 'פרטים'], ...(todayOn() ? [['comm', 'שיחות', callsOf(d.contact_id).length]] : []),
+    ['matches', 'התאמות', matches.length, 'hot'], ...(FEATURES.signing ? [['signs', 'חתימות', signs.length]] : []),
+    ...(module === 'owner' ? [['docs', 'מסמכים', docsOf(d).length]] : [])];
+  if (S.focus === 'signing') CardTab[location.hash] = 'signs';   // a notification, a search hit or a send lands on "חתימות"
+  let tab = CardTab[location.hash] || 'info'; if (!TABS.some(t => t[0] === tab)) tab = 'info';
+  const back = Back[location.hash] || `#/m/${module}`;
+  const html = `${topbar('', back, back === `#/m/${module}` ? `חזרה ל${M.title}` : 'חזרה')}
   <div class="content">
     <div class="card-head">
-      <div class="card-title">
-        <span class="chip ${active ? 'active' : 'archived'}">${statusText}</span>
-        <h2>${esc(c.name)}</h2>${c.company_name ? `<p>${esc(c.company_name)}</p>` : ''}
-      </div>
-      <div class="card-tools" role="group" aria-label="פעולות">
-        <a class="btn" href="#/m/${module}/${d.id}/edit">עריכה</a>
-        <a class="btn" href="#/m/${module}/new/dup/${d.id}">שכפול</a>
-        ${active ? `<button class="btn" id="close-deal">סגירת עסקה</button>` : `<button class="btn" id="restore-deal">החזרה לפעילות</button>`}
-      </div>
+      <div class="card-name"><h2>${esc(c.name)}</h2>
+        <a class="ico-btn pen" href="#/m/${module}/${d.id}/edit" aria-label="עריכת הפרטים">${icon('pen')}</a>
+        <span class="grow"></span>
+        <button type="button" class="ico-btn kebab" id="card-menu" aria-label="פעולות" aria-haspopup="menu" aria-expanded="false">${icon('more')}</button></div>
+      ${c.company_name ? `<p class="card-company">${esc(c.company_name)}</p>` : ''}
+      <div class="card-phone" id="card-actions">${c.phone ? `${fmt.ltr(c.phone)}
+        <a class="ico-btn" href="${Phone.tel(c.phone)}" data-ret="call" aria-label="חיוג">${icon('phone')}</a>
+        <a class="ico-btn wa" href="${Phone.wa(c.phone)}" target="_blank" rel="noopener" data-ret="wa" aria-label="וואטסאפ">${icon('wa')}</a>` : ''}</div>
+      <div class="card-meta"><span class="chip ${active ? 'active' : 'archived'}">${statusText}</span>${d.is_draft ? '<span class="chip draft">טיוטה</span>' : ''}
+        <span>${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</span>
+        ${fu ? `<button type="button" class="td-fu-pill" data-ctab="comm">פולואפ <span class="td-when ${fu.fu_date < todayISO() ? 'r' : ''} num">${dm(fu.fu_date)}</span></button>` : ''}</div>
     </div>
-    ${d.is_draft ? `<p class="draft-note"><span class="chip draft">טיוטה</span> נוצר מהחתמה עם שם וטלפון בלבד. השלימי את שאר הפרטים ב"עריכה" ושמרי, והסימון יוסר.</p>` : ''}
-    <div class="actions" id="card-actions">
-      <a class="btn primary" href="${Phone.tel(c.phone)}" data-ret="call">חיוג</a>
-      <a class="btn" href="${Phone.wa(c.phone)}" target="_blank" rel="noopener" data-ret="wa">WhatsApp</a>
-      ${fu ? `<button type="button" class="td-fu-pill" data-ctab="comm">פולואפ <span class="td-when ${fu.fu_date < todayISO() ? 'r' : ''} num">${dm(fu.fu_date)}</span></button>` : ''}
-    </div>
-    ${todayOn() ? `<div class="client-tabs card-tabs" role="tablist" aria-label="הכרטיס">
-      <button type="button" role="tab" data-ctab="info" aria-selected="${tab === 'info'}">פרטים</button>
-      <button type="button" role="tab" data-ctab="comm" aria-selected="${tab === 'comm'}">תקשורת (<bdi class="num">${nCalls}</bdi>)</button></div>` : ''}
-    ${tab === 'comm' ? commHTML(module, d) : `<dl class="dl">${rows.join('')}</dl>
-    ${has(d.lat) && has(d.lng) ? '<div id="card-map" class="map small" style="margin-top:16px" dir="ltr"></div>' : ''}
-    ${matchSectionHTML(module, d)}
-    ${module === 'owner' ? docsSectionHTML(d) : ''}
-    ${sharesSectionHTML(module, d)}
-    ${signingSectionHTML(module, d)}`}
+    ${d.is_draft ? `<p class="draft-note">נוצר מהחתמה עם שם וטלפון בלבד. השלימי את שאר הפרטים (✏️) ושמרי, והסימון יוסר.</p>` : ''}
+    <div class="tab-strip card-strip" role="tablist" aria-label="הכרטיס">${TABS.map(([k, l, n, hot]) =>
+      `<button type="button" role="tab" data-ctab="${k}" aria-selected="${tab === k}">${l}${n ? `<span class="cnt num${hot ? ' hot' : ''}">${n}</span>` : ''}</button>`).join('')}</div>
+    <div class="card-pane" role="tabpanel">${tab === 'comm' ? commHTML(module, d)
+      : tab === 'matches' ? matchPaneHTML(module, d, matches) + sharesSectionHTML(module, d)
+      : tab === 'signs' ? signingSectionHTML(module, d, signs)
+      : tab === 'docs' ? docsSectionHTML(d)
+      : `<dl class="dl">${rows.join('')}</dl>
+    ${has(d.lat) && has(d.lng) ? '<div id="card-map" class="map small" style="margin-top:16px" dir="ltr"></div>' : ''}`}</div>
   </div>`;
   const mount = () => {
     $('#card-actions').addEventListener('click', (e) => { const a = e.target.closest('[data-ret]'); if (a) returnPrompt({ contactId: d.contact_id, via: a.dataset.ret, module, dealId: d.id }); });
     $$('[data-ctab]').forEach(b => b.onclick = () => { CardTab[location.hash] = b.dataset.ctab; render(); });
+    $('#card-menu').onclick = (e) => popMenu(e.currentTarget, [
+      ...(module === 'owner' && active ? [{ label: 'שיתוף הנכס', icon: 'share', run: () => shareDialog(d) }] : []),
+      { label: 'שכפול', icon: 'copy', run: () => { location.hash = `#/m/${module}/new/dup/${d.id}`; } },
+      active ? { label: 'סגירת עסקה', icon: 'deal', run: () => closeDialog(module, d) }
+        : { label: 'החזרה לפעילות', icon: 'restore', run: () => setStatusWithUndo(module, d, 'active', 'העסקה הוחזרה לפעילות', render)
+          .catch(ex => { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); }) },
+    ]);
     if (tab === 'comm') return mountComm(module, d);
+    if (tab === 'signs') return mountSigningSection(module, d);
+    if (tab === 'matches') return mountMatchSection(module, d);
+    if (tab === 'docs') return mountDocs(d);
     if (window.L && $('#card-map')) {
       const m = L.map('card-map', { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false, attributionControl: true })
         .setView([d.lat, d.lng], module === 'lead' && has(d.radius_m) ? zoomForRadius(d.radius_m) : 16);
@@ -2177,17 +2252,8 @@ function cardView(module, id) {
       if (module === 'lead' && has(d.radius_m)) L.circle([d.lat, d.lng], { radius: d.radius_m, color: '#1A1A1A', weight: 2, fillColor: '#FFD400', fillOpacity: .25 }).addTo(m);
       mapsToCleanup.push(m);
     }
-    $('#close-deal')?.addEventListener('click', () => closeDialog(module, d));
-    mountSigningSection(module, d);
-    mountMatchSection(module, d);
-    if (module === 'owner') mountDocs(d);
     const strip = $('#card-photos');
     if (strip) { Photos.hydrate(strip); strip.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) lightbox(d.photos, +b.dataset.i); }; }
-    $('#restore-deal')?.addEventListener('click', async (e) => {
-      e.currentTarget.disabled = true;
-      try { await DB.setStatus(module, d.id, 'active'); await reload(); toast('העסקה הוחזרה לפעילות'); render(); }
-      catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); e.currentTarget.disabled = false; }
-    });
   };
   return { html, mount };
 }
@@ -2314,16 +2380,20 @@ function signingHitHTML(r) {
 const COOP = { shared: 'קופה משותפת', each_side: 'כל אחד מייצג צד שלו', referral: 'הפניה' };
 const isCoopReq = (r) => r.kind === 'broker_coop';
 const isOwnerReq = (r) => r.kind === 'owner_order';
-const kindLabel = (r) => isCoopReq(r) ? `שת״פ · ${COOP[r.coop_type] || ''}` : isOwnerReq(r) ? 'הסכם בעלים' : 'הזמנת תיווך';
-// the owner's message (Leah's previous system's wording): the owner knows his property, so it carries the address
-function ownerWaText(address, link) {
-  return `מצורף הסכם לחתימה בכתובת:\n\n1. ${address || ''}\n\nלצפייה בהסכם: ${link}\n\nלאחר החתימה, לחיצה על הלינק ⬆️ תעביר אותך להסכם החתום.\n\nבברכה,\nפריים לוקיישן`;
+// 020: owner agreement = brokerage only (0), or with exclusivity (3/6/9 months; null = before 020: 3 months)
+const ownerKindText = (r) => r.excl_months === 0 ? 'תיווך' : `תיווך + בלעדיות ${r.excl_months || 3} חודשים`;
+const kindLabel = (r) => isCoopReq(r) ? `שת״פ · ${COOP[r.coop_type] || ''}` : isOwnerReq(r) ? `הסכם בעלים · ${ownerKindText(r)}` : 'הזמנת תיווך';
+// the owner's message (Leah's previous system's wording): the owner knows his property, so it carries the address,
+// and under it the property's description in full (Galli, 2026-12-01)
+function ownerWaText(address, description, link) {
+  const desc = String(description || '').trim();
+  return `מצורף הסכם לחתימה בכתובת:\n\n1. ${address || ''}${desc ? `\n${desc}` : ''}\n\nלצפייה בהסכם: ${link}\n\nלאחר החתימה, לחיצה על הלינק ⬆️ תעביר אותך להסכם החתום.\n\nבברכה,\nפריים לוקיישן`;
 }
 function coopWaText(name, link) {
   return `היי ${firstName(name)}, מצורף הסכם לחתימה\n\nלצפייה בהסכם: ${link}\n\nלאחר החתימה, לחיצה על הלינק ⬆️ תעביר אותך להסכם החתום.\n\nבברכה,\nליאה ארז`;
 }
 const waTextFor = (r) => isCoopReq(r) ? coopWaText(r.contact?.name, signLink(r))
-  : isOwnerReq(r) ? ownerWaText(r.address_snapshot || findDeal('owner', r.owner_deal_id)?.address, signLink(r))
+  : isOwnerReq(r) ? ownerWaText(r.address_snapshot || findDeal('owner', r.owner_deal_id)?.address, findDeal('owner', r.owner_deal_id)?.description, signLink(r))
   : signWaText(r.contact?.name, r.teaser_snapshot, signLink(r));
 
 function signingRowHTML(r, { showProperty } = {}) {
@@ -2345,19 +2415,19 @@ function signingRowHTML(r, { showProperty } = {}) {
         <button type="button" class="link" data-a="copy">העתקת קישור</button>
         <button type="button" class="link danger" data-a="cancel">ביטול</button>` : ''}</div></li>`;
 }
-function signingSectionHTML(module, d) {
+// a card's agreements: an owner card → everything sent on the property; a lead card → what was sent for that lead
+// (older rows without a lead: by the contact)
+const cardSignings = (module, d) => !FEATURES.signing ? [] : signings().filter(r => module === 'owner' ? r.owner_deal_id === d.id
+  : r.lead_deal_id ? r.lead_deal_id === d.id : r.kind === 'client_order' && r.contact_id === d.contact_id);
+// "חתימות" tab: the three signing buttons (a property that is active), then every agreement with its status
+function signingSectionHTML(module, d, list = cardSignings(module, d)) {
   if (!FEATURES.signing) return '';
-  // a lead card shows the agreements sent for that lead (older rows without a lead: by the contact)
-  const list = signings().filter(r => module === 'owner' ? r.owner_deal_id === d.id
-    : r.lead_deal_id ? r.lead_deal_id === d.id : r.kind === 'client_order' && r.contact_id === d.contact_id);
-  if (module !== 'owner' && !list.length) return '';
-  return `<section class="sg-section" id="signing" aria-labelledby="signing-h">
-    <div class="sg-head"><h3 id="signing-h">הזמנות תיווך ושת״פ</h3>
-      ${module === 'owner' && d.status === 'active' ? `<div class="sg-head-acts"><button type="button" class="btn primary" id="send-sign">החתמת מתעניין</button>
-        <button type="button" class="btn" id="send-coop">החתמת שת״פ</button>
-        <button type="button" class="btn" id="send-owner">החתמת בעלים</button></div>` : ''}</div>
+  return `<section class="sg-section" id="signing" aria-label="חתימות">
+    ${module === 'owner' && d.status === 'active' ? `<div class="sg-head"><div class="sg-head-acts"><button type="button" class="btn primary" id="send-owner">החתמת בעלים</button>
+        <button type="button" class="btn" id="send-sign">החתמת מתעניין</button>
+        <button type="button" class="btn" id="send-coop">החתמת שת״פ</button></div></div>` : ''}
     ${list.length ? `<ul class="sg-list">${list.map(r => signingRowHTML(r, { showProperty: module !== 'owner' })).join('')}</ul>`
-      : '<p class="hint">עדיין לא נשלחו הסכמים לחתימה על הנכס הזה.</p>'}</section>`;
+      : `<p class="hint">${module === 'owner' ? 'עדיין לא נשלחו הסכמים לחתימה על הנכס הזה.' : 'עדיין לא נשלחה הזמנת תיווך. שולחים אותה מהכרטיס של הנכס: חתימות ← "החתמת מתעניין".'}</p>`}</section>`;
 }
 function mountSigningSection(module, d) {
   const sec = $('#signing'); if (!sec) return;
@@ -2513,15 +2583,27 @@ function signingDialog(d, kind = 'client_order') {
   dlg.showModal(); (coop ? dlg.querySelector('input[name=sg_type]') : find).focus();
 }
 
-// "החתמת בעלים": the property's owner signs the brokerage order + 3 months exclusivity (2 pages, Leah's previous wording).
+// "החתמת בעלים": the property's owner signs the brokerage order (Leah's previous wording) — alone ("תיווך"), or with
+// the exclusivity agreement for 3 / 6 / 9 months from a start date Leah picks, today or later (020).
 // Leah fills the fee and checks the asking price; the owner fills ת.ז. / ח.פ. and his address, and signs once.
 const ownerFeeUnit = (sale) => sale ? '% מהמחיר הכולל של הנכס' : 'חודשי שכירות';
 function ownerSigningDialog(d) {
   const dlg = $('#dlg'); dlg.oninput = null;
   const c = d.contact || {}, sale = d.deal_kind === 'sale';
+  const O = { excl: true, months: 3, start: todayISO() };
   dlg.innerHTML = `<form id="os-form" novalidate><h2>החתמת בעלים</h2>
-    <p class="hint">בעל הנכס יקבל בוואטסאפ קישור להסכם הזמנת שירותי תיווך ובלעדיות ל־3 חודשים מיום החתימה. הוא ימלא ת.ז. / ח.פ. וכתובת, ויחתום פעם אחת.</p>
     <div class="sg-chosen os-owner"><div><strong>${esc(c.name)}</strong><div class="meta">${fmt.ltr(c.phone)}</div><div class="meta">${esc(d.address || '')}</div></div></div>
+    <div class="field"><span class="lbl" id="os-kind-l">סוג ההסכם</span>
+      <div class="os-opt" role="radiogroup" aria-labelledby="os-kind-l">
+        <button type="button" role="radio" data-excl="0">תיווך<small>בלי בלעדיות</small></button>
+        <button type="button" role="radio" data-excl="1">תיווך + בלעדיות<small>לתקופה שתבחרי</small></button></div></div>
+    <div id="os-excl">
+      <div class="field"><span class="lbl" id="os-m-l">תקופת הבלעדיות</span>
+        <div class="os-months" role="radiogroup" aria-labelledby="os-m-l">${[3, 6, 9].map(m => `<button type="button" role="radio" class="chip-btn" data-m="${m}">${m} חודשים</button>`).join('')}</div></div>
+      <div class="field" data-field="os_start"><label for="os_start">מתאריך</label>
+        <input class="input num" type="date" id="os_start" min="${todayISO()}" value="${O.start}" aria-describedby="os_start-err os-end">
+        <p class="os-end" id="os-end"></p><p class="err" id="os_start-err" aria-live="polite"></p></div>
+    </div>
     <div class="field" data-field="os_price"><label for="os_price">${sale ? 'מחיר מכירה מבוקש' : 'מחיר שכירות מבוקש (לחודש)'} <span class="req" aria-hidden="true">*</span></label>
       <input class="input num" id="os_price" inputmode="numeric" dir="ltr" autocomplete="off" value="${has(d.asking_price) ? fmt.num(d.asking_price) : ''}" aria-describedby="os_price-err">
       <p class="err" id="os_price-err" aria-live="polite"></p></div>
@@ -2529,11 +2611,29 @@ function ownerSigningDialog(d) {
       <div class="os-fee"><input class="input num" id="os_fee" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="os_fee-unit os_fee-err"><span id="os_fee-unit">${ownerFeeUnit(sale)}</span></div>
       <p class="err" id="os_fee-err" aria-live="polite"></p></div>
     <p class="note os-line" id="os-line" hidden></p>
+    <div class="field"><span class="lbl">ההודעה לבעלים</span><div class="os-msg" id="os-msg"></div>
+      <p class="note" id="os-what"></p></div>
     <p class="err" id="os-form-err" aria-live="polite"></p>
     <div class="stack"><button class="btn primary" type="submit" id="os-send">שליחה בוואטסאפ</button>
       <button class="link" type="button" id="os-cancel">ביטול</button></div></form>`;
-  const price = $('#os_price'), fee = $('#os_fee');
+  const price = $('#os_price'), fee = $('#os_fee'), startEl = $('#os_start');
+  // the choice: kind, months, start → the end date, what the agreement will hold, and the message preview
+  const startOk = () => /^\d{4}-\d\d-\d\d$/.test(O.start) && O.start >= todayISO();
+  const drawKind = () => {
+    $$('[data-excl]', dlg).forEach(b => b.setAttribute('aria-checked', String((b.dataset.excl === '1') === O.excl)));
+    $$('[data-m]', dlg).forEach(b => b.setAttribute('aria-checked', String(+b.dataset.m === O.months)));
+    $('#os-excl').hidden = !O.excl;
+    const end = startOk() ? Today.addMonths(O.start, O.months) : null;
+    $('#os-end').innerHTML = end ? `עד <strong class="num">${fmt.date(end)}</strong>` : '';
+    $('#os-what').textContent = !O.excl ? 'בהסכם: רק הזמנת שירותי התיווך, בלי פרק הבלעדיות.'
+      : end ? `בהסכם: תיווך + בלעדיות ל־${O.months} חודשים, מ־${fmt.date(O.start)} עד ${fmt.date(end)}.` : '';
+    $('#os-msg').textContent = ownerWaText(d.address, d.description, 'קישור להסכם');
+  };
+  $$('[data-excl]', dlg).forEach(b => b.onclick = () => { O.excl = b.dataset.excl === '1'; drawKind(); });
+  $$('[data-m]', dlg).forEach(b => b.onclick = () => { O.months = +b.dataset.m; drawKind(); });
   const setErr = (id, m) => { $(`#${id}-err`).textContent = m; dlg.querySelector(`[data-field=${id}]`)?.classList.toggle('invalid', !!m); return !m; };
+  startEl.addEventListener('input', () => { O.start = startEl.value; if (startOk()) setErr('os_start', ''); drawKind(); });
+  drawKind();
   const feeMax = sale ? 100 : 12;   // % of the price, or months of rent (the server checks the same)
   const feeVal = () => { const v = parseNum(fee.value); return v != null && v > 0 && v <= feeMax ? v : null; };
   const line = () => { const v = feeVal(), el = $('#os-line'); el.hidden = !v;
@@ -2545,13 +2645,15 @@ function ownerSigningDialog(d) {
   $('#os-form').onsubmit = async (e) => {
     e.preventDefault();
     const pv = parseNum(price.value), fv = feeVal();
-    const ok = [setErr('os_price', pv > 0 ? '' : 'יש למלא מחיר מבוקש'), setErr('os_fee', fv ? '' : parseNum(fee.value) > feeMax ? `עד ${feeMax} ${sale ? '%' : 'חודשי שכירות'}` : `יש למלא דמי תיווך (${ownerFeeUnit(sale)})`)];
+    const ok = [setErr('os_start', !O.excl || startOk() ? '' : 'יש לבחור תאריך מהיום והלאה'),
+      setErr('os_price', pv > 0 ? '' : 'יש למלא מחיר מבוקש'), setErr('os_fee', fv ? '' : parseNum(fee.value) > feeMax ? `עד ${feeMax} ${sale ? '%' : 'חודשי שכירות'}` : `יש למלא דמי תיווך (${ownerFeeUnit(sale)})`)];
     if (ok.includes(false)) { dlg.querySelector('.invalid input')?.focus(); return; }
     const btn = $('#os-send'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> יוצרת קישור…'; $('#os-form-err').textContent = '';
     try {
       await openLater(async () => {
-        const res = await DB.createSigning({ owner_deal_id: d.id, kind: 'owner_order', fee_value: fv, price: pv });
-        return Phone.wa(c.phone) + '?text=' + encodeURIComponent(ownerWaText(d.address, `${SIGN_PAGE}?t=${res.token}`));
+        const res = await DB.createSigning({ owner_deal_id: d.id, kind: 'owner_order', fee_value: fv, price: pv,
+          excl_months: O.excl ? O.months : 0, excl_start: O.excl ? O.start : null });
+        return Phone.wa(c.phone) + '?text=' + encodeURIComponent(ownerWaText(d.address, d.description, `${SIGN_PAGE}?t=${res.token}`));
       });
       Object.assign(S.data, await DB.loadSigning());
       dlg.close(); toast('הקישור נוצר. אם ההודעה לא נשלחה, אפשר "שליחה שוב בוואטסאפ".');

@@ -1084,4 +1084,46 @@ for (const role of ['anon', 'authenticated']) await as(role, role === 'anon' ? n
 });
 ok('019: call log — text trimmed; one open follow-up per person (a new summary closes it, a ✓ line can keep it, undo reopens); edit; dates / types / contact checked; delete + restore exactly once; marks — replace, snooze needs a future date, key checked; settings validated, go_live kept; no direct writes; closed to anon and non-members');
 
+// ── 020: owner agreement — brokerage only, or exclusivity for 3 / 6 / 9 months from a chosen start ──
+{
+  const exclSql = readFileSync(new URL('../supabase/020_owner_excl.sql', import.meta.url), 'utf8');
+  const before20 = (await cnt())[0];
+  await db.exec(exclSql); await db.exec(exclSql);
+  assert.deepEqual((await cnt())[0], before20);
+  const od = (await q(`select id from owner_deals where deal_kind = 'sale' order by created_at limit 1`))[0].id;
+  await db.query(`update owner_deals set status = 'active' where id = $1`, [od]);
+  const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d);
+  const dmy = (iso) => iso.split('-').reverse().join('/');
+  const addM = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + n, 1));
+    const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(d, last)); return t.toISOString().slice(0, 10); };
+  const today = ymd(new Date()), start = ymd(new Date(Date.now() + 10 * 864e5));
+  // the wording as the signing page gets it (service side), read in the middle of Leah's session
+  const body = async (id) => { await db.exec('reset role;');
+    try { return (await q('select signing_body(r, t) b from signing_requests r join agreement_templates t on t.id = r.template_id where r.id = $1', [id]))[0].b; }
+    finally { await db.exec('set role authenticated;'); } };
+  await as('authenticated', LEAH, async () => {
+    const mk = (x) => q('select signing_create($1::jsonb) r', [{ owner_deal_id: od, kind: 'owner_order', fee_value: 2, ...x }]).then(r => r[0].r);
+    const six = await mk({ excl_months: 6, excl_start: start });
+    const b6 = await body(six.id);
+    assert.ok(b6.includes(`לתקופה מיום ${dmy(start)} ועד ליום ${dmy(addM(start, 6))}`), 'exclusivity: chosen start + 6 months');
+    assert.ok(b6.includes(`מספר ${six.agreement_no} מיום ${dmy(today)}`), 'the order itself is still dated the signing day');
+    const only = await mk({ excl_months: 0 });
+    const b0 = await body(only.id);
+    assert.ok(!b0.includes('## ') && !b0.includes('בלעדיות'), 'brokerage only: no exclusivity part');
+    assert.ok(b0.includes('דמי התיווך המוסכמים'));
+    const old = await mk({});   // an app that does not send the choice: the old agreement
+    assert.ok((await body(old.id)).includes(`לתקופה מיום ${dmy(today)} ועד ליום ${dmy(addM(today, 3))}`));
+    assert.deepEqual((await q('select excl_months, excl_start::text s from signing_requests where id = any($1) order by agreement_no', [[six.id, only.id, old.id]])),
+      [{ excl_months: 6, s: start }, { excl_months: 0, s: null }, { excl_months: null, s: null }]);
+    await fails(() => mk({ excl_months: 4, excl_start: start }), /3, 6 או 9/);
+    await fails(() => mk({ excl_months: 3 }), /תאריך התחלה/);
+    await fails(() => mk({ excl_months: 3, excl_start: ymd(new Date(Date.now() - 2 * 864e5)) }), /לפני היום/);
+    assert.equal((await mk({ excl_months: 3, excl_start: today })).agreement_no > 0, true, 'today is allowed');
+    await fails(() => q('select signing_create_015($1::jsonb)', [{ owner_deal_id: od, kind: 'owner_order', fee_value: 1 }]), /denied/);
+  });
+  await as('authenticated', OTHER, () => fails(() => q('select signing_create($1::jsonb)', [{ owner_deal_id: od, kind: 'owner_order', fee_value: 1, excl_months: 0 }])));
+  await fails(() => q(`update signing_requests set excl_months = 6 where excl_months = 0`), /check/);
+  ok('020: owner agreement — brokerage only drops the exclusivity part; 3/6/9 months from a start today or later; older apps get the old wording; checked; members only');
+}
+
 console.log(`\nDB tests passed: ${pass}`);

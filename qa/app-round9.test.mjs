@@ -209,6 +209,7 @@ try {
   // the property card's matches: in progress first
   const oid = lastKey.split('|')[1];
   await page.evaluate((id) => { location.hash = `#/m/owner/${id}`; }, oid); await page.waitForSelector('.card-head');
+  await page.click('[data-ctab=matches]'); await page.waitForSelector('#m-card');
   assert.ok(await page.locator('#m-card .match-row').first().evaluate(e => e.classList.contains('in-progress')));
   ok('the card\'s top matches start with the one "במו״מ"');
 
@@ -216,6 +217,7 @@ try {
   const dir = join(tmpdir(), 'pl-r9'); await mkdir(dir, { recursive: true });
   const pdf = join(dir, 'מצגת נכס.pdf'); await writeFile(pdf, Buffer.from('%PDF-1.4 test'));
   const exe = join(dir, 'virus.exe'); await writeFile(exe, Buffer.from('MZ'));
+  await page.click('[data-ctab=docs]'); await page.waitForSelector('#docs');
   assert.equal(await page.locator('#docs .doc-empty').count(), 1);
   await page.setInputFiles('#doc-input', exe);
   assert.match(await page.locator('#docs-err').innerText(), /רק PDF, PowerPoint או Word/);
@@ -246,8 +248,7 @@ try {
   ok('documents on the property card: PDF / PowerPoint / Word only, upload → listed, opens with a fresh link, failed upload leaves nothing, delete asks and removes the file');
 
   // never in the share dialog
-  await go('#/m/owner', '#rows');
-  await page.locator(`#rows [data-id="${oid}"] [data-a=share]`).click();
+  await page.click('#card-menu'); await page.click('.pop button:has-text("שיתוף הנכס")');
   await page.waitForSelector('#dlg[open]');
   assert.ok(!/מסמך|מצגת/.test(await page.locator('#dlg').innerText()), 'no documents in sharing');
   await page.keyboard.press('Escape');

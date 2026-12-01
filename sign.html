@@ -122,7 +122,8 @@ let D = null;
 const isCoop = () => D?.kind === 'broker_coop';
 const isOwner = () => D?.kind === 'owner_order';   // the property's owner: brokerage order + exclusivity, sees his own address
 const WORD = () => isCoop() ? { doc: 'ההסכם', consent: 'קראתי ואני מאשר/ת את הסכם שיתוף הפעולה בין המתווכים', done: 'ההסכם נחתם בהצלחה' }
-  : isOwner() ? { doc: 'ההסכם', consent: 'קראתי ואני מאשר/ת את הסכם הזמנת שירותי התיווך ואת הסכם הבלעדיות', done: 'ההסכם נחתם בהצלחה' }
+  : isOwner() ? { doc: 'ההסכם', done: 'ההסכם נחתם בהצלחה',   // 020: brokerage only has no "## " exclusivity part
+      consent: /\n## /.test(D?.body || '') ? 'קראתי ואני מאשר/ת את הסכם הזמנת שירותי התיווך ואת הסכם הבלעדיות' : 'קראתי ואני מאשר/ת את הסכם הזמנת שירותי התיווך' }
   : { doc: 'ההזמנה', consent: 'קראתי ואני מאשר/ת את הסכם הזמנת שירותי התיווך', done: 'ההזמנה נחתמה בהצלחה' };
 // agreement text: a line "## …" is the title of the next part (the owner's exclusivity agreement)
 // the exclusivity period and its dates stand out (the signed PDF marks the same words: EXCL in pdf.js)

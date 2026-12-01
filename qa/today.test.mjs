@@ -99,6 +99,11 @@ const kinds = (rs) => rs.map(r => r.kind).sort();
   let rs = Today.rows(base({ owner: [o], signing: [older, last] }), T, T).filter(r => r.kind === 'excl');
   assert.equal(rs.length, 1, 'only the latest signed order'); assert.equal(rs[0].date, '2026-12-15'); assert.equal(rs[0].tone, 'y');
   assert.equal(Today.addMonths('2026-11-30', 3), '2027-02-28');
+  // 020: chosen start + 3/6/9 months; a brokerage-only agreement (0) has no exclusivity and does not hide an earlier one
+  rs = Today.rows(base({ owner: [o], signing: [sg({ excl_months: 6, excl_start: '2026-06-20' })] }), T, T).filter(r => r.kind === 'excl');
+  assert.equal(rs[0].date, '2026-12-20');
+  rs = Today.rows(base({ owner: [o], signing: [last, sg({ signed_at: ts('2026-10-01'), excl_months: 0 })] }), T, T).filter(r => r.kind === 'excl');
+  assert.equal(rs.length, 1); assert.equal(rs[0].date, '2026-12-15', 'brokerage-only is skipped');
   assert.equal(Today.rows(base({ owner: [{ ...o, status: 'closed' }], signing: [last] }), T, T).filter(r => r.kind === 'excl').length, 0, 'not for an archived property');
   const wait = { id: uid('e'), kind: 'client_order', owner_deal_id: o.id, contact_id: c.id, status: 'sent', sent_at: ts('2026-12-07'), expires_at: ts('2026-12-21') };
   rs = Today.rows(base({ owner: [o], signing: [wait] }), T, T).filter(r => r.kind === 'sign');

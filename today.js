@@ -102,12 +102,13 @@
     }
     const signing = input.signing || [];
     const lastOwnerOrder = new Map();
-    for (const r of signing) if (r.kind === 'owner_order' && r.status === 'signed' && r.signed_at) {
+    // only agreements with exclusivity (020: excl_months 0 = brokerage only; null = older ones, 3 months from signing)
+    for (const r of signing) if (r.kind === 'owner_order' && r.status === 'signed' && r.signed_at && r.excl_months !== 0) {
       const p = lastOwnerOrder.get(r.owner_deal_id); if (!p || r.signed_at > p.signed_at) lastOwnerOrder.set(r.owner_deal_id, r);
     }
     for (const r of lastOwnerOrder.values()) {
       const d = active.owner.find(x => x.id === r.owner_deal_id); if (!d) continue;
-      const signed = localISO(r.signed_at), end = addMonths(signed, 3);
+      const signed = localISO(r.signed_at), end = addMonths(r.excl_start || signed, r.excl_months || 3);
       levelled('excl', s.excl, end, `excl:${r.id}:${signed}`, { contactId: d.contact_id, contact: d.contact, module: 'owner', deal: d, req: r });
     }
     // a signing link still waiting 2 days after it was sent (and not expired)

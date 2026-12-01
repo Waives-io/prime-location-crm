@@ -1,5 +1,5 @@
 // Headless QA of "היום" (019): rows, ✓ + undo, "אחר כך", day navigation, return prompt after a call, the card's
-// "תקשורת" tab (summary, follow-up, edit, delete + undo), the new bottom bar and ☰, reminder settings, and the old
+// "תקשורת" tab (summary, follow-up, edit, delete + undo), the bottom bar, reminder settings, and the old
 // home screen while 019 is not run. Phone size (390px). Usage: node app-today.test.mjs [--shots]
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -124,7 +124,7 @@ try {
   // card from "היום" → תקשורת; summary with a follow-up
   const scrollBefore = await page.evaluate(() => scrollY);
   await page.click('.td-row:first-child .td-who');
-  await page.waitForSelector('.card-tabs');
+  await page.waitForSelector('.card-strip');
   assert.equal(await page.getAttribute('[data-ctab="comm"][role=tab]', 'aria-selected'), 'true', 'opens on תקשורת');
   assert.match(await page.textContent('.td-fu-open'), /לשלוח מחיר על המחסן/);
   await page.click('#sum-new');
@@ -159,24 +159,22 @@ try {
 
   // bottom bar + "+ חדש" + lists
   const nav = await page.$$eval('.bottom-nav a', as => as.map(a => a.textContent.trim()));
-  assert.deepEqual(nav, ['היום', 'התאמות', 'לקוחות', 'חדש']);
-  const [xToday, xNew] = await page.$$eval('.bottom-nav .nav-today, .bottom-nav .nav-new', as => as.map(a => a.getBoundingClientRect().x));
-  assert.ok(xNew < xToday, '"+ חדש" is the leftmost');
-  await page.click('.bottom-nav .nav-new'); await page.waitForSelector('#dlg[open] .td-sheet');
-  await page.mouse.click(5, 5); await page.waitForFunction(() => !document.querySelector('#dlg').open);
-  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/owner/new"]'); await page.waitForSelector('form#deal-form, #save');
-  await page.goto(BASE + '#/m/lead'); await page.waitForSelector('.client-tabs');
+  assert.deepEqual(nav, ['היום', 'התאמות', 'לקוחות', 'הגדרות']);
+  const [xToday, xSet] = await page.$$eval('.bottom-nav .nav-today, .bottom-nav .nav-settings', as => as.map(a => a.getBoundingClientRect().x));
+  assert.ok(xSet < xToday, '"הגדרות" is the leftmost');
+  await page.click('.bottom-nav .nav-clients'); await page.waitForSelector('.list-bar');
   assert.equal(await page.textContent('.topbar h1'), 'לקוחות');
-  assert.equal(await page.getAttribute('.client-tabs a[href="#/m/lead"]', 'aria-selected'), 'true');
+  assert.equal(await page.getAttribute('.list-bar [role=tab][href="#/m/lead"]', 'aria-selected'), 'true');
+  await page.click('.list-bar [role=tab][href="#/m/owner"]'); await page.click('.add-btn:has-text("בעלים")'); await page.waitForSelector('form#deal-form, #save');
+  await page.goto(BASE + '#/m/lead'); await page.waitForSelector('.list-bar');
   assert.match(await page.textContent('.deal-row .last-contact'), /קשר אחרון: היום|אין קשר עדיין/);
-  await page.click('.deal-row a'); await page.waitForSelector('.card-tabs');
+  await page.click('.deal-row a'); await page.waitForSelector('.card-strip');
   assert.equal(await page.getAttribute('[data-ctab="info"][role=tab]', 'aria-selected'), 'true', 'from the list: פרטים');
   assert.equal(await page.getAttribute('.bottom-nav .nav-clients', 'aria-current'), 'page');
-  ok('bottom bar היום · התאמות · לקוחות · + חדש (leftmost) → sheet closes on a tap outside, opens the form; לקוחות with tabs and "קשר אחרון"; from the list a card opens on פרטים');
+  ok('bottom bar היום · התאמות · לקוחות · הגדרות; לקוחות with tabs, "+ בעלים" opens the form, "קשר אחרון"; from the list a card opens on פרטים');
 
-  // ☰ → הגדרות → תזכורות
-  await page.click('.topbar .menu-btn'); await page.waitForSelector('#dlg[open] .td-menu');
-  await page.click('#dlg a[href="#/settings"]'); await page.waitForSelector('#reminders');
+  // הגדרות → תזכורות
+  await page.click('.bottom-nav .nav-settings'); await page.waitForSelector('#reminders');
   await page.click('[data-rk="lead"] [data-d="1"]');
   assert.equal(await page.textContent('#rem-lead'), '31 יום');
   await page.click('[data-rk="lead"] [data-d="-1"]'); await page.click('[data-rk="lead"] [data-d="-1"]');
@@ -192,7 +190,7 @@ try {
   assert.deepEqual(await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.todaySettings).at(-1).todaySettings), { lead: 29, owner: 14, deadline: [14, 10, 3], excl: [14, 7, 3] });
   assert.ok(await noHScroll());
   await shot('today-settings');
-  ok('☰ → הגדרות: steppers move 1 day, value centred; levels must go down (error + save off), then saved');
+  ok('הגדרות: steppers move 1 day, value centred; levels must go down (error + save off), then saved');
 
   // the reminders fail to load (bad signal) → still the new screen, a warning, no rows (not the old home, not a false "סיימת")
   await ctx.addInitScript(() => { try { if (sessionStorage.getItem('qa-today-fail')) window.PL_TEST_TODAY_FAIL = true; } catch {} });

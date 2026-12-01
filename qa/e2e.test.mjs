@@ -54,6 +54,10 @@ const shot = async (name, full = false) => { if (shots) { await mkdir(SHOTS, { r
 const text = (sel) => page.locator(sel).innerText();
 const fill = async (sel, v) => { await page.fill(sel, v); await page.locator(sel).blur(); };
 const radio = (name, value) => page.locator(`label:has(> input[name="${name}"][value="${value}"])`).click();
+// compact round: the list's status is a small menu (פעילים / ארכיון / טיוטות); a card's actions live in its ⋮ menu; "+" sits next to the tabs
+const status = async (label) => { await page.click('#st-btn'); await page.click(`.pop [role=menuitemradio]:has-text("${label}")`); };
+const cardMenu = async (label) => { await page.evaluate(() => scrollTo(0, 0)); await page.click('#card-menu'); await page.click(`.pop button:has-text("${label}")`); };
+const newDeal = async (module) => { await page.evaluate((m) => { location.hash = '#/m/' + m; }, module); await page.click('.add-btn'); await page.waitForSelector('#deal-form'); };
 
 try {
   /* ── login ── */
@@ -76,8 +80,8 @@ try {
   await page.reload(); await page.waitForSelector('.td-body');
   ok('session remembered after reload');
 
-  /* change password (☰ → שינוי סיסמה) */
-  await page.click('.topbar .menu-btn'); await page.click('#dlg [data-act=password]');
+  /* change password (הגדרות → החשבון → שינוי סיסמה) */
+  await page.click('.bottom-nav .nav-settings'); await page.click('.ms-account [data-act=password]');
   await page.fill('#pw1', 'short'); await page.locator('#pw1').blur();
   assert.equal(await text('#pw1-err'), 'הסיסמה צריכה להכיל לפחות 8 תווים');
   await page.fill('#pw1', 'qa-pass-1234'); await page.fill('#pw2', 'qa-pass-9999');
@@ -96,13 +100,13 @@ try {
   await page.waitForSelector('#rows li a');
   assert.equal(await page.locator('#rows li a').count(), 2);
   assert.equal(await page.locator('.bottom-nav a[aria-current=page]').innerText(), 'לקוחות');
-  assert.equal(await page.getAttribute('.client-tabs a[aria-selected=true]', 'href'), '#/m/lead');
+  assert.equal(await page.getAttribute('.list-bar [role=tab][aria-selected=true]', 'href'), '#/m/lead');
   await shot('03-list');
-  await radio('tab', 'archive');
+  await status('ארכיון');
   assert.equal(await page.locator('#rows li a').count(), 1);
   await shot('04-archive');
   await page.fill('#q', 'לוי'); assert.equal(await page.locator('#rows li a').count(), 1);
-  await radio('tab', 'active');
+  await status('פעילים');
   assert.equal(await page.locator('#rows li a').count(), 1);
   assert.equal(await page.locator('#rows .row-chip').innerText(), 'ארכיון');
   await page.fill('#q', 'אין כזה'); assert.match(await text('#rows'), /לא נמצאו תוצאות/);
@@ -110,32 +114,35 @@ try {
   await page.fill('#q', 'אברהם לוגיסטיקה'); assert.equal(await page.locator('#rows li a').count(), 2);
   await page.fill('#q', '');
   ok('list: tabs; search covers active + archive (archived row marked "ארכיון"); name, phone, company; empty state');
-  assert.deepEqual((await page.locator('.bottom-nav a').allInnerTexts()).map(s => s.trim()), ['היום', 'התאמות', 'לקוחות', 'חדש']);
-  assert.equal(await page.isVisible('.new-top'), false); assert.equal(await page.locator('.fab').count(), 0);
-  ok('phone: bottom bar היום · התאמות · לקוחות · + חדש (no floating button over the rows)');
+  assert.deepEqual((await page.locator('.bottom-nav a').allInnerTexts()).map(s => s.trim()), ['היום', 'התאמות', 'לקוחות', 'הגדרות']);
+  assert.equal(await page.locator('.add-btn').innerText(), 'מתעניין'); assert.equal(await page.locator('.fab, .nav-new, .new-top').count(), 0);
+  ok('phone: bottom bar היום · התאמות · לקוחות · הגדרות; one "+ מתעניין" next to the tabs (no big "+ חדש")');
 
-  /* daily sweep: close / restore from the list */
-  const firstName = await page.locator('#rows li .name').first().innerText();
-  await page.locator('#rows li .row-act').first().click();
+  /* close / restore from the card's ⋮ menu */
+  await page.locator('#rows li.deal-row a').first().click(); await page.waitForSelector('#card-menu');
+  await cardMenu('סגירת עסקה');
   await page.click('dialog button:has-text("לא רלוונטית")');
-  await page.waitForFunction(() => document.querySelectorAll('#rows li.deal-row').length === 1);
-  assert.equal(await page.evaluate(() => location.hash), '#/m/lead');
+  await page.waitForSelector('.card-meta .chip.archived');
   await page.click('#toast .toast-act');
-  await page.waitForFunction(() => document.querySelectorAll('#rows li.deal-row').length === 2);
-  assert.equal(await page.locator('#rows li .name').first().innerText(), firstName);
-  ok('list: "סגירת עסקה" on a row → reason → archived, stays on the list; "ביטול" in the toast brings it back');
-  await radio('tab', 'archive');
-  await page.locator('#rows li .row-act:has-text("החזרה לפעילות")').click();
-  await page.waitForFunction(() => !document.querySelector('#rows li.deal-row'));
-  await radio('tab', 'active');
+  await page.waitForSelector('.card-meta .chip.active');
+  ok('card ⋮ → "סגירת עסקה" → reason → archived; "ביטול" in the toast brings it back');
+  await page.click('.back'); await page.waitForSelector('#rows li.deal-row');
+  await status('ארכיון');
+  await page.locator('#rows li.deal-row a').first().click(); await page.waitForSelector('#card-menu');
+  await cardMenu('החזרה לפעילות');
+  await page.waitForSelector('.card-meta .chip.active');
+  await page.click('.back'); await page.waitForSelector('#rows');
+  await status('פעילים');
   assert.equal(await page.locator('#rows li.deal-row').count(), 3);
-  await page.locator('#rows li .row-act').nth(2).click();
-  await page.click('dialog button:has-text("נסגרה")');
-  await page.waitForFunction(() => document.querySelectorAll('#rows li.deal-row').length === 2);
-  ok('archive tab: "החזרה לפעילות" on a row restores it');
+  await page.locator('#rows li.deal-row a').nth(2).click(); await page.waitForSelector('#card-menu');
+  await cardMenu('סגירת עסקה'); await page.click('dialog button:has-text("נסגרה")');
+  await page.waitForSelector('.card-meta .chip.archived');
+  await page.click('.back'); await page.waitForSelector('#rows');
+  assert.equal(await page.locator('#rows li.deal-row').count(), 2);
+  ok('archived card: ⋮ → "החזרה לפעילות" restores it');
 
   /* ── new lead: validation ── */
-  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/lead/new"]');
+  await page.click('.add-btn');
   await page.waitForSelector('#deal-form');
   assert.equal(await page.locator('.back').innerText(), 'חזרה');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.back'), '::before').content), '"→"');
@@ -265,13 +272,13 @@ try {
   assert.match(await text('.dl'), /\$ 1,500,000 סה״כ/);
   assert.match(await text('.dl'), /אזור התעשייה חולון/);
   ok('budget in $ shown on the card; lead keeps the address / area');
-  assert.equal(await page.getAttribute('a:has-text("WhatsApp")', 'href'), 'https://wa.me/972521110002');
-  assert.equal(await page.getAttribute('a:has-text("חיוג")', 'href'), 'tel:0521110002');
+  assert.equal(await page.getAttribute('.card-phone a.wa', 'href'), 'https://wa.me/972521110002');
+  assert.equal(await page.getAttribute('.card-phone a[data-ret=call]', 'href'), 'tel:0521110002');
   ok('card: details, WhatsApp wa.me/972… and tel: links');
   await shot('06-card-lead', true);
 
   /* duplicate */
-  await page.click('a:has-text("שכפול")');
+  await cardMenu('שכפול');
   await page.waitForSelector('#deal-form');
   assert.equal(await text('.topbar h1'), 'שכפול עסקה');
   assert.equal(await page.inputValue('#name'), 'מירב כהן');
@@ -297,18 +304,18 @@ try {
   assert.equal(leadsActive, 4);
 
   /* archive + restore */
-  await page.click('#close-deal');
+  await cardMenu('סגירת עסקה');
   await page.click('dialog button:has-text("נסגרה")');
-  await page.waitForSelector('#restore-deal');
-  assert.equal(await text('.chip'), 'נסגרה');
+  await page.waitForSelector('.card-meta .chip.archived');
+  assert.equal(await text('.card-meta .chip'), 'נסגרה');
   ok('close deal → reason "נסגרה" → archived');
-  await page.click('#restore-deal');
-  await page.waitForSelector('#close-deal');
-  assert.equal(await text('.chip'), 'פעילה');
+  await cardMenu('החזרה לפעילות');
+  await page.waitForSelector('.card-meta .chip.active');
+  assert.equal(await text('.card-meta .chip'), 'פעילה');
   ok('archive → "החזרה לפעילות" restores');
 
   /* ── round 2: phone + name only, broker, exact address, paste, no photos for leads ── */
-  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/lead/new"]'); await page.waitForSelector('#deal-form');
+  await newDeal('lead');
   assert.equal(await page.locator('#photo-input').count(), 0);
   assert.match(await text('[data-field=needed_by] label'), /דדליין/);
   await page.locator('#phone').focus();
@@ -350,7 +357,7 @@ try {
   assert.doesNotMatch(cardTxt, /NaN|undefined|null/);
   ok('broker contact with licence number; a lead saves with only phone + name + address, card has no empty junk');
   await page.click('.back'); await page.waitForSelector('#rows');
-  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/lead/new"]'); await page.waitForSelector('#deal-form');
+  await page.click('.add-btn'); await page.waitForSelector('#deal-form');
   await fill('#phone', '0523335555'); await fill('#name', 'רק שם');
   await page.click('#save'); await page.waitForSelector('.card-head');
   assert.equal(await page.locator('#card-map').count(), 0);
@@ -361,9 +368,9 @@ try {
   ok('list rows cope with empty fields');
 
   /* ── owner: rent + rented → yield ── */
-  await page.click('.client-tabs a[href="#/m/owner"]');
-  await page.waitForSelector('#rows');
-  await page.click('.bottom-nav .nav-new'); await page.click('#dlg a[href="#/m/owner/new"]');
+  await page.click('.list-bar [role=tab][href="#/m/owner"]');
+  await page.waitForSelector('.add-btn:has-text("בעלים")');
+  await page.click('.add-btn');
   await page.waitForSelector('#deal-form');
   assert.equal(await page.locator('#entity_type label:visible').count(), 2); // owners: פרטי / חברה only
   assert.match(await text('[data-field=photos] .lbl'), /עד 5 קבצים, תמונה עד 30MB/);
@@ -432,9 +439,19 @@ try {
   ok('list row shows the first photo as a thumbnail');
   await page.locator('#rows li a').filter({ hasText: 'בעלים חדש' }).click(); await page.waitForSelector('.card-head');
   await shot('08-card-owner', true);
+  assert.deepEqual(await page.locator('.card-strip [role=tab]').allInnerTexts().then(a => a.map(s => s.replace(/\d+/g, '').trim())), ['פרטים', 'שיחות', 'התאמות', 'חתימות', 'מסמכים']);
+  for (const w of [390, 375]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    assert.ok(await page.$eval('.card-strip', el => el.scrollWidth <= el.clientWidth + 1), `owner card tabs fit at ${w}px`);
+  }
+  // a busy card: two-digit counts on every tab still fit on a 375px phone
+  assert.ok(await page.$eval('.card-strip', el => { const keep = el.innerHTML;
+    el.querySelectorAll('[role=tab]').forEach(t => { if (!t.querySelector('.cnt') && t.dataset.ctab !== 'info') t.insertAdjacentHTML('beforeend', '<span class="cnt num">12</span>'); });
+    const fits = el.scrollWidth <= el.clientWidth + 1; console.log('strip', el.scrollWidth, el.clientWidth); el.innerHTML = keep; return fits; }), 'busy owner card tabs fit at 375px: ' + await page.$eval('.card-strip', el => { el.querySelectorAll('[role=tab]').forEach(t => { if (!t.querySelector('.cnt') && t.dataset.ctab !== 'info') t.insertAdjacentHTML('beforeend', '<span class="cnt num">12</span>'); }); return el.scrollWidth + '/' + el.clientWidth + ' ' + [...el.children].map(c => Math.round(c.getBoundingClientRect().width)).join(','); }));
+  ok('owner card: tabs פרטים · שיחות · התאמות · חתימות · מסמכים, all on screen at 375px');
 
   /* owner sale → estimate */
-  await page.click('a:has-text("עריכה")');
+  await page.click('.card-name a.pen');
   await page.waitForSelector('#deal-form');
   assert.equal(await page.inputValue('#company_name'), 'חברת בדיקה');
   await page.waitForFunction(() => document.querySelectorAll('#photo-grid .ph').length === 2);
@@ -457,7 +474,7 @@ try {
   ok('sale + rented: monthly rent and yield on the sale too; owner notes saved and shown');
   assert.equal(saved.photos.length, 1); assert.equal(await page.evaluate(() => PL_TEST_DB.files.size), 2);
   ok('edit: removing a saved photo deletes its files after the save');
-  await page.click('a:has-text("עריכה")'); await page.waitForSelector('#deal-form');
+  await page.click('.card-name a.pen'); await page.waitForSelector('#deal-form');
   await page.setInputFiles('#photo-input', [IMG[1]]);
   await page.waitForFunction(() => document.querySelectorAll('#photo-grid .ph:not(.pending)').length === 2);
   assert.equal(await page.evaluate(() => PL_TEST_DB.files.size), 4);
@@ -484,22 +501,19 @@ try {
   ok('"הסרת השדה" removes an added field from the form (saved values stay)');
   await page.goto(BASE + '#/');
 
-  /* owners: duplicate straight from the row */
+  /* owners: rows carry no buttons; "שכפול" is in the card's ⋮ menu */
   await page.goto(BASE + '#/m/owner'); await page.waitForSelector('#rows li.deal-row');
   const ownerRow = page.locator('#rows li.deal-row').first();
   const oName = await ownerRow.locator('.name').innerText();
-  const metaBox = await ownerRow.locator('a > .meta').last().boundingBox(), actsBox = await ownerRow.locator('.row-acts').boundingBox();
-  const apart = (m, k) => m.y + m.height <= k.y + 1 || k.y + k.height <= m.y + 1 || m.x + m.width <= k.x + 1 || k.x + k.width <= m.x + 1;
-  assert.ok(apart(metaBox, actsBox), 'row text under the buttons');
+  assert.equal(await page.locator('#rows li.deal-row button').count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await shot('11-owner-rows', true);
-  await ownerRow.locator('[data-a=dup]').click();
+  await ownerRow.locator('a').first().click(); await page.waitForSelector('#card-menu');
+  await cardMenu('שכפול');
   await page.waitForSelector('#deal-form');
   assert.equal(await text('.topbar h1'), 'שכפול עסקה');
   assert.equal(await page.inputValue('#name'), oName);
-  ok('owners list: "שכפול" on each row opens a copy of that property right away');
-  await page.goto(BASE + '#/m/lead'); await page.waitForSelector('#rows li.deal-row');
-  assert.equal(await page.locator('#rows [data-a=dup]').count(), 0); // leads: duplicate stays in the card only
+  ok('owners: rows have no buttons; card ⋮ → "שכפול" opens a copy of that property');
   await page.goto(BASE + '#/');
 
   /* phone normalization unit cases */
@@ -516,10 +530,10 @@ try {
   await page.goto(BASE + '#/m/owner'); await page.waitForSelector('#rows');
   assert.equal(await page.isVisible('.side-nav'), true);
   assert.equal(await page.isVisible('.bottom-nav'), false);
-  assert.equal(await page.locator('.side-nav a[aria-current=page]').innerText(), 'בעלים / משכיר');
-  assert.equal(await page.isVisible('.topbar .new-top'), true); assert.equal(await page.isVisible('.bottom-nav'), false);
-  ok('desktop: right side menu with active module, no bottom bar, "+ חדש" in the top bar');
-  await page.click('.topbar .new-top'); await page.waitForSelector('#deal-form');
+  assert.equal(await page.locator('.side-nav a[aria-current=page]').innerText(), 'לקוחות');
+  assert.equal(await page.isVisible('.add-btn'), true); assert.equal(await page.isVisible('.ms-account'), false);
+  ok('desktop: right side menu ("לקוחות" active), no bottom bar, "+ בעלים" next to the tabs');
+  await page.click('.add-btn'); await page.waitForSelector('#deal-form');
   const sv = await page.locator('#save').boundingBox(), fm = await page.locator('#deal-form section.form-section').first().boundingBox(), sn = await page.locator('.side-nav').boundingBox();
   assert.ok(Math.abs((sv.x + sv.width / 2) - (fm.x + fm.width / 2)) < 4, `save centre ${sv.x + sv.width / 2} vs form centre ${fm.x + fm.width / 2}`);
   assert.ok(sv.x + sv.width <= sn.x, 'save bar must not run under the side menu');

@@ -42,7 +42,7 @@ try {
   await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234');
   await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
   assert.equal(await page.locator('.bottom-nav .nav-matches .ico-matches').count(), 1);
-  await page.click('.topbar .menu-btn'); assert.match(await page.locator('#dlg .td-menu').innerText(), /הגדרות/); await page.click('#dlg [data-x]');
+  assert.equal((await page.locator('.bottom-nav .nav-settings').innerText()).trim(), 'הגדרות');
   ok('home: "התאמות" with the count, then a "הגדרות" button; an icon on every button');
   await shot('m01-home');
 
@@ -74,7 +74,7 @@ try {
   ok('a category added in the leads form appears in the owners form (one shared list); the source stays on the contact');
 
   // the lead's card: matches section
-  await page.goto(BASE + `#/m/lead/${lead}`); await page.waitForSelector('#matches');
+  await page.goto(BASE + `#/m/lead/${lead}`); await page.waitForSelector('.card-head'); await page.click('[data-ctab=matches]'); await page.waitForSelector('#matches');
   const row = page.locator('#matches .match-row').first();
   assert.match(await row.innerText(), /^\d+/);
   const score = +(await row.locator('.match-score strong').innerText());
@@ -85,10 +85,10 @@ try {
   assert.equal(await row.getAttribute('data-band'), score >= 75 ? 'green' : score >= 50 ? 'yellow' : 'orange');
   assert.match(await row.getAttribute('class'), /is-partial/);   // rent: budget unknown
   ok(`lead card: "התאמות" section, the property scores ${score} with its reasons; owner name + address; colour band; partial flagged`);
-  assert.equal(await page.locator('.card-head .card-tools a', { hasText: 'עריכה' }).count(), 1);
-  assert.equal(await page.locator('.card-head .card-tools #close-deal').count(), 1);
+  assert.equal(await page.locator('.card-name a.pen').count(), 1);
+  await page.click('#card-menu'); assert.deepEqual((await page.locator('.pop button').allInnerTexts()).map(s => s.trim()), ['שכפול', 'סגירת עסקה']); await page.keyboard.press('Escape');
   assert.equal(await page.locator('.content > .actions a', { hasText: 'עריכה' }).count(), 0);
-  ok('card: עריכה / שכפול / סגירת עסקה at the top, next to the name');
+  ok('card: a pencil next to the name; ⋮ holds שכפול / סגירת עסקה');
   await shot('m03-lead-card', true);
 
   // why + WhatsApp (no address)
@@ -112,7 +112,7 @@ try {
   await page.click('#m-rows .match-what'); await page.waitForSelector('.card-head');
   assert.equal(await page.locator('.card-head h2').innerText(), 'מירב כהן');
   assert.equal(await page.getAttribute('.topbar .back', 'href'), '#/matches');
-  await page.click(`.card-tools a:has-text("עריכה")`); await page.waitForSelector('#deal-form');
+  await page.click('.card-name a.pen'); await page.waitForSelector('#deal-form');
   await page.click('.topbar .back'); await page.waitForSelector('.card-head');
   assert.equal(await page.getAttribute('.topbar .back', 'href'), '#/matches', 'still back to matches after the edit form');
   await page.click('.topbar .back'); await page.waitForSelector('#m-rows .match-row');
@@ -158,12 +158,12 @@ try {
   ok('category filter: sheet with search and a count per category; chosen shown as chips with ✕; dashboard and lists');
 
   const lead2 = await page.evaluate(() => PL_TEST_DB._db.lead[1].id);
-  await page.goto(BASE + `#/m/lead/${lead2}`); await page.waitForSelector('#matches');
+  await page.goto(BASE + `#/m/lead/${lead2}`); await page.waitForSelector('.card-head'); await page.click('[data-ctab=matches]'); await page.waitForSelector('#matches');
   assert.match(await page.locator('#matches .m-missing').innerText(), /כדי לראות התאמות, חסר: קטגוריה/);
   ok('a card without matches says what is missing ("כדי לראות התאמות, חסר: קטגוריה")');
 
   // settings
-  await page.goto(BASE); await page.waitForSelector('.td-body'); await page.click('.topbar .menu-btn'); await page.click('#dlg a[href="#/settings"]'); await page.waitForSelector('#ms-form');
+  await page.goto(BASE); await page.waitForSelector('.td-body'); await page.click('.bottom-nav .nav-settings'); await page.waitForSelector('#ms-form');
   assert.equal(await page.locator('[data-k=yield]').count(), 1); assert.match(await page.locator('#w-yield').innerText(), /^0%/);
   assert.match(await page.locator('.ms-color[data-band=orange]').innerText(), /אדום/);
   assert.match(await page.locator('#ms-total').innerText(), /100%/);
@@ -232,13 +232,13 @@ try {
   assert.equal(await page.getAttribute('.side-nav a[href="#/matches"]', 'aria-current'), 'page');
   await shot('m10-desktop-matches');
   await page.goto(BASE + '#/settings'); await page.waitForSelector('#ms-form'); await shot('m11-desktop-settings');
-  for (const k of ['lead', 'owner', 'matches', 'settings']) assert.equal(await page.locator(`.side-nav .ico-${k}`).count(), 1, k);
-  ok('desktop: side menu has "התאמות" and "הגדרות", each item with its icon');
+  for (const k of ['people', 'matches', 'settings']) assert.equal(await page.locator(`.side-nav .ico-${k}`).count(), 1, k);
+  ok('desktop: side menu has "לקוחות", "התאמות" and "הגדרות", each item with its icon');
 
   // scroll position: kept on a data reload (coming back to the app), restored on "חזרה" from a card
   await page.setViewportSize({ width: 390, height: 420 });
   await page.goto(BASE + '#/m/lead'); await page.waitForSelector('#rows');
-  await page.evaluate(() => { location.hash = '#/m/lead/' + PL_TEST_DB._db.lead[0].id; }); await page.waitForSelector('#matches');
+  await page.evaluate(() => { location.hash = '#/m/lead/' + PL_TEST_DB._db.lead[0].id; }); await page.waitForSelector('.card-head');
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' })); const y1 = await page.evaluate(() => scrollY); assert.ok(y1 > 300, String(y1));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(600);
   assert.equal(await page.evaluate(() => scrollY), y1, 'same place after coming back to the app');

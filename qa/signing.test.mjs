@@ -39,7 +39,7 @@ await db.exec(`
   alter table storage.objects enable row level security;
   insert into auth.users values ('${LEAH}', 'leah@example.com');`);
 await db.exec(sql('schema.sql').replace('LEAH_EMAIL@example.com', 'leah@example.com'));
-for (const f of ['002_feedback.sql', '004_photos.sql', '005_round2.sql', '006_field_remove.sql', '007_multi_need.sql', '008_multi_purpose.sql', '009_signing.sql', '010_signing2.sql', '011_matches.sql', '012_match_colors.sql', '013_match_yield.sql', '014_owner_share.sql', '015_owner_fixes.sql'])
+for (const f of ['002_feedback.sql', '004_photos.sql', '005_round2.sql', '006_field_remove.sql', '007_multi_need.sql', '008_multi_purpose.sql', '009_signing.sql', '010_signing2.sql', '011_matches.sql', '012_match_colors.sql', '013_match_yield.sql', '014_owner_share.sql', '015_owner_fixes.sql', '016_contact_email.sql', '017_price_estimate.sql', '018_round9.sql', '019_today.sql', '020_owner_excl.sql'])
   await db.exec(sql(f).replace('LEAH_EMAIL@example.com', 'leah2@example.com'));
 const q = (s, p) => db.query(s, p).then(r => r.rows);
 async function as(role, uid, fn) {
@@ -286,6 +286,26 @@ try {
   await page.goto(`${BASE}?t=${ro.token}`); await page.waitForSelector('#pdf');
   ok('owner agreement: title by deal type, client + property boxes with the address, fee line, exclusivity part; name filled in, ת.ז. / ח.פ. + כתובת; signed → 2-page PDF (number, ID, phone, licence, IP); email "הסכם בעלים"; the link reopens to the signed copy');
 
+  // 020: "תיווך" only → page 1 alone, the consent names only the brokerage order, a 1-page PDF; 6 months → the end date follows
+  const rBk = await as('authenticated', LEAH, async () => (await q('select signing_create($1::jsonb) r', [{ owner_deal_id: OWNER, kind: 'owner_order', fee_value: 1.5, price: 8000, excl_months: 0 }]))[0].r);
+  await page.goto(`${BASE}?t=${rBk.token}`); await page.waitForSelector('#to-sign');
+  const bt = await page.locator('#app').innerText();
+  assert.ok(!bt.includes('בבלעדיות') && !bt.includes('תקופת הבלעדיות'), 'no exclusivity part');
+  assert.equal(await page.locator('.agreement .excl').count(), 0);
+  await page.click('#to-sign'); await page.waitForSelector('#sign-form');
+  const cons = await page.locator('label[for=consent], #sign-form').first().innerText();
+  assert.match(cons, /קראתי ואני מאשר\/ת את הסכם הזמנת שירותי התיווך/); assert.ok(!/הסכם הבלעדיות/.test(cons));
+  await page.fill('#id_number', '515555555'); await page.fill('#home_address', 'הנשיא 3, אשקלון');
+  await draw(); await page.check('#consent'); await page.click('#submit'); await page.waitForSelector('#pdf');
+  const pb = (await q('select pdf_path from signing_requests where id=$1', [rBk.id]))[0];
+  assert.equal((await renderPdfPages(store.get(pb.pdf_path), [SHOTS + 'c14-order-pdf-1.png', SHOTS + 'c14-order-pdf-2.png'], { browser })).pages, 1, 'brokerage only: 1 page');
+  const today = (await q(`select to_char((now() at time zone 'Asia/Jerusalem')::date, 'YYYY-MM-DD') d`))[0].d;
+  const rEx6 = await as('authenticated', LEAH, async () => (await q('select signing_create($1::jsonb) r', [{ owner_deal_id: OWNER, kind: 'owner_order', fee_value: 1.5, price: 8000, excl_months: 6, excl_start: today }]))[0].r);
+  await page.goto(`${BASE}?t=${rEx6.token}`); await page.waitForSelector('#to-sign');
+  const [y, m, d] = today.split('-').map(Number), e = new Date(Date.UTC(y, m - 1 + 6, d));
+  const fmtD = (dt) => `${String(dt.getUTCDate()).padStart(2, '0')}/${String(dt.getUTCMonth() + 1).padStart(2, '0')}/${dt.getUTCFullYear()}`;
+  assert.equal(await page.locator('.agreement .excl').innerText(), `לתקופה מיום ${fmtD(new Date(Date.UTC(y, m - 1, d)))} ועד ליום ${fmtD(e)} (להלן: "תקופת הבלעדיות")`);
+  ok('020: "תיווך" only → no exclusivity part, consent for the brokerage order only, a 1-page PDF; 6 months → "ועד ליום" six months on');
   // a property shared with a lead (014): the public page shows no address, no owner, no description
   const photoPath = `${OWNER}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
   const shr = await as('authenticated', LEAH, async () => {

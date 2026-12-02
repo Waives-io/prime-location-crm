@@ -896,6 +896,83 @@ body[data-screen=card] .content{padding-top:12px}
 #reminders .step,#reminders .lv{align-self:center}
 #reminders .step{grid-template-columns:32px 58px 32px}#reminders .step button{width:32px;height:32px;min-height:32px;border-width:1.5px}#reminders .step button svg.ico{width:14px;height:14px}#reminders .step .val{height:32px;font-size:.92rem}
 #reminders .lv{gap:4px}#reminders .lv input{width:36px;height:34px;min-height:34px;font-size:.95rem;border-radius:8px}
+/* ── "שליחה לרשימה" + loading clients from a file (023), as in the approved prototype ── */
+.bc-bar{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
+.bc-bar .meta{flex:1;color:var(--charcoal);font-size:.9rem;font-weight:700}
+.bc-send{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:2px solid var(--ink);border-radius:999px;background:var(--bg);color:var(--ink);font-family:var(--font-head);font-weight:600;font-size:.9rem;text-decoration:none;white-space:nowrap}
+.bc-send svg.ico{width:16px;height:16px}
+.bc-body .btn svg.ico,#dlg .btn svg.ico,#mail-sec .btn svg.ico{width:18px;height:18px;flex:none}
+.content.bc-body{padding-bottom:24px}
+.bc-steps{display:flex;gap:6px;margin:4px 0 10px;font-size:.82rem;font-weight:700;color:#6b6b68}
+.bc-steps span{flex:1;text-align:center;padding:6px 4px;border-bottom:3px solid var(--line)}
+.bc-steps span.on{color:var(--ink);border-color:var(--yellow)}
+.bc-steps span.done{color:var(--charcoal);border-color:var(--ink)}
+.bc-flt{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.bc-flt::-webkit-scrollbar{display:none}
+.bc-flt .fchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bc-sel{display:flex;align-items:center;gap:12px;padding:8px 2px;border-block:1px solid var(--line);font-size:.92rem}
+.bc-sel b{flex:1}
+.bc-rows{list-style:none;margin:0;padding:0}
+.bc-rows li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.bc-rows li.off .tx{opacity:.5}
+.bc-rows .tx{flex:1;min-width:0}
+.bc-rows .tx b{display:block;font-weight:700}
+.bc-rows .tx small{display:block;color:var(--charcoal);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc-rows .tx small.miss{color:var(--error);font-weight:700}
+.bc-tick{display:grid;place-items:center;min-width:44px;min-height:44px;margin:-6px 0}
+.bc-tick input{width:22px;height:22px;accent-color:var(--ink)}
+.bc-tag{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--line);margin-inline-start:6px;vertical-align:1px}
+.bc-foot{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;background:var(--bg);padding:10px 0 12px;border-top:1px solid var(--line);margin-top:12px}
+@media (min-width:900px){.bc-foot{bottom:0}}
+.bc-foot .btn[disabled]{opacity:.45}
+.bc-warn{margin:10px 0;padding:10px 12px;border-radius:12px;background:#FDE6E3;color:#8F1D1D;font-size:.9rem}
+.bc-warn b{display:block;margin-bottom:2px}.bc-warn .link{color:inherit}
+.bc-ok{margin:10px 0;padding:12px;border-radius:12px;background:#E3F3E8;color:var(--band-green);font-weight:700}
+.bc-ch .btn[aria-pressed=true],.im-type .btn[aria-pressed=true]{background:var(--yellow);border-color:var(--ink)}
+.bc-ins{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bc-ins .btn{min-height:36px;padding:0 12px;font-size:.86rem}
+.bc-prev{margin-top:6px;padding:10px 12px;border-radius:14px 14px 4px 14px;background:#E7F7DC;white-space:pre-wrap;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
+.bc-prev.mail{background:var(--surface);border-radius:12px}
+.bc-prev .unsub{color:#6b6b68;font-size:.8rem;text-decoration:underline}
+.bc-count{margin:6px 0 0;font-weight:700}
+.bc-prog{height:8px;border-radius:99px;background:var(--surface);overflow:hidden;margin:6px 0}
+.bc-prog i{display:block;height:100%;width:0;background:var(--ink);border-radius:99px;transition:width .2s}
+.bc-sendprog{margin:10px 0}
+.bc-wacard{border:2px solid var(--ink);border-radius:18px;padding:14px;margin-top:10px;box-shadow:3px 3px 0 var(--ink)}
+.bc-wacard h2{margin:0;font-size:1.25rem}
+.bc-wacard .ph{color:var(--charcoal);font-size:.92rem}
+.btn.bc-wa{display:flex;justify-content:center;width:100%;margin-top:12px;background:#1F8A4C;border-color:#1F8A4C;color:#fff;text-decoration:none}
+.bc-acts{display:flex;gap:8px;margin-top:8px}.bc-acts .btn{flex:1;justify-content:center}
+.bc-st{list-style:none;margin:10px 0 0;padding:0;font-size:.9rem}
+.bc-st li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
+.bc-st li>span{flex:1;min-width:0}.bc-st li small{display:block;color:var(--error);font-size:.8rem}
+.bc-st li.cur{background:#FFF8C9;border-radius:8px}
+.bc-st .s-ok{color:var(--band-green)}.bc-st .s-skip,.bc-st .s-wait{color:#6b6b68}.bc-st .s-bad{color:var(--error)}
+.bc-log{list-style:none;margin:0 0 8px;padding:0;max-height:60vh;overflow:auto}
+.bc-log button{width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 2px;min-height:44px;font:inherit;color:inherit;cursor:pointer}
+.bc-log b{display:block}.bc-log small{display:block;color:var(--charcoal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.im-file{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--surface);font-weight:700;font-size:.92rem;margin-bottom:6px}
+.im-file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.im-file svg.ico{width:18px;height:18px}
+.im-map{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1.1fr);align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.im-map .src b{display:block;font-size:.95rem}
+.im-map .src small{display:block;color:#6b6b68;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.im-map .arr{color:#6b6b68;text-align:center}
+.im-map select{width:100%;min-height:44px;padding:0 8px;font-size:.9rem}
+.im-map select.need{border-color:var(--ink);font-weight:700}
+.im-type{margin-top:12px}
+.im-sum{display:grid;gap:6px;margin:10px 0}
+.im-sum div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:.92rem}
+.im-sum .g{background:#E3F3E8;color:var(--band-green)}.im-sum .s{background:var(--surface);color:var(--charcoal)}.im-sum .r{background:#FDE6E3;color:#8F1D1D}
+.im-sum b{font-size:1.1rem}
+.im-new{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.im-new h3{margin:0 0 4px;font-size:1rem}
+.im-rows{list-style:none;margin:0 0 8px;padding:0;font-size:.88rem}
+.im-rows li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
+.im-rows li b{flex:1;min-width:0}.im-rows li small{color:var(--charcoal);text-align:end}
+.im-rows li.bad b,.im-rows li.bad small{color:#8F1D1D}.im-rows li.dup b,.im-rows li.dup small{color:#6b6b68}
+.im-drop{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0 6px;border:2px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center;color:var(--charcoal);font-size:.9rem}
+.im-drop.on{border-color:var(--ink);background:#FFF8C9}.im-drop>svg.ico{width:26px;height:26px}
+#mail-sec .btn svg.ico{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -1129,6 +1206,29 @@ function supabaseDB() {
     async meetingDone(p) { return must(await sb.rpc('meeting_done', { p })); },
     async bulkDone(p) { return must(await sb.rpc('bulk_done', { p })); },
     async bulkUndo(p) { must(await sb.rpc('bulk_undo', { p })); },
+    // "שליחה לרשימה" + loading clients (023). Missing (023 not run yet) → neither shows.
+    async loadBroadcasts() {
+      const pages = async (q) => { const out = []; for (let i = 0; ; i += 1000) { const r = must(await q().range(i, i + 999)); out.push(...r); if (r.length < 1000) return out; } };
+      const [b, s, m] = await Promise.all([
+        pages(() => sb.from('broadcasts').select('*').order('created_at', { ascending: false }).order('id')),
+        pages(() => sb.from('broadcast_sends').select('broadcast_id, contact_id, status, error, sent_at').order('broadcast_id').order('contact_id')),
+        sb.rpc('mail_status'),
+      ]);
+      return { broadcasts: b, bsends: s, mailAccount: must(m) };
+    },
+    async waLog(p) { return must(await sb.rpc('broadcast_wa_log', { p })); },
+    async mailCreate(p) { return must(await sb.rpc('broadcast_mail_create', { p })); },
+    async mailAuthBegin() { return must(await sb.rpc('mail_auth_begin')); },
+    async mailDisconnect() { must(await sb.rpc('mail_disconnect')); },
+    // the Edge Function sends the next few emails with Leah's login; answers { sent, failed, skipped, pending, sending, stopped }
+    async mailSendBatch(broadcastId) {
+      const r = await sb.functions.invoke('mail', { body: { broadcast_id: broadcastId } });
+      if (r.error) { let body = null; try { body = await r.error.context?.json?.(); } catch {} throw Object.assign(new Error(body?.error || r.error.message), { code: body?.code }); }
+      return r.data;
+    },
+    mailStartUrl: (state) => `${CONFIG.url}/functions/v1/mail?start=${state}`,
+    async importContacts(p) { return must(await sb.rpc('contacts_import', { p })); },
+    async importUndo(id) { return must(await sb.rpc('contacts_import_undo', { p_id: id })); },
     async cancelSigning(id) { must(await sb.rpc('signing_cancel', { p_id: id })); },
     async markNotificationsRead() { must(await sb.rpc('notifications_mark_read')); },
     async signedPdfUrl(path) { return must(await sb.storage.from('signed-agreements').createSignedUrl(path, 60)).signedUrl; },
@@ -1168,11 +1268,13 @@ async function reload() {
   try {
     S.data = await DB.loadAll();
     Object.assign(S.data, { signing: [], notifications: [], shares: [], docs: [], matchSettings: null, priceEstimate: null, dismissals: [], progress: [],
-      calls: [], marks: [], todaySettings: null, todayOk: false, partial: [], meetings: [], meetOk: false });
+      calls: [], marks: [], todaySettings: null, todayOk: false, partial: [], meetings: [], meetOk: false, broadcasts: [], bsends: [], mailAccount: null, bcOk: false });
     // the rest loads in parallel and never blocks the CRM: whatever fails keeps its empty default (the bell stays empty, etc.);
     // "היום" says so when one of its sources is missing (partial), instead of a false "סיימת"
-    const [sg, sh, dc, mt, td, mg] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches(), DB.loadToday(),
-      FEATURES.meetings ? DB.loadMeetings() : Promise.reject(Object.assign(new Error('off'), { code: 'OFF' }))]);
+    const [sg, sh, dc, mt, td, mg, bc] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches(), DB.loadToday(),
+      FEATURES.meetings ? DB.loadMeetings() : Promise.reject(Object.assign(new Error('off'), { code: 'OFF' })), DB.loadBroadcasts()]);
+    if (bc.status === 'fulfilled') Object.assign(S.data, bc.value, { bcOk: true });
+    else if (!['42P01', 'PGRST205', 'PGRST202', '42883'].includes(bc.reason?.code)) { console.warn('broadcasts', bc.reason); S.data.bcOk = true; }
     if (mg.status === 'fulfilled') Object.assign(S.data, { meetings: mg.value.map(meetRow), meetOk: true });
     else if (!['42P01', 'PGRST205', 'OFF'].includes(mg.reason?.code)) { console.warn('meetings', mg.reason); S.data.meetOk = true; S.data.partial.push('meetings'); }
     if (sg.status === 'fulfilled') Object.assign(S.data, sg.value); else { console.warn('signing', sg.reason); S.data.partial.push('signing'); }
@@ -1304,6 +1406,10 @@ const ICON_PATHS = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   deal: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
   restore: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>',
+  // "שליחה לרשימה" + loading clients from a file (023)
+  send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
 };
 const icon = (k) => `<svg class="ico ico-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[k]}</svg>`;
 
@@ -1313,6 +1419,8 @@ function parseRoute() {
   const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (p[0] === 'notifications' && FEATURES.signing) return { name: 'notifications' };
   if (p[0] === 'settings') return { name: 'settings' };   // #/settings/matches (older links) → the same screen
+  if (p[0] === 'send' && S.data?.bcOk) return { name: 'send' };       // "שליחה לרשימה" (023)
+  if (p[0] === 'import' && S.data?.bcOk) return { name: 'import' };   // loading clients from a file (023)
   if (p[0] === 'cal' && calOn()) return { name: 'cal' };
   if (p[0] === 'matches') return { name: 'matches', lead: p[1] === 'lead' ? p[2] : null, owner: p[1] === 'owner' ? p[2] : null };
   if (p[0] !== 'm' || !MODULES[p[1]]) return { name: 'home' };
@@ -1368,7 +1476,9 @@ async function render() {
   if (S.member === false) return renderNoAccess(app);
   if (!S.data && !S.loadError) { app.innerHTML = `<div class="state"><span class="spinner"></span> טוען…</div>`; await reload(); }
   if (S.loadError) return renderLoadError(app);
+  if (MAIL_BACK.v) mailBack();   // back from Google's consent screen (023)
   const r = parseRoute();
+  if (r.name !== 'send' && BC.wa) bcWaFinish(true);   // left WhatsApp one by one midway: log what was sent
   const here = location.hash || '#/', y0 = window.scrollY, same = Scroll.last === here; Scroll.last = here;
   document.body.dataset.screen = r.name;
   if (r.name !== 'form' && formDiscard) { formDiscard(); formDiscard = null; }
@@ -1378,7 +1488,7 @@ async function render() {
   if (r.name === 'cal' && !same) CAL.scrolled = null;   // coming to the calendar: open the day at its hour again
   const inner = r.name === 'home' ? todayView() : r.name === 'cal' ? calView() : r.name === 'list' ? listView(r.module) : r.name === 'card' ? cardView(r.module, r.id)
     : r.name === 'notifications' ? notificationsView() : r.name === 'matches' ? matchesView(r)
-    : r.name === 'settings' ? settingsView() : formView(r);
+    : r.name === 'settings' ? settingsView() : r.name === 'send' ? sendView() : r.name === 'import' ? importView() : formView(r);
   app.innerHTML = shell(r, inner.html);
   inner.mount?.();
   window.scrollTo({ top: same ? y0 : Scroll.restore ? (Scroll.pos[here] || 0) : 0, behavior: 'instant' });   // no smooth glide
@@ -1389,7 +1499,7 @@ function shell(r, html) {
   // one way to each place (compact round, 2026-12-01): היום · לקוחות (leads / owners are tabs on that screen) · התאמות · הגדרות.
   // "+ new" lives on the clients screen, next to its tabs.
   const clients = r.module || S.lastModule || 'lead', cur = (on) => on ? 'aria-current="page"' : '';
-  const inClients = ['list', 'card', 'form'].includes(r.name);
+  const inClients = ['list', 'card', 'form', 'send'].includes(r.name), inSettings = ['settings', 'import'].includes(r.name);
   const bottom = r.name !== 'form';
   return `<div class="shell ${bottom ? 'has-bottom-nav' : ''}">
     <nav class="side-nav" aria-label="ניווט ראשי">
@@ -1398,7 +1508,7 @@ function shell(r, html) {
       ${calOn() ? `<a class="mod mod-cal nav-cal" href="#/cal" ${cur(r.name === 'cal')}><span>יומן</span>${icon('cal')}</a>` : ''}
       <a class="mod mod-clients" href="#/m/${clients}" ${cur(inClients)}><span>לקוחות</span>${icon('people')}</a>
       <a class="mod mod-matches" href="#/matches" ${cur(r.name === 'matches')}><span>התאמות</span>${icon('matches')}</a>
-      <a class="mod mod-settings" href="#/settings" ${cur(r.name === 'settings')}><span>הגדרות</span>${icon('settings')}</a>
+      <a class="mod mod-settings" href="#/settings" ${cur(inSettings)}><span>הגדרות</span>${icon('settings')}</a>
       <div class="spacer"></div>
       <button class="link" data-act="password">שינוי סיסמה</button>
       <button class="link" data-act="logout">יציאה</button>
@@ -1409,7 +1519,7 @@ function shell(r, html) {
       ${calOn() ? `<a class="nav-cal" href="#/cal" ${cur(r.name === 'cal')}>${icon('cal')}<span>יומן</span></a>` : ''}
       <a class="nav-matches" href="#/matches" ${cur(r.name === 'matches')}>${icon('matches')}<span>התאמות</span></a>
       <a class="nav-clients" href="#/m/${clients}" ${cur(inClients)}>${icon('people')}<span>לקוחות</span></a>
-      <a class="nav-settings" href="#/settings" ${cur(r.name === 'settings')}>${icon('settings')}<span>הגדרות</span></a></nav>` : ''}
+      <a class="nav-settings" href="#/settings" ${cur(inSettings)}>${icon('settings')}<span>הגדרות</span></a></nav>` : ''}
   </div>`;
 }
 // no title = a card (its name is the card's own heading)
@@ -2216,7 +2326,10 @@ function commHTML(module, d) {
       ${l.text ? `<p>${esc(l.text)}</p>` : ''}
       ${l.fu_date ? `<div class="td-fu ${l.fu_closed_at ? 'closed' : ''}">↩ פולואפ <span class="num">${dm(l.fu_date)}</span>${l.fu_what ? ': ' + esc(l.fu_what) : ''}</div>` : ''}
       <div class="td-ed"><button type="button" class="link" data-edit>עריכה</button><button type="button" class="link danger" data-del>מחיקה</button></div>
-    </li>`).join('')}</ul>` : '<p class="td-empty soft">עדיין אין סיכומים. אחרי השיחה הבאה לחצי "סיכום שיחה".</p>'}`;
+    </li>`).join('')}</ul>` : '<p class="td-empty soft">עדיין אין סיכומים. אחרי השיחה הבאה לחצי "סיכום שיחה".</p>'}
+    ${bcLinesOf(d.contact_id).length ? `<div class="td-sec"><h3>הודעות לרשימה</h3></div><ul class="td-log bc-card">${bcLinesOf(d.contact_id).map(({ s, b }) => `<li>
+      <div class="td-lh"><span class="td-tag">${b.channel === 'wa' ? 'וואטסאפ' : 'מייל'}</span><span class="num">${dayLabel(bcDay(s.sent_at || b.created_at))}</span></div>
+      <p>${esc(bcFill(b.subject || b.body.split('\n')[0], d.contact || {}))}</p></li>`).join('')}</ul>` : ''}`;
 }
 function mountComm(module, d) {
   $('#sum-new')?.addEventListener('click', () => summarySheet({ contactId: d.contact_id, module, dealId: d.id }));
@@ -2295,10 +2408,11 @@ const byDate = (module) => (a, b) => (dealDate(module, b) + b.created_at).locale
 const byProjectThenDate = (a, b) => { const pa = projectKey(a), pb = projectKey(b);
   return (!pa - !pb) || (pa && pb && pa !== pb ? pa.localeCompare(pb, 'he') : 0) || byDate('owner')(a, b); };
 
-const draftCount = () => deals('lead').filter(d => d.is_draft && d.status === 'active').length;
+// drafts: a lead from a signing (010), and leads / owners loaded from a file (023): contact details only, no matches yet
+const draftCount = (m) => deals(m).filter(d => d.is_draft && d.status === 'active').length;
 function listView(module) {
-  const st = S.list[module], M = MODULES[module];
-  if (st.tab === 'drafts' && !draftCount()) st.tab = 'active';
+  const st = S.list[module], M = MODULES[module], draftCount_ = () => draftCount(module);
+  if (st.tab === 'drafts' && !draftCount_()) st.tab = 'active';
   const nActive = (k) => deals(k).filter(d => d.status === 'active' && !d.is_draft).length;
   const STATUS = { active: 'פעילים', archive: 'ארכיון', drafts: 'טיוטות' };
   // the clients screen: a flat tab strip (leads | owners) with a small "+" for the tab that is open (compact round)
@@ -2311,9 +2425,10 @@ function listView(module) {
     <div class="list-tools">
       <input class="input search" id="q" type="search" placeholder="חיפוש" value="${esc(st.q)}"
         aria-label="${module === 'owner' && FEATURES.signing ? 'חיפוש: שם, טלפון, חברה, כתובת, מס׳ הסכם' : 'חיפוש: שם, טלפון, חברה, כתובת'}">
-      <button type="button" class="fchip${st.tab !== 'active' ? ' on' : ''}" id="st-btn" aria-haspopup="menu" aria-expanded="false">${STATUS[st.tab]}${st.tab === 'drafts' ? ` (${draftCount()})` : ''}${icon('down')}</button>
+      <button type="button" class="fchip${st.tab !== 'active' ? ' on' : ''}" id="st-btn" aria-haspopup="menu" aria-expanded="false">${STATUS[st.tab]}${st.tab === 'drafts' ? ` (${draftCount_()})` : ''}${icon('down')}</button>
       <div id="cat-filter"></div>
     </div>
+    ${S.data.bcOk ? `<div class="bc-bar"><span class="meta" id="rows-n" aria-live="polite"></span><a class="bc-send" href="#/send" data-from="${module}">${icon('send')}שליחה לרשימה</a></div>` : ''}
     <ul class="list" id="rows"></ul>
   </div>
 `;
@@ -2328,6 +2443,7 @@ function listView(module) {
       rows = rows.filter(d => catsMatch(d, st.cats))
         .sort(module === 'owner' ? byProjectThenDate : byDate(module));
       const ul = $('#rows'); if (!ul) return; // list no longer on screen (e.g. undo from elsewhere)
+      const rn = $('#rows-n'); if (rn) rn.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? M.one : M.title}` : '';
       const last = new Map(); for (const c of todayOn() ? S.data.calls : []) if (!(last.get(c.contact_id) >= c.at)) last.set(c.contact_id, c.at);
       const cadence = todaySet()[module];
       const lastHTML = (d) => { if (!todayOn()) return ''; const lc = last.get(d.contact_id), old = lc && Today.diff(todayISO(), lc) >= cadence;   // same day "היום" lists her
@@ -2349,8 +2465,8 @@ function listView(module) {
     // row actions (share, duplicate, close, restore) live in the card's ⋮ menu now: a row only opens its card
     $('#rows').onclick = (e) => { const hit = e.target.closest('[data-sg]'); if (hit) openSigning(hit.dataset.sg); };
     $('#q').oninput = (e) => { st.q = e.target.value; draw(); };
-    $('#st-btn').onclick = (e) => popMenu(e.currentTarget, ['active', 'archive', ...(module === 'lead' && draftCount() ? ['drafts'] : [])].map(k => ({
-      label: k === 'drafts' ? `${STATUS[k]} (${draftCount()})` : STATUS[k], checked: st.tab === k,
+    $('#st-btn').onclick = (e) => popMenu(e.currentTarget, ['active', 'archive', ...(draftCount_() ? ['drafts'] : [])].map(k => ({
+      label: k === 'drafts' ? `${STATUS[k]} (${draftCount_()})` : STATUS[k], checked: st.tab === k,
       run: () => { st.tab = k; render(); } })));
     draw();
   };
@@ -2593,6 +2709,7 @@ function settingsView() {
       <p class="pe-example" id="pe-example" aria-live="polite"></p>
       <p class="field-error" id="pe-err" hidden></p>
     </section>
+    ${settingsExtrasHTML()}
     <section class="form-section ms-account"><h2>החשבון</h2>
       <button class="link" type="button" data-act="password">שינוי סיסמה</button>
       <button class="link" type="button" data-act="logout">יציאה</button></section>
@@ -2661,9 +2778,452 @@ function settingsView() {
       }
       catch (ex) { console.error(ex); toast('השמירה נכשלה. נסי שוב.'); btn.disabled = false; }
     };
-    Dirty.hash = location.hash; draw();
+    Dirty.hash = location.hash; draw(); mountSettingsExtras();
   };
   return { html, mount };
+}
+
+/* ════════════ "שליחה לרשימה" (023): pick clients → a free text → WhatsApp one by one, or a personal email to each from Leah's Gmail ════════════ */
+const BC_SIG = '\nליאה, פריים לוקיישן';
+const BC_FRESH = (from = 'lead') => ({ step: 0, f: { types: [from], cats: [], srcs: [], arch: false }, off: new Set(), ch: 'wa', subj: '', text: '', wa: null, mailId: null, from });
+let BC = BC_FRESH();
+const bcFill = (t, c) => String(t || '').replace(/\{שם\}/g, firstName(c.name));
+const bcHasMail = (c) => !!c.email && !c.mail_optout_at;
+const bcNoMailTxt = (c) => c.mail_optout_at ? 'הסיר/ה מרשימת המיילים' : 'אין מייל';
+// every client once (a person can be a lead and an owner): their deals, for the filters
+function bcPeople() {
+  const m = new Map();
+  for (const mod of ['lead', 'owner']) for (const d of deals(mod)) {
+    if (!d.contact) continue;
+    let x = m.get(d.contact_id); if (!x) m.set(d.contact_id, x = { c: d.contact, deals: [] });
+    x.deals.push({ mod, d });
+  }
+  return [...m.values()];
+}
+// who the filter shows: a deal of a picked type, active (or in the archive), in a picked category; the person's source
+function bcPool() {
+  const f = BC.f;
+  return bcPeople().filter(x => {
+    const ds = x.deals.filter(({ mod, d }) => f.types.includes(mod) && (f.arch ? d.status !== 'active' : d.status === 'active'));
+    if (!ds.length || (f.cats.length && !ds.some(({ d }) => catsMatch(d, f.cats)))) return false;
+    return !f.srcs.length || f.srcs.includes(x.c.lead_source_id);
+  }).map(x => ({ ...x.c, mods: [...new Set(x.deals.map(y => y.mod))], cat: [...new Set(x.deals.flatMap(({ d }) => catIds(d)))].map(optText).filter(Boolean)[0] || '' }))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'he'));
+}
+// everyone the filter shows is in, unless Leah unticked them (a wider filter brings people in ticked)
+const bcChosen = () => bcPool().filter(c => !BC.off.has(c.id));
+const bcSteps = (k) => `<div class="bc-steps">${['נמענים', 'הודעה', 'שליחה'].map((t, i) => `<span class="${i === k ? 'on' : i < k ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`;
+const bcSendsOf = (bid) => (S.data.bsends || []).filter(s => s.broadcast_id === bid);
+const bcById = (id) => (S.data.broadcasts || []).find(b => b.id === id);
+const bcDay = (ts) => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+function sendView() {
+  if (!BC.f) BC = BC_FRESH();
+  const back = (txt) => topbar('שליחה לרשימה', '#/send', txt);
+  let html;
+  if (BC.wa) {   // step 3: WhatsApp, one by one
+    const w = BC.wa, c = w.list[w.i], done = w.st.filter(Boolean).length;
+    html = `${topbar('שליחה בוואטסאפ', '')}<div class="content bc-body">${bcSteps(2)}
+      <p class="bc-count"><bdi class="num">${Math.min(w.i + 1, w.list.length)}</bdi> מתוך <bdi class="num">${w.list.length}</bdi> · נשלחו <bdi class="num">${w.st.filter(x => x === 'ok').length}</bdi></p>
+      <div class="bc-prog"><i style="width:${done / w.list.length * 100}%"></i></div>
+      ${c ? `<div class="bc-wacard"><h2>${esc(c.name)}</h2><div class="ph">${fmt.ltr(c.phone)}</div>
+        <div class="bc-prev">${esc(bcFill(BC.text, c))}</div>
+        <a class="btn bc-wa" id="wa-open" href="${Phone.wa(c.phone)}?text=${encodeURIComponent(bcFill(BC.text, c))}" target="_blank" rel="noopener">${icon('wa')}פתיחה בוואטסאפ</a>
+        <div class="bc-acts"><button type="button" class="btn" id="wa-next">${w.opened ? 'נשלח, לבא בתור' : 'הבא'}</button><button type="button" class="btn" id="wa-skip">דילוג</button></div></div>`
+        : '<div class="bc-ok">סיימת את כל הרשימה.</div>'}
+      <ul class="bc-st">${w.list.map((x, i) => `<li class="${i === w.i ? 'cur' : ''}"><span>${esc(x.name)}</span>${w.st[i] === 'ok' ? '<b class="s-ok">✓ נשלח</b>' : w.st[i] === 'skip' ? '<b class="s-skip">דולג</b>' : '<span class="s-wait">ממתין</span>'}</li>`).join('')}</ul>
+      <div class="bc-foot"><button type="button" class="btn ${c ? '' : 'primary'} block" id="wa-fin">${c ? 'עצירה ורישום מה שנשלח' : 'סיום ורישום'}</button></div></div>`;
+  } else if (BC.step === 1) {   // step 2: the message
+    const to = bcChosen(), noMail = to.filter(c => !bcHasMail(c)), mailTo = to.filter(bcHasMail);
+    const ex = BC.ch === 'mail' ? mailTo[0] : to[0], n = BC.ch === 'mail' ? mailTo.length : to.length;
+    html = `${back('חזרה לנמענים')}<div class="content bc-body">${bcSteps(1)}
+      <div class="field"><span class="lbl">איך לשלוח?</span><div class="td-chips bc-ch">
+        <button type="button" class="btn" data-ch="wa" aria-pressed="${BC.ch === 'wa'}">וואטסאפ</button><button type="button" class="btn" data-ch="mail" aria-pressed="${BC.ch === 'mail'}">מייל</button></div></div>
+      ${BC.ch === 'mail' && noMail.length ? `<div class="bc-warn"><b>ל־${noMail.length} מהנבחרים אין מייל, הם לא יקבלו את ההודעה:</b>${noMail.map(c => esc(c.name)).join(', ')}.
+        <br><button type="button" class="link" data-ch="wa">לשלוח לכולם בוואטסאפ במקום</button></div>` : ''}
+      ${BC.ch === 'mail' ? `<div class="field"><label for="bc-subj">נושא</label><input class="input" id="bc-subj" maxlength="300" value="${esc(BC.subj)}" placeholder="למשל: {שם}, נכסים חדשים באזור"></div>` : ''}
+      <div class="field"><label for="bc-txt">ההודעה</label><textarea class="input" id="bc-txt" rows="6" maxlength="10000" placeholder="${BC.ch === 'wa' ? 'למשל: היי {שם}, חג שמח! 🌼' : 'למשל: שלום {שם}, ...'}">${esc(BC.text)}</textarea>
+        <div class="bc-ins"><button type="button" class="btn" data-ins="{שם}">+ שם פרטי</button><button type="button" class="btn" data-ins="${esc(BC_SIG)}">+ חתימה</button></div>
+        ${BC.ch === 'mail' ? `<p class="hint">כל לקוח מקבל מייל נפרד עם השם שלו, מהמייל שלך${S.data.mailAccount ? ` (${fmt.ltr(S.data.mailAccount.email, '')})` : ''}. אף אחד לא רואה למי עוד נשלח.</p>` : ''}</div>
+      <div class="field" id="bc-pv-box" ${ex && BC.text.trim() ? '' : 'hidden'}><span class="lbl" id="bc-pv-l">כך זה ייראה אצל ${esc(firstName(ex?.name))}</span><div class="bc-prev ${BC.ch === 'mail' ? 'mail' : ''}" id="bc-pv"></div></div>
+      <div class="bc-foot"><button type="button" class="btn primary block" id="bc-send" ${n && BC.text.trim() && (BC.ch === 'wa' || BC.subj.trim()) ? '' : 'disabled'}>${BC.ch === 'wa' ? `${icon('wa')}התחלת שליחה בוואטסאפ (${n})` : `${icon('mail')}שליחת ${n} מיילים אישיים`}</button></div></div>`;
+  } else {   // step 1: who gets it
+    const list = bcPool(), on = list.filter(c => !BC.off.has(c.id)).length, f = BC.f;
+    const many = (lbl, arr, txt) => arr.length ? `${lbl}: ${arr.length === 1 ? esc(txt(arr[0])) : arr.length}` : lbl;
+    html = `${topbar('שליחה לרשימה', `#/m/${BC.from}`)}<div class="content bc-body">${bcSteps(0)}
+      <div class="bc-flt" role="group" aria-label="סינון">
+        <button type="button" class="fchip" data-ft="lead" aria-pressed="${f.types.includes('lead')}">מתעניינים</button>
+        <button type="button" class="fchip" data-ft="owner" aria-pressed="${f.types.includes('owner')}">בעלים</button>
+        <button type="button" class="fchip" data-fs="cats" aria-pressed="${!!f.cats.length}">${many('קטגוריה', f.cats, optText)}${icon('down')}</button>
+        <button type="button" class="fchip" data-fs="srcs" aria-pressed="${!!f.srcs.length}">${many('מקור', f.srcs, optText)}${icon('down')}</button>
+        <button type="button" class="fchip" data-fa aria-pressed="${f.arch}">${f.arch ? 'ארכיון' : 'פעילים'}${icon('down')}</button>
+      </div>
+      <div class="bc-sel"><b>נבחרו <bdi class="num">${on}</bdi> מתוך <bdi class="num">${list.length}</bdi></b>
+        ${list.length ? `<button type="button" class="link" id="bc-all">${on === list.length ? 'ניקוי' : 'סימון הכול'}</button>` : ''}
+        ${(S.data.broadcasts || []).length ? '<button type="button" class="link" id="bc-log">שליחות קודמות</button>' : ''}</div>
+      <ul class="bc-rows">${list.length ? list.map(c => `<li class="${BC.off.has(c.id) ? 'off' : ''}"><label class="bc-tick"><input type="checkbox" data-pk="${c.id}" ${BC.off.has(c.id) ? '' : 'checked'} aria-label="${esc(c.name)}"></label>
+        <div class="tx"><b>${esc(c.name)}<span class="bc-tag">${c.mods.map(m => m === 'owner' ? 'בעלים' : 'מתעניין').join(' + ')}${c.cat ? ' · ' + esc(c.cat) : ''}</span></b><small>${fmt.ltr(c.phone)}</small>
+          ${bcHasMail(c) ? `<small>${fmt.ltr(c.email, '')}</small>` : `<small class="miss">${bcNoMailTxt(c)}</small>`}</div></li>`).join('')
+        : '<li class="state">אין לקוחות שמתאימים לסינון.</li>'}</ul>
+      <div class="bc-foot"><button type="button" class="btn primary block" id="bc-next" ${on ? '' : 'disabled'}>המשך: כתיבת הודעה (${on})</button></div></div>`;
+  }
+  const mount = () => {
+    const main = $('.main');
+    $('.topbar a.back[href="#/send"]')?.addEventListener('click', (e) => { e.preventDefault(); BC.step = Math.max(0, BC.step - 1); render(); });
+    if (BC.wa) {
+      const w = BC.wa;
+      $('#wa-open')?.addEventListener('click', () => { w.opened = true; setTimeout(render, 300); });
+      $('#wa-next')?.addEventListener('click', () => { w.st[w.i] = w.opened ? 'ok' : 'skip'; w.i++; w.opened = false; render(); });
+      $('#wa-skip')?.addEventListener('click', () => { w.st[w.i] = 'skip'; w.i++; w.opened = false; render(); });
+      $('#wa-fin').onclick = () => bcWaFinish();
+      return;
+    }
+    if (BC.step === 1) {
+      const pvDraw = () => {
+        const to = bcChosen(), ex = BC.ch === 'mail' ? to.find(bcHasMail) : to[0], box = $('#bc-pv-box'), pv = $('#bc-pv');
+        box.hidden = !(ex && BC.text.trim());
+        if (!box.hidden) { $('#bc-pv-l').textContent = `כך זה ייראה אצל ${firstName(ex.name)}`;
+          pv.innerHTML = (BC.ch === 'mail' && BC.subj.trim() ? `<b>${esc(bcFill(BC.subj, ex))}</b>\n` : '') + esc(bcFill(BC.text, ex))
+            + (BC.ch === 'mail' ? '\n\n<small class="unsub">לא רוצה לקבל ממני מיילים? להסרה מהרשימה</small>' : ''); }
+        const n = BC.ch === 'mail' ? to.filter(bcHasMail).length : to.length;
+        $('#bc-send').disabled = !(n && BC.text.trim() && (BC.ch === 'wa' || BC.subj.trim()));
+      };
+      main.addEventListener('input', (e) => { if (e.target.id === 'bc-txt') BC.text = e.target.value; else if (e.target.id === 'bc-subj') BC.subj = e.target.value; else return; pvDraw(); });
+      main.addEventListener('click', (e) => {
+        const ch = e.target.closest('[data-ch]'); if (ch) { BC.ch = ch.dataset.ch; return render(); }
+        const ins = e.target.closest('[data-ins]'); if (!ins) return;
+        const ta = $('#bc-txt'), p = ta.selectionStart ?? ta.value.length, v = ins.dataset.ins;
+        ta.value = ta.value.slice(0, p) + v + ta.value.slice(ta.selectionEnd ?? p); BC.text = ta.value;
+        ta.focus(); ta.selectionStart = ta.selectionEnd = p + v.length; pvDraw();
+      });
+      $('#bc-send').onclick = () => BC.ch === 'wa' ? bcWaStart() : bcMailStart();
+      pvDraw();
+      return;
+    }
+    main.addEventListener('click', (e) => {
+      const ft = e.target.closest('[data-ft]');
+      if (ft) { const t = ft.dataset.ft, on = BC.f.types.includes(t);
+        if (on && BC.f.types.length === 1) return toast('צריך לפחות סוג אחד: מתעניינים או בעלים');
+        BC.f.types = on ? BC.f.types.filter(x => x !== t) : [...BC.f.types, t]; return render(); }
+      if (e.target.closest('[data-fa]')) { BC.f.arch = !BC.f.arch; return render(); }
+      const fs = e.target.closest('[data-fs]');
+      if (fs && fs.dataset.fs === 'cats') return categorySheet(BC.f.cats, (v) => { BC.f.cats = v; render(); },
+        catCounts(bcPeople().map(x => x.deals.filter(({ mod, d }) => BC.f.types.includes(mod) && (BC.f.arch ? d.status !== 'active' : d.status === 'active')).flatMap(({ d }) => catIds(d)))));
+      if (fs) return bcSourceSheet();
+      if (e.target.closest('#bc-all')) { const l = bcPool(), all = l.every(c => !BC.off.has(c.id)); l.forEach(c => all ? BC.off.add(c.id) : BC.off.delete(c.id)); return render(); }
+      if (e.target.closest('#bc-log')) return bcLogSheet();
+      if (e.target.closest('#bc-next')) { BC.step = 1; return render(); }
+    });
+    main.addEventListener('change', (e) => { const pk = e.target.dataset?.pk; if (!pk) return;
+      e.target.checked ? BC.off.delete(pk) : BC.off.add(pk); render(); });
+  };
+  return { html, mount };
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('a.bc-send'); if (a) BC = BC_FRESH(a.dataset.from); }, true);
+
+function bcSourceSheet() {
+  const dlg = $('#dlg'); dlg.oninput = null;
+  const cnt = {}; for (const x of bcPeople()) if (x.c.lead_source_id) cnt[x.c.lead_source_id] = (cnt[x.c.lead_source_id] || 0) + 1;
+  dlg.innerHTML = `<form id="src-form" class="cat-sheet"><h2>סינון לפי מקור</h2>
+    <div class="cat-list" role="group" aria-label="מקורות">${opts(LISTS.lead_source).map(o => `<label class="cat-opt"><input type="checkbox" value="${o.id}" ${BC.f.srcs.includes(o.id) ? 'checked' : ''}><span>${esc(o.value)} <span class="cat-n num">(${cnt[o.id] || 0})</span></span></label>`).join('')}</div>
+    <div class="stack"><button class="btn primary" type="submit">הצגה</button><button class="link" type="button" id="src-clear">ניקוי הבחירה</button></div></form>`;
+  $('#src-clear').onclick = () => $$('#src-form input', dlg).forEach(i => i.checked = false);
+  $('#src-form').onsubmit = (e) => { e.preventDefault(); BC.f.srcs = $$('#src-form input:checked', dlg).map(i => i.value); dlg.close(); render(); };
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  dlg.showModal();
+}
+
+function bcWaStart() {
+  const list = bcChosen(); if (!list.length) return;
+  BC.wa = { id: uuid(), list, i: 0, st: list.map(() => null), opened: false }; render();
+}
+// stop / finish: log who got it (the "שליחות קודמות" list and each client's card); leaving the screen logs too
+async function bcWaFinish(silent = false) {
+  const w = BC.wa; if (!w || w.saving) return;
+  const sent = w.list.filter((_, i) => w.st[i] === 'ok').map(c => c.id);
+  if (!sent.length) { BC.wa = null; if (!silent) { render(); toast('לא נשלח לאף אחד, לא נרשם כלום'); } return; }
+  w.saving = true;
+  try { await DB.waLog({ id: w.id, body: BC.text.trim(), to: w.list.map(c => c.id), sent }); }
+  catch (ex) { console.error(ex); w.saving = false; if (!silent) toast('הרישום נכשל. נסי שוב.'); return; }
+  await bcReload(); const from = BC.from; BC = BC_FRESH(from);
+  if (!silent) go(`#/m/${from}`);
+  toast(`נרשם: וואטסאפ ל־${sent.length} לקוחות. מופיע ב"שליחות קודמות" ובכרטיס של כל אחד`);
+}
+async function bcReload() { try { Object.assign(S.data, await DB.loadBroadcasts()); } catch (ex) { console.warn('broadcasts', ex); } }
+
+// Gmail: connect once (Google's consent screen), then the app sends a separate email to each client
+function bcConnectSheet(reason = '', resume = false) {
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet"><h2>חיבור המייל שלך</h2>
+    ${reason ? `<p class="field-error">${esc(reason)}</p>` : ''}
+    <p class="hint">פעם אחת בלבד: מאשרים לאפליקציה לשלוח מיילים מתיבת ה־Gmail שלך. המיילים יוצאים בשמך, נשמרים אצלך ב"דואר יוצא", ותשובות מגיעות אלייך כרגיל.</p>
+    <p class="hint">האפליקציה רק שולחת. היא לא קוראת את המיילים שלך. ייתכן שגוגל יציג אזהרה שהאפליקציה "לא מאומתת": לוחצים "מתקדם" ואז "המשך".</p>
+    <div class="stack"><button type="button" class="btn primary" id="g-go">חיבור Gmail</button><button type="button" class="link" id="g-no">לא עכשיו</button></div></div>`;
+  $('#g-no').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  $('#g-go').onclick = async (e) => {
+    e.target.disabled = true;
+    try { const state = await DB.mailAuthBegin();
+      try { if (resume) sessionStorage.setItem('pl-bc-draft', JSON.stringify({ ...BC, off: [...BC.off], wa: null, sending: false, at: Date.now() }));
+        else sessionStorage.removeItem('pl-bc-draft'); } catch {}
+      location.href = DB.mailStartUrl(state); }
+    catch (ex) { console.error(ex); e.target.disabled = false; toast('החיבור נכשל. נסי שוב.'); }
+  };
+  dlg.showModal();
+}
+function bcMailStart() {
+  if (!S.data.mailAccount) return bcConnectSheet('', true);
+  const to = bcChosen(), n = to.filter(bcHasMail).length; if (!n) return;
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet"><h2>לשלוח ${n} מיילים?</h2>
+    <p class="hint">כל אחד יקבל מייל נפרד עם השם שלו, מ־${fmt.ltr(S.data.mailAccount.email, '')}. מייל שנשלח אי אפשר להחזיר.</p>
+    <div class="bc-sendprog" id="mp" hidden><div class="bc-prog"><i></i></div><b id="mp-t" aria-live="polite"></b></div>
+    <div class="stack" id="mp-acts"><button type="button" class="btn primary" id="mp-go">${icon('send')}שליחה</button><button type="button" class="link" id="mp-no">ביטול</button></div></div>`;
+  $('#mp-no').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg && !BC.sending) dlg.close(); };
+  dlg.oncancel = (e) => { if (BC.sending) e.preventDefault(); };
+  $('#mp-go').onclick = async () => {
+    BC.mailId ||= uuid(); BC.sending = true; $('#mp-acts').hidden = true; $('#mp').hidden = false; $('#mp-t').textContent = 'מתחילה לשלוח…';
+    try { await DB.mailCreate({ id: BC.mailId, subject: BC.subj.trim(), body: BC.text.trim(), to: to.map(c => c.id) }); }
+    catch (ex) { console.error(ex); BC.sending = false; dlg.close(); return /לא מחובר/.test(ex.message || '') ? (S.data.mailAccount = null, bcConnectSheet('', true)) : toast('השליחה לא התחילה. נסי שוב.'); }
+    const r = await bcMailRun(BC.mailId, (c) => { const all = c.sent + c.failed + c.pending + c.sending;
+      $('#mp i').style.width = (all ? (c.sent + c.failed) / all * 100 : 100) + '%'; $('#mp-t').textContent = `נשלחו ${c.sent} מתוך ${all}`; });
+    BC.sending = false; dlg.close(); await bcReload();
+    // stopped midway: the rest wait in "שליחות קודמות", which is on the first step
+    const from = BC.from; BC = BC_FRESH(from); go(r.ok ? `#/m/${from}` : '#/send');
+    toast(r.msg);
+  };
+  dlg.showModal();
+}
+// sends batch after batch until none is waiting; stops on Google's daily limit (the rest wait for "המשך שליחה")
+async function bcMailRun(bid, onStep) {
+  let c = null, waits = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    try { c = await DB.mailSendBatch(bid); }
+    catch (ex) {
+      console.error(ex);
+      if (ex.code === 'NO_MAIL') { S.data.mailAccount = null; return { ok: false, msg: 'החיבור ל־Gmail פג. חברי אותו שוב בהגדרות, ואז "המשך שליחה" ב"שליחות קודמות".' }; }
+      return { ok: false, msg: `השליחה נעצרה${c ? ` אחרי ${c.sent}` : ''}. אפשר להמשיך מ"שליחות קודמות".` };
+    }
+    onStep?.(c);
+    if (!c.pending && !c.sending) break;
+    if (c.stopped) return { ok: false, msg: c.stopped === 'limit'
+      ? `נשלחו ${c.sent}. גוגל הגביל את השליחה להיום. ${c.pending} ממתינים: אפשר להמשיך מחר מ"שליחות קודמות".`
+      : `נשלחו ${c.sent}. גוגל לא ענה. ${c.pending} ממתינים: אפשר להמשיך מ"שליחות קודמות".` };
+    if (!c.pending && c.sending) {   // another run (another tab) is finishing them; a run that died is retaken after 5 minutes
+      if (++waits > 10) return { ok: false, msg: `נשלחו ${c.sent}. ${c.sending} עוד בתהליך: אפשר לבדוק בעוד כמה דקות ב"שליחות קודמות".` };
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+  return { ok: true, msg: `נשלחו ${c.sent} מיילים${c.failed ? ` (${c.failed} לא נשלחו, הפרטים ב"שליחות קודמות")` : ''}. מופיע בכרטיס של כל אחד.` };
+}
+
+// "שליחות קודמות": newest first; a send opens with who got it, and an email send that stopped can go on
+function bcLogSheet() {
+  const dlg = $('#dlg'); dlg.oninput = null;
+  const list = S.data.broadcasts || [];
+  dlg.innerHTML = `<div class="td-sheet"><h2>שליחות קודמות</h2>
+    <ul class="bc-log">${list.map(b => { const s = bcSendsOf(b.id), ok = s.filter(x => x.status === 'sent').length;
+      return `<li><button type="button" data-b="${b.id}"><b>${fmt.ltr(fmt.date(bcDay(b.created_at)))} · ${b.channel === 'wa' ? 'וואטסאפ' : 'מייל'} · נשלח ל־${ok}</b><small>${esc(b.subject || b.body.split('\n')[0])}</small></button></li>`; }).join('')}</ul>
+    <div class="stack"><button type="button" class="link" id="lg-x">סגירה</button></div></div>`;
+  $('#lg-x').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) return dlg.close(); const b = e.target.closest('[data-b]'); if (b) bcLogDetail(b.dataset.b); };
+  dlg.showModal();
+}
+function bcLogDetail(bid) {
+  const b = bcById(bid); if (!b) return;
+  const dlg = $('#dlg'), s = bcSendsOf(bid), wait = s.filter(x => x.status === 'pending' || x.status === 'sending').length;
+  const ST = { sent: ['s-ok', '✓ נשלח'], skipped: ['s-skip', b.channel === 'mail' ? 'אין מייל' : 'לא נשלח'], failed: ['s-bad', 'נכשל'], pending: ['s-wait', 'ממתין'], sending: ['s-wait', 'ממתין'] };
+  dlg.innerHTML = `<div class="td-sheet"><h2>${fmt.ltr(fmt.date(bcDay(b.created_at)))} · ${b.channel === 'wa' ? 'וואטסאפ' : 'מייל'}</h2>
+    <div class="bc-prev ${b.channel === 'mail' ? 'mail' : ''}">${b.subject ? `<b>${esc(b.subject)}</b>\n` : ''}${esc(b.body)}</div>
+    <ul class="bc-st">${s.map(x => { const c = contactById(x.contact_id); return `<li><span>${esc(c?.name || 'לקוח שנמחק')}${x.error ? `<small>${esc(x.error)}</small>` : ''}</span><b class="${ST[x.status][0]}">${ST[x.status][1]}</b></li>`; }).join('')}</ul>
+    <div class="stack">${b.channel === 'mail' && wait ? `<button type="button" class="btn primary" id="lg-go">המשך שליחה (${wait})</button>` : ''}<button type="button" class="link" id="lg-back">חזרה לרשימה</button></div></div>`;
+  $('#lg-back').onclick = () => bcLogSheet();
+  $('#lg-go')?.addEventListener('click', async (e) => {
+    if (!S.data.mailAccount) { dlg.close(); return bcConnectSheet(); }
+    e.target.disabled = true; e.target.textContent = 'שולחת…';
+    const r = await bcMailRun(bid); await bcReload(); dlg.close(); render(); toast(r.msg);
+  });
+}
+// a client's card, "תקשורת": every list message they got
+const bcLinesOf = (cid) => !S.data?.bcOk ? [] : (S.data.bsends || []).filter(s => s.contact_id === cid && s.status === 'sent')
+  .map(s => ({ s, b: bcById(s.broadcast_id) })).filter(x => x.b).sort((a, z) => z.b.created_at.localeCompare(a.b.created_at));
+
+// back from Google's consent screen: ?mail=ok|cancelled|… (the Edge Function "mail" sends Leah here)
+const MAIL_BACK = { v: new URLSearchParams(location.search).get('mail') };
+if (MAIL_BACK.v) history.replaceState(null, '', location.pathname + location.hash);
+async function mailBack() {
+  const v = MAIL_BACK.v; MAIL_BACK.v = null;
+  let draft = null; try { draft = JSON.parse(sessionStorage.getItem('pl-bc-draft') || 'null'); sessionStorage.removeItem('pl-bc-draft'); } catch {}
+  if (v === 'ok') {
+    await bcReload();
+    if (draft && Date.now() - draft.at < 30 * 60e3) {   // back to the message she was writing
+      BC = { ...BC_FRESH(draft.from), ...draft, off: new Set(draft.off || []), wa: null, sending: false };
+      location.hash = '#/send';
+    }
+    return toast(`המייל חובר${S.data.mailAccount ? ': ' + S.data.mailAccount.email : ''}. אפשר לשלוח.`);
+  }
+  toast({ cancelled: 'החיבור בוטל. אפשר לנסות שוב.', noscope: 'צריך לסמן בגוגל את ההרשאה "שליחת אימייל". נסי שוב.', expired: 'עבר יותר מדי זמן. נסי שוב.' }[v] || 'החיבור ל־Gmail נכשל. נסי שוב.');
+}
+
+/* ════════════ loading clients from a file (023): Excel / CSV → map columns → check → load as drafts ════════════ */
+const IMP_FIELDS = [['name', 'שם *'], ['phone', 'טלפון נייד *'], ['email', 'מייל *'], ['cat', 'קטגוריית נכס *'], ['src', 'מאיפה הגיע *'],
+  ['type', 'מתעניין / בעלים'], ['company', 'חברה'], ['phone2', 'טלפון נוסף'], ['', 'לא לטעון']];
+const IMP_NEED = ['name', 'phone', 'email', 'cat', 'src'];
+const IMP_GUESS = [['company', /חברה|company|עסק/i], ['email', /מייל|דוא|e-?mail/i], ['phone2', /נוסף|קווי|משרד|phone ?2|טלפון 2/i], ['phone', /נייד|טלפון|פלאפון|phone|mobile|סלולרי/i],
+  ['cat', /קטגור|סוג נכס|category|נכס/i], ['src', /מקור|הגיע|source|ערוץ/i], ['type', /מתעניין|בעלים|סוג לקוח|type/i], ['name', /שם|name|לקוח/i]];
+let IMP = null;   // { name, cols, rows, map, type, addCat, addSrc, step, id, done }
+const SHEETJS = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+function loadSheetJS() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return loadSheetJS.p ||= new Promise((ok, fail) => { const s = document.createElement('script'); s.src = SHEETJS;
+    s.onload = () => ok(window.XLSX); s.onerror = () => { loadSheetJS.p = null; fail(new Error('sheetjs')); }; document.head.append(s); });
+}
+async function readClientFile(file) {
+  if (file.size > 5 * 1024 * 1024) throw new Error('הקובץ גדול מדי (עד 5MB).');
+  const X = await loadSheetJS(), buf = new Uint8Array(await file.arrayBuffer());
+  let wb;
+  if (/\.(csv|txt)$/i.test(file.name)) {   // Hebrew Excel saves CSV in windows-1255 unless it is "CSV UTF-8"
+    let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { text = new TextDecoder('windows-1255').decode(buf); }
+    wb = X.read(text.replace(/^﻿/, ''), { type: 'string', raw: true });
+  } else wb = X.read(buf, { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const all = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false }).map(r => r.map(v => String(v ?? '').trim()));
+  const hi = all.findIndex(r => r.filter(Boolean).length >= 2);
+  if (hi < 0) throw new Error('לא מצאתי בקובץ שורת כותרות (שם, טלפון…).');
+  const cols = all[hi].map((h, i) => h || `עמודה ${i + 1}`), rows = all.slice(hi + 1).filter(r => r.some(Boolean));
+  if (!rows.length) throw new Error('בקובץ אין שורות של לקוחות.');
+  if (rows.length > 2000) throw new Error(`בקובץ ${rows.length} שורות. אפשר עד 2,000 בפעם אחת: מחלקים לשני קבצים.`);
+  const used = new Set(), map = cols.map(h => { const g = IMP_GUESS.find(([k, re]) => !used.has(k) && re.test(h)); if (g) used.add(g[0]); return g ? g[0] : ''; });
+  return { name: file.name, cols, rows, map, type: S.lastModule || 'lead', addCat: true, addSrc: true, step: 0, id: uuid(), done: null };
+}
+async function startImport(file) {
+  if (!file) return;
+  try { IMP = await readClientFile(file); go('#/import'); }
+  catch (ex) {
+    const mine = /[֐-׿]/.test(ex.message || '');   // our own Hebrew message about the file: not a bug
+    if (!mine) console.error(ex);
+    toast(mine ? ex.message : ex.message === 'sheetjs' ? 'לא הצלחתי לפתוח את הקובץ. בדקי את החיבור לאינטרנט ונסי שוב.' : 'לא הצלחתי לקרוא את הקובץ. שמרי אותו כאקסל (xlsx) ונסי שוב.');
+  }
+}
+const impType = (v) => /בעל|משכיר|מוכר|owner/i.test(v) ? 'owner' : /מתעניי|שוכר|קונה|lead|לקוח/i.test(v) ? 'lead' : null;
+const impKey = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+function impAnalyse() {
+  const I = IMP, col = (k) => I.map.indexOf(k), get = (r, k) => col(k) < 0 ? '' : String(r[col(k)] ?? '').trim();
+  const known = (key) => new Map((S.data.options || []).filter(o => o.list_key === key).map(o => [impKey(o.value), o.value]));
+  const cats = known(LISTS.category), srcs = known(LISTS.lead_source);
+  const phones = new Set(bcPeople().map(x => x.c.phone)), seen = new Set(), newCats = new Map(), newSrcs = new Map();
+  const rows = I.rows.map(r => {
+    const raw = get(r, 'phone'), email = Email.clean(get(r, 'email')), t = get(r, 'type');
+    const x = { name: get(r, 'name').replace(/\s+/g, ' '), phone: Phone.normalize(raw), email, cat: get(r, 'cat').replace(/\s+/g, ' '), src: get(r, 'src').replace(/\s+/g, ' '),
+      company: get(r, 'company'), phone2: Phone.normalizeAny(get(r, 'phone2')) || '', type: col('type') < 0 ? I.type : impType(t) };
+    if (x.cat && cats.has(impKey(x.cat))) x.cat = cats.get(impKey(x.cat)); else if (x.cat) newCats.set(impKey(x.cat), x.cat);
+    if (x.src && srcs.has(impKey(x.src))) x.src = srcs.get(impKey(x.src)); else if (x.src) newSrcs.set(impKey(x.src), x.src);
+    const miss = [!x.name && 'שם', !x.phone && (raw ? 'טלפון שאינו נייד תקין' : 'טלפון'), !email ? 'מייל' : Email.problem(email) && 'מייל לא תקין',
+      !x.cat && 'קטגוריה', !x.src && 'מקור', !x.type && (t ? `סוג "${t}" לא מוכר` : 'מתעניין / בעלים')].filter(Boolean);
+    x.why = miss.length ? 'חסר / לא תקין: ' + miss.join(', ') : '';
+    x.dup = !x.why && (phones.has(x.phone) ? 'כבר באפליקציה' : seen.has(x.phone) ? 'מופיע פעמיים בקובץ' : '');
+    if (x.phone) seen.add(x.phone);
+    return x;
+  });
+  for (const x of rows) if (!x.why && !x.dup && ((newCats.has(impKey(x.cat)) && !I.addCat) || (newSrcs.has(impKey(x.src)) && !I.addSrc))) x.why = 'קטגוריה או מקור שלא סימנת להוסיף';
+  return { rows, newCats: [...newCats.values()], newSrcs: [...newSrcs.values()], ok: rows.filter(x => !x.why && !x.dup), dups: rows.filter(x => x.dup), bad: rows.filter(x => x.why) };
+}
+function importView() {
+  const I = IMP;
+  if (!I) return { html: `${topbar('טעינת לקוחות', '#/settings')}<div class="content"><p class="state">בוחרים קובץ בהגדרות, בחלק "טעינת לקוחות מקובץ".</p></div>` };
+  if (I.done) {
+    const n = I.done.added;
+    return { html: `${topbar('טעינת לקוחות', '')}<div class="content bc-body">
+      <div class="bc-ok">✓ נטענו <bdi class="num">${n}</bdi> לקוחות חדשים${I.done.skipped ? ` (${I.done.skipped} כבר היו באפליקציה)` : ''}.</div>
+      <p class="hint">הם ברשימת הלקוחות תחת "טיוטות": יש להם רק פרטי קשר. אפשר כבר לשלוח להם הודעה ("שליחה לרשימה", סינון לפי מקור), ולהשלים פרטים כשמדברים איתם.</p>
+      <div class="bc-foot"><button type="button" class="btn primary block" id="im-list">לרשימת הלקוחות</button></div></div>`,
+      mount: () => { $('#im-list').onclick = () => { const t = I.done.type; S.list[t].tab = 'drafts'; IMP = null; go(`#/m/${t}`); }; } };
+  }
+  const top = `<div class="im-file">${icon('file')}<span><bdi dir="ltr">${esc(I.name)}</bdi></span><small><bdi class="num">${I.rows.length}</bdi> שורות</small></div>
+    <div class="bc-steps">${['התאמת עמודות', 'בדיקה וטעינה'].map((t, i) => `<span class="${i === I.step ? 'on' : i < I.step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`;
+  if (I.step === 0) {
+    const missing = IMP_NEED.filter(k => !I.map.includes(k)), hasType = I.map.includes('type');
+    const sample = (i) => I.rows.find(r => r[i])?.[i] || '—';
+    return { html: `${topbar('טעינת לקוחות', '#/settings')}<div class="content bc-body">${top}
+      <p class="hint">לכל עמודה בקובץ: לאיזה שדה באפליקציה היא נכנסת? ניחשתי לפי השמות, אפשר לשנות.</p>
+      ${I.cols.map((h, i) => `<div class="im-map"><div class="src"><b>${esc(h)}</b><small>${esc(sample(i))}</small></div><span class="arr" aria-hidden="true">←</span>
+        <select class="input ${IMP_NEED.includes(I.map[i]) ? 'need' : ''}" data-map="${i}" aria-label="${esc(h)}">${IMP_FIELDS.map(([k, l]) => `<option value="${k}" ${I.map[i] === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
+      ${hasType ? '' : `<div class="field im-type"><span class="lbl">אין בקובץ עמודה של מתעניין / בעלים. כל הקובץ הוא:</span>
+        <div class="td-chips"><button type="button" class="btn" data-ty="lead" aria-pressed="${I.type === 'lead'}">מתעניינים</button><button type="button" class="btn" data-ty="owner" aria-pressed="${I.type === 'owner'}">בעלים</button></div></div>`}
+      ${missing.length ? `<div class="bc-warn"><b>חסרה התאמה לשדה חובה:</b>${missing.map(k => IMP_FIELDS.find(f => f[0] === k)[1].replace(' *', '')).join(', ')}</div>` : ''}
+      <div class="bc-foot"><button type="button" class="btn primary block" id="im-next" ${missing.length ? 'disabled' : ''}>המשך: בדיקה</button></div></div>`,
+      mount: () => {
+        $('.main').addEventListener('change', (e) => { const i = e.target.dataset?.map; if (i == null) return;
+          const v = e.target.value; if (v) I.map = I.map.map((x, j) => j !== +i && x === v ? '' : x); I.map[+i] = v; render(); });
+        $('.main').addEventListener('click', (e) => { const t = e.target.closest('[data-ty]'); if (t) { I.type = t.dataset.ty; render(); } });
+        $('#im-next').onclick = () => { I.step = 1; render(); };
+      } };
+  }
+  const A = impAnalyse();
+  return { html: `${topbar('טעינת לקוחות', '#/import', 'חזרה להתאמה')}<div class="content bc-body">${top}
+    <div class="im-sum"><div class="g"><b class="num">${A.ok.length}</b> ייטענו</div>
+      ${A.dups.length ? `<div class="s"><b class="num">${A.dups.length}</b> כבר באפליקציה או כפולים בקובץ (אותו טלפון): ידלגו, שום דבר לא נדרס</div>` : ''}
+      ${A.bad.length ? `<div class="r"><b class="num">${A.bad.length}</b> לא ייטענו: חסר בהם שדה חובה או שהוא לא תקין</div>` : ''}</div>
+    ${A.newCats.length || A.newSrcs.length ? `<div class="im-new"><h3>ערכים חדשים בקובץ</h3><p class="hint">הם עוד לא קיימים באפליקציה. לסמן כדי להוסיף אותם לרשימות:</p>
+      ${A.newCats.length ? `<label class="td-check"><input type="checkbox" data-add="addCat" ${I.addCat ? 'checked' : ''}><span>קטגוריה חדשה: <b>${A.newCats.map(esc).join(', ')}</b></span></label>` : ''}
+      ${A.newSrcs.length ? `<label class="td-check"><input type="checkbox" data-add="addSrc" ${I.addSrc ? 'checked' : ''}><span>מקור חדש: <b>${A.newSrcs.map(esc).join(', ')}</b></span></label>` : ''}</div>` : ''}
+    <ul class="im-rows">${A.rows.map(x => `<li class="${x.why ? 'bad' : x.dup ? 'dup' : ''}"><b>${esc(x.name || '(בלי שם)')}</b>
+      <small>${x.why ? esc(x.why) : x.dup ? x.dup : `${x.type === 'owner' ? 'בעלים' : 'מתעניין'} · ${x.company ? 'חברה' : 'פרטי'} · ${esc(x.cat)}`}</small></li>`).join('')}</ul>
+    <p class="hint">${I.map.includes('type') ? '' : `כולם ייכנסו כ${I.type === 'lead' ? 'מתעניינים' : 'בעלים'}. `}מי שיש לו שם חברה נשמר כ"חברה", השאר כ"פרטי". טלפונים נשמרים בפורמט אחיד (054-1234567).</p>
+    <div class="bc-foot"><button type="button" class="btn primary block" id="im-load" ${A.ok.length ? '' : 'disabled'}>טעינת <bdi class="num">${A.ok.length}</bdi> לקוחות</button></div></div>`,
+    mount: () => {
+      $('.topbar a.back[href="#/import"]')?.addEventListener('click', (e) => { e.preventDefault(); I.step = 0; render(); });
+      $('.main').addEventListener('change', (e) => { const k = e.target.dataset?.add; if (k) { I[k] = e.target.checked; render(); } });
+      $('#im-load').onclick = async (e) => {
+        const ok = impAnalyse().ok; if (!ok.length) return;
+        e.target.disabled = true; e.target.textContent = 'טוענת…';
+        let res; try { res = await DB.importContacts({ id: I.id, type: I.type, rows: ok.map(x => ({ name: x.name, phone: x.phone, email: x.email, cat: x.cat, src: x.src, company: x.company, phone2: x.phone2, type: x.type })) }); }
+        catch (ex) { console.error(ex); toast(/[֐-׿]/.test(ex.message || '') ? ex.message : 'הטעינה נכשלה, שום לקוח לא נוסף. נסי שוב.'); render(); return; }
+        const types = new Set(ok.map(x => x.type));
+        I.done = { ...res, type: types.size === 1 ? [...types][0] : I.type }; await reload(); render();
+        toast(`נטענו ${res.added} לקוחות`, { label: 'ביטול', run: async () => {
+          try { const u = await DB.importUndo(I.id); await reload(); IMP = { ...I, done: null, id: uuid() }; go('#/import'); toast(`הטעינה בוטלה: ${u.removed} לקוחות הוסרו`); }
+          catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+        } });
+      };
+    } };
+}
+// "הורדת קובץ לדוגמה": a CSV with the columns, opens in Excel (UTF-8 with BOM so Hebrew shows)
+function sampleCsv() {
+  const rows = [['שם', 'טלפון נייד', 'מייל', 'קטגוריית נכס', 'מאיפה הגיע', 'מתעניין / בעלים', 'חברה', 'טלפון נוסף'],
+    ['ישראל ישראלי', '050-1234567', 'israel@example.com', opts(LISTS.category)[0]?.value || 'משרדים', opts(LISTS.lead_source)[0]?.value || 'פייסבוק', 'מתעניין', '', '']];
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'לקוחות-לדוגמה.csv';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// the two parts of הגדרות that are not saved with "שמירה" (they act at once)
+function settingsExtrasHTML() {
+  if (!S.data.bcOk) return '';
+  const acc = S.data.mailAccount;
+  return `<section class="form-section" id="import-sec"><h2>טעינת לקוחות מקובץ</h2>
+      <p class="hint">קובץ אקסל או CSV, שורה לכל לקוח. אחרי הבחירה מתאימים את העמודות ורואים מה ייטען, לפני שמשהו נשמר.</p>
+      <p class="hint"><b>חובה:</b> שם, טלפון נייד, מייל, קטגוריית נכס, מאיפה הגיע. <b>לא חובה:</b> טלפון נוסף, חברה, מתעניין / בעלים.</p>
+      <div class="im-drop" id="im-drop">${icon('file')}<span>גוררים קובץ לכאן, או</span>
+        <label class="btn primary">בחירת קובץ<input type="file" id="im-file" accept=".xlsx,.xls,.csv,.ods,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label></div>
+      <button type="button" class="link" id="im-sample">הורדת קובץ לדוגמה</button></section>
+    <section class="form-section" id="mail-sec"><h2>מייל לשליחה לרשימה</h2>
+      ${acc ? `<p class="hint">מיילים לרשימה יוצאים מ־${fmt.ltr(acc.email, '')}.</p><button type="button" class="link danger" id="mail-off">ניתוק</button>`
+        : `<p class="hint">עוד לא מחובר. מחברים פעם אחת את ה־Gmail שלך, ואז אפשר לשלוח מייל אישי לכל לקוח.</p><button type="button" class="btn" id="mail-on">${icon('mail')}חיבור Gmail</button>`}</section>`;
+}
+function mountSettingsExtras() {
+  if (!S.data.bcOk) return;
+  $('#im-file').onchange = (e) => startImport(e.target.files[0]);
+  $('#im-sample').onclick = sampleCsv;
+  const drop = $('#im-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('on'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('on'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('on'); startImport(e.dataTransfer.files[0]); });
+  $('#mail-on')?.addEventListener('click', () => { BC.mailId = null; bcConnectSheet(); });
+  $('#mail-off')?.addEventListener('click', async () => {
+    if (!confirm('לנתק את המייל? אחר כך אי אפשר לשלוח מיילים לרשימה עד שמחברים שוב.')) return;
+    try { await DB.mailDisconnect(); S.data.mailAccount = null; render(); toast('המייל נותק'); } catch (ex) { console.error(ex); toast('הניתוק נכשל. נסי שוב.'); }
+  });
 }
 
 /* ════════════ documents of a property (018): only Leah sees them; never shared ════════════ */
@@ -2830,7 +3390,7 @@ function cardView(module, id) {
         <span>${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</span>
         ${fu ? `<button type="button" class="td-fu-pill" data-ctab="comm">פולואפ <span class="td-when ${fu.fu_date < todayISO() ? 'r' : ''} num">${dm(fu.fu_date)}</span></button>` : ''}</div>
     </div>
-    ${d.is_draft ? `<p class="draft-note">נוצר מהחתמה עם שם וטלפון בלבד. השלימי את שאר הפרטים (✏️) ושמרי, והסימון יוסר.</p>` : ''}
+    ${d.is_draft ? `<p class="draft-note">${d.contact?.import_id ? 'נטען מקובץ עם פרטי קשר בלבד' : 'נוצר מהחתמה עם שם וטלפון בלבד'}. השלימי את שאר הפרטים (✏️) ושמרי, והסימון יוסר.</p>` : ''}
     <div class="tab-strip card-strip" role="tablist" aria-label="הכרטיס">${TABS.map(([k, l, n, hot]) =>
       `<button type="button" role="tab" data-ctab="${k}" aria-selected="${tab === k}">${l}${n ? `<span class="cnt num${hot ? ' hot' : ''}">${n}</span>` : ''}</button>`).join('')}</div>
     <div class="card-pane" role="tabpanel">${tab === 'comm' ? commHTML(module, d)

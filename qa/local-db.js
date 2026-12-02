@@ -255,7 +255,7 @@
         const { contact, ...fields } = p;
         if (!row) { row = { id: p.id, status: 'active', closed_at: null, created_at: now() }; table.push(row); }
         Object.assign(row, fields, { contact_id });
-        if (module === 'lead') row.is_draft = false;
+        row.is_draft = false;   // saving from the form completes a draft (a lead: 010, an owner: 023)
         if (fields.size_min != null && fields.size_max != null && fields.size_min > fields.size_max) throw new Error('size range');
         if (module === 'owner') row.yield_pct = row.monthly_rent && row.asking_price ? Math.round(row.monthly_rent * 12 / row.asking_price * 10000) / 100 : null;
         return { id: p.id, contact_id };
@@ -285,6 +285,55 @@
       if (photos.some(x => !x.path.startsWith(did + '/') || !x.thumb.startsWith(did + '/'))) throw new Error('נתיב תמונה לא תקין');
       const r = db[module].find(x => x.id === did); const previous = r.photos || []; r.photos = clone(photos); return { id: did, previous };
     },
+    // "שליחה לרשימה" + loading clients (023): same rules as the RPCs and the Edge Function "mail"
+    async loadBroadcasts() { await delay(); if (window.PL_TEST_NO_BC) throw Object.assign(new Error('relation "broadcasts" does not exist'), { code: '42P01' });
+      db.broadcasts ||= []; db.bsends ||= [];
+      return { broadcasts: clone([...db.broadcasts].sort((a, b) => b.created_at.localeCompare(a.created_at))), bsends: clone(db.bsends), mailAccount: clone(db.mailAccount || null) }; },
+    async waLog(p) { await delay(); this.calls.push({ waLog: clone(p) }); db.broadcasts ||= []; db.bsends ||= [];
+      if (db.broadcasts.some(b => b.id === p.id)) return null;
+      db.broadcasts.push({ id: p.id, created_at: now(), channel: 'wa', subject: null, body: p.body, n_to: p.to.length });
+      for (const cid of p.to) db.bsends.push({ broadcast_id: p.id, contact_id: cid, status: p.sent.includes(cid) ? 'sent' : 'skipped', error: null, sent_at: p.sent.includes(cid) ? now() : null });
+      return null; },
+    async mailCreate(p) { await delay(); this.calls.push({ mailCreate: clone(p) }); db.broadcasts ||= []; db.bsends ||= [];
+      if (!db.mailAccount) throw new Error('המייל עוד לא מחובר');
+      if (!db.broadcasts.some(b => b.id === p.id)) {
+        db.broadcasts.push({ id: p.id, created_at: now(), channel: 'mail', subject: p.subject, body: p.body, n_to: p.to.length });
+        for (const cid of p.to) { const c = db.contacts.find(x => x.id === cid); db.bsends.push({ broadcast_id: p.id, contact_id: cid, status: c?.email && !c.mail_optout_at ? 'pending' : 'skipped', error: null, sent_at: null }); }
+      }
+      return { id: p.id, pending: db.bsends.filter(s => s.broadcast_id === p.id && s.status === 'pending').length }; },
+    async mailSendBatch(bid) { await delay(); this.calls.push({ mailSend: bid });
+      if (!db.mailAccount) throw Object.assign(new Error('המייל לא מחובר'), { code: 'NO_MAIL' });
+      const limit = window.PL_TEST_MAIL_LIMIT;   // a number: how many Google lets through before "daily limit"
+      let stopped = null;
+      for (const s of db.bsends.filter(x => x.broadcast_id === bid && x.status === 'pending').slice(0, 8)) {
+        if (limit != null && db.bsends.filter(x => x.status === 'sent' && x.broadcast_id === bid).length >= limit) { stopped = 'limit'; break; }
+        const c = db.contacts.find(x => x.id === s.contact_id), b = db.broadcasts.find(x => x.id === bid);
+        (db.mailOut ||= []).push({ to: c.email, subject: b.subject.replace(/\{שם\}/g, c.name.split(' ')[0]), body: b.body.replace(/\{שם\}/g, c.name.split(' ')[0]) });
+        Object.assign(s, { status: 'sent', sent_at: now() });
+      }
+      const cnt = { sent: 0, failed: 0, skipped: 0, pending: 0, sending: 0 }; for (const s of db.bsends) if (s.broadcast_id === bid) cnt[s.status]++;
+      return { ...cnt, stopped }; },
+    async mailAuthBegin() { this.calls.push({ mailAuth: true }); return 'a'.repeat(64); },
+    async mailDisconnect() { db.mailAccount = null; },
+    mailStartUrl: (state) => `about:blank#gmail-${state.slice(0, 4)}`,
+    async importContacts(p) { await delay(); this.calls.push({ import: clone(p) });
+      if (db.contacts.some(c => c.import_id === p.id)) return { added: db.contacts.filter(c => c.import_id === p.id).length, skipped: 0 };
+      let added = 0, skipped = 0;
+      const optOf = (key, v) => db.options.find(o => o.list_key === key && o.value.trim().toLowerCase() === v.trim().toLowerCase())
+        || (db.options.push({ id: id(), list_key: key, value: v.trim(), sort: 999, created_at: now() }), db.options[db.options.length - 1]);
+      for (const x of p.rows) {
+        const phone = norm(x.phone); if (db.contacts.some(c => c.phone === phone)) { skipped++; continue; }
+        const cat = optOf('category', x.cat), src = optOf('lead_source', x.src);
+        const c = { id: id(), phone, name: x.name, entity_type: x.company ? 'company' : 'private', company_name: x.company || null, email: x.email, phone2: x.phone2 || null,
+          lead_source_id: src.id, import_id: p.id, created_at: now() };
+        db.contacts.push(c);
+        db[x.type || p.type].push({ id: id(), contact_id: c.id, is_draft: true, category_ids: [cat.id], status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal() });
+        added++;
+      }
+      return { added, skipped }; },
+    async importUndo(iid) { await delay(); const ids = db.contacts.filter(c => c.import_id === iid).map(c => c.id);
+      db.lead = db.lead.filter(d => !ids.includes(d.contact_id)); db.owner = db.owner.filter(d => !ids.includes(d.contact_id));
+      db.contacts = db.contacts.filter(c => !ids.includes(c.id)); return { removed: ids.length }; },
     _db: db,
   };
 })();

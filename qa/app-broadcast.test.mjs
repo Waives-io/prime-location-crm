@@ -1,0 +1,276 @@
+// Headless QA of "שליחה לרשימה" and loading clients from a file (023), phone size (375px):
+// the button in the list, filters + ticks, the message (+ שם פרטי, + חתימה, preview), WhatsApp one by one + its log,
+// the card lines, Gmail connect (draft kept), personal emails + Google's daily limit + "המשך שליחה",
+// CSV and Excel import (column guess, check, new category, duplicates, load as drafts, undo), and the app while 023 is not run.
+// Needs the internet for SheetJS (cdn.sheetjs.com). Usage: node app-broadcast.test.mjs [--shots]
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const SHOTS = fileURLToPath(new URL('./screens/', import.meta.url));
+const shots = process.argv.includes('--shots');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png' };
+const server = createServer(async (req, res) => {
+  const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[\\/]+/, '') || 'index.html';
+  try { const body = await readFile(join(ROOT, p)); res.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(0, '127.0.0.1');
+await new Promise(r => server.once('listening', r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', hasTouch: true });
+await ctx.addInitScript(() => { window.PL_APP = { govmapToken: '', features: { signing: true } }; });
+await ctx.addInitScript({ path: fileURLToPath(new URL('./local-db.js', import.meta.url)) });
+// seed: Yossi and Mirav have an email, David has none; a 4th lead with an email; Gmail connected only when the test says so
+await ctx.addInitScript(() => {
+  const db = PL_TEST_DB._db, [yossi, mirav, david] = db.contacts;
+  yossi.email = 'yossi@example.com'; mirav.email = 'mirav@example.com';
+  db.lead[2].status = 'active';   // David's lead back to active, so he is in the list
+  const src = db.options.find(o => o.list_key === 'lead_source'); if (src) { yossi.lead_source_id = src.id; }
+  db.contacts.push({ id: '11111111-0000-4000-8000-000000000004', phone: '053-1110004', name: 'רונית שמש', entity_type: 'private', email: 'ronit@example.com', created_at: new Date().toISOString() });
+  db.lead.push({ id: '11111111-0000-4000-8000-0000000000d4', contact_id: '11111111-0000-4000-8000-000000000004', lead_date: '2026-11-01', status: 'active', closed_at: null, custom: {}, created_at: '2026-11-01T08:00:00Z' });
+  try { if (sessionStorage.getItem('qa-mail')) db.mailAccount = { email: 'leah@example.com', connected_at: new Date().toISOString() }; } catch {}
+  window.PL_TEST_NO_BC = (() => { try { return !!sessionStorage.getItem('qa-no-bc'); } catch { return false; } })();
+});
+await ctx.route(/openstreetmap|tile/, r => r.fulfill({ status: 204, body: '' }));
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+await page.route(/wa\.me/, r => r.fulfill({ status: 204, body: '' }));
+ctx.on('page', p => { if (p !== page) p.close(); });   // WhatsApp opens in a new tab: closed
+
+let pass = 0;
+const ok = (n) => { pass++; console.log('  ✓', n); };
+const shot = async (name, full = false) => { if (shots) { await mkdir(SHOTS, { recursive: true }); await page.waitForTimeout(300); await page.screenshot({ path: SHOTS + name + '.png', fullPage: full }); } };
+const noHScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+const waitToast = (re) => page.waitForFunction((s) => new RegExp(s).test(document.querySelector('#toast.show')?.textContent || ''), re.source, { timeout: 8000 });
+const names = () => page.$$eval('.bc-rows li b', ls => ls.map(l => l.firstChild.textContent.trim()));
+const calls = () => page.evaluate(() => PL_TEST_DB.calls);
+const fileOf = (name, text) => ({ name, mimeType: 'text/csv', buffer: Buffer.from('﻿' + text, 'utf8') });
+
+try {
+  await page.goto(BASE + '#/m/lead');
+  await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234');
+  await page.click('button[type=submit]'); await page.waitForSelector('.bc-send');
+
+  // ── the list: one button, the count ──
+  assert.equal(await page.locator('a.bc-send').count(), 1);
+  assert.match(await page.textContent('.bc-bar'), /\d/);
+  ok('clients list: one "שליחה לרשימה" button and a count');
+
+  // ── step 1: recipients ──
+  await page.click('a.bc-send'); await page.waitForSelector('.bc-rows');
+  assert.deepEqual((await names()).sort(), ['דוד לוי', 'יוסי אברהם', 'רונית שמש'].sort());
+  assert.match(await page.textContent('.bc-rows'), /אין מייל/);
+  await page.click('[data-ft="owner"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 4);
+  assert.ok((await names()).includes('מירב כהן'));
+  ok('step 1: leads by default, "בעלים" adds owners, "אין מייל" shown');
+  await page.click('[data-ft="lead"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 1);
+  await page.click('[data-ft="owner"]'); await page.waitForSelector('.toast.show, #toast.show');
+  assert.equal(await page.locator('.bc-rows li').count(), 1);
+  ok('at least one type stays on');
+  await page.click('[data-ft="lead"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 4);
+  await page.click('[data-fa]'); await page.waitForSelector('.bc-rows li.state');
+  await page.click('[data-fa]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 4);
+  ok('active / archive filter');
+  await page.click('[data-fs="srcs"]'); await page.waitForSelector('#src-form');
+  await page.locator('#src-form input').first().check(); await page.click('#src-form button[type=submit]');
+  await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 1);
+  assert.deepEqual(await names(), ['יוסי אברהם']);
+  await page.click('[data-fs="srcs"]'); await page.click('#src-clear'); await page.click('#src-form button[type=submit]');
+  await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 4);
+  ok('source filter (sheet, clear)');
+  await page.click('[data-ft="owner"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 3);
+  await page.locator('.bc-rows input[aria-label="רונית שמש"]').uncheck();
+  await page.waitForFunction(() => /נבחרו\s*2\s*מתוך\s*3/.test(document.querySelector('.bc-sel').textContent));
+  assert.ok(await noHScroll());
+  await shot('bc-1-recipients');
+  ok('untick one: 2 of 3, no horizontal scroll');
+
+  // ── step 2: the message ──
+  await page.click('#bc-next'); await page.waitForSelector('#bc-txt');
+  assert.ok(await page.isDisabled('#bc-send'));
+  await page.fill('#bc-txt', 'היי '); await page.click('[data-ins="{שם}"]'); await page.type('#bc-txt', ', חג שמח!'); await page.click('.bc-ins [data-ins]:nth-child(2)');
+  assert.equal(await page.inputValue('#bc-txt'), 'היי {שם}, חג שמח!\nליאה, פריים לוקיישן');
+  assert.match(await page.textContent('#bc-pv'), /^היי (דוד|יוסי), חג שמח!/);
+  assert.match(await page.textContent('#bc-send'), /\(2\)/);
+  await shot('bc-2-message');
+  ok('step 2: + שם פרטי, + חתימה, preview with the first name');
+
+  // mail: David has no email → warning + the WhatsApp way out; subject needed
+  await page.click('[data-ch="mail"]'); await page.waitForSelector('#bc-subj');
+  assert.match(await page.textContent('.bc-warn'), /ל־1 מהנבחרים אין מייל.*דוד לוי/s);
+  assert.ok(await page.isDisabled('#bc-send'));
+  await page.fill('#bc-subj', '{שם}, עדכון'); assert.ok(!(await page.isDisabled('#bc-send')));
+  assert.match(await page.textContent('#bc-pv'), /יוסי, עדכון[\s\S]*להסרה מהרשימה/);
+  assert.match(await page.textContent('#bc-send'), /שליחת 1 מיילים/);
+  ok('mail: no-email warning, subject required, preview with the unsubscribe line');
+  await page.click('.bc-warn [data-ch="wa"]'); await page.waitForSelector('#bc-send:has-text("וואטסאפ")');
+  ok('"לשלוח לכולם בוואטסאפ במקום" switches back');
+
+  // ── step 3: WhatsApp one by one ──
+  await page.click('#bc-send'); await page.waitForSelector('.bc-wacard');
+  const first = await page.textContent('.bc-wacard h2');
+  assert.match(await page.getAttribute('#wa-open', 'href'), /wa\.me\/972\d+\?text=/);
+  assert.equal(await page.textContent('#wa-next'), 'הבא');
+  await page.click('#wa-open'); await page.waitForSelector('#wa-next:text-is("נשלח, לבא בתור")');
+  await page.click('#wa-next'); await page.waitForFunction((n) => document.querySelector('.bc-wacard h2')?.textContent !== n, first);
+  await page.click('#wa-skip'); await page.waitForSelector('.bc-ok');
+  assert.match(await page.textContent('.bc-st'), /✓ נשלח[\s\S]*דולג/);
+  await shot('bc-3-wa');
+  await page.click('#wa-fin'); await waitToast(/נרשם: וואטסאפ ל־1/);
+  assert.match(page.url(), /#\/m\/lead$/);
+  const wa = (await calls()).find(c => c.waLog).waLog;
+  assert.equal(wa.to.length, 2); assert.equal(wa.sent.length, 1);
+  ok('WhatsApp: open → "נשלח, לבא בתור", skip, finish logs 1 sent of 2');
+  const lines = await page.evaluate(() => [...new Set(S.data.lead.map(d => d.contact_id))].map(id => bcLinesOf(id).length));
+  assert.equal(lines.reduce((a, b) => a + b, 0), 1);
+  ok('the card "תקשורת" gets one line for the one who got it');
+
+  // log: "שליחות קודמות"
+  await page.click('a.bc-send'); await page.click('#bc-log'); await page.waitForSelector('.bc-log li');
+  assert.match(await page.textContent('.bc-log'), /וואטסאפ · נשלח ל־1/);
+  await page.click('.bc-log [data-b]'); await page.waitForSelector('#lg-back');
+  assert.match(await page.textContent('#dlg .bc-st'), /✓ נשלח[\s\S]*לא נשלח/);
+  assert.equal(await page.locator('#lg-go').count(), 0);
+  await page.click('#lg-back'); await page.click('#lg-x');
+  ok('"שליחות קודמות": the list and who got it');
+
+  // leaving mid-way logs automatically
+  await page.click('#bc-next'); await page.fill('#bc-txt', 'בדיקה {שם}'); await page.click('#bc-send'); await page.waitForSelector('.bc-wacard');
+  await page.click('#wa-open'); await page.click('#wa-next');
+  await page.evaluate(() => { location.hash = '#/m/owner'; });
+  await page.waitForFunction(() => PL_TEST_DB.calls.filter(c => c.waLog).length === 2 && S.data.broadcasts.length === 2, null, { timeout: 5000 });
+  ok('leaving the WhatsApp screen logs what was sent');
+
+  // ── mail: not connected → connect sheet, the draft is kept for the way back ──
+  await page.evaluate(() => { location.hash = '#/m/lead'; }); await page.click('a.bc-send'); await page.click('#bc-next');
+  await page.click('[data-ch="mail"]'); await page.fill('#bc-subj', '{שם}, נכסים חדשים'); await page.fill('#bc-txt', 'שלום {שם}');
+  await page.click('#bc-send'); await page.waitForSelector('#g-go');
+  await shot('bc-4-connect');
+  await page.evaluate(() => { PL_TEST_DB.mailStartUrl = () => '#/settings'; });
+  await page.click('#g-go'); await page.waitForFunction(() => location.hash === '#/settings');
+  const draft = await page.evaluate(() => JSON.parse(sessionStorage.getItem('pl-bc-draft')));
+  assert.equal(draft.subj, '{שם}, נכסים חדשים'); assert.equal(draft.ch, 'mail');
+  ok('mail without Gmail: connect sheet, the message is kept');
+  // back from Google (?mail=ok): the db now has the account (reload re-seeds it)
+  await page.evaluate(() => sessionStorage.setItem('qa-mail', '1'));
+  await page.goto(BASE + '?mail=ok#/settings'); await page.waitForSelector('#bc-subj');
+  assert.equal(await page.inputValue('#bc-subj'), '{שם}, נכסים חדשים');
+  assert.ok(!/mail=ok/.test(page.url()));
+  await waitToast(/המייל חובר: leah@example.com/);
+  ok('back from Google: "המייל חובר", back to the same message');
+
+  // ── personal emails, then Google's daily limit and "המשך שליחה" ──
+  await page.click('#bc-send'); await page.waitForSelector('#mp-go');
+  assert.match(await page.textContent('#dlg h2'), /לשלוח 2 מיילים\?/);
+  await page.evaluate(() => { window.PL_TEST_MAIL_LIMIT = 1; });
+  await page.click('#mp-go'); await waitToast(/גוגל הגביל את השליחה להיום\. 1 ממתינים/);
+  let out = await page.evaluate(() => PL_TEST_DB._db.mailOut);
+  assert.equal(out.length, 1); assert.match(out[0].subject, /^(יוסי|רונית|מירב), נכסים חדשים$/); assert.ok(!/\{שם\}/.test(out[0].body));
+  ok('2 personal emails: the first goes, Google\'s limit stops the second');
+  await page.evaluate(() => { window.PL_TEST_MAIL_LIMIT = null; });
+  await page.click('#bc-log'); await page.click('.bc-log [data-b]'); await page.waitForSelector('#lg-go');
+  assert.match(await page.textContent('#lg-go'), /המשך שליחה \(1\)/);
+  await page.click('#lg-go'); await waitToast(/נשלחו 2 מיילים/);
+  out = await page.evaluate(() => PL_TEST_DB._db.mailOut); assert.equal(out.length, 2);
+  assert.equal(new Set(out.map(o => o.to)).size, 2);
+  ok('"המשך שליחה" sends the rest, each one once');
+
+  // ── settings: the mail section, disconnect ──
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#mail-sec');
+  assert.match(await page.textContent('#mail-sec'), /leah@example\.com/);
+  page.once('dialog', d => d.accept()); await page.click('#mail-off'); await page.waitForSelector('#mail-on');
+  ok('settings: shows the connected Gmail, disconnect');
+
+  // ── import: CSV ──
+  const csv = ['שם,טלפון נייד,מייל,קטגוריית נכס,מאיפה הגיע,חברה,טלפון נוסף',
+    'אבי בדיקה,050-2220001,AVI@Example.com,  רכב ,פייסבוק,אבי בע"מ,08-6812345',
+    'יוסי כפול,054-1110001,y@example.com,רכב,פייסבוק,,',
+    'בלי מייל,050-2220002,,רכב,פייסבוק,,',
+    'שרה חדשה,+972 52 2220003,sara@example.com,חניון,שלט,,',
+    'כפולה בקובץ,050-2220001,x@example.com,רכב,פייסבוק,,'].join('\r\n');
+  await page.setInputFiles('#im-file', fileOf('לקוחות.csv', csv)); await page.waitForSelector('[data-map]', { timeout: 20000 });
+  const map = await page.$$eval('[data-map]', s => s.map(x => x.value));
+  assert.deepEqual(map, ['name', 'phone', 'email', 'cat', 'src', 'company', 'phone2']);
+  assert.match(await page.textContent('.im-file'), /לקוחות\.csv/);
+  assert.ok(await noHScroll());
+  await shot('im-1-map', true);
+  ok('CSV: columns guessed (name, phone, email, category, source, company, phone 2)');
+  await page.selectOption('[data-map="2"]', ''); await page.waitForSelector('#im-next[disabled]');
+  assert.match(await page.textContent('.bc-warn'), /מייל/);
+  await page.selectOption('[data-map="2"]', 'email'); await page.click('[data-ty="lead"]');
+  await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  assert.match(await page.textContent('.im-sum'), /2\s*ייטענו[\s\S]*2[\s\S]*כבר באפליקציה[\s\S]*1[\s\S]*לא ייטענו/);
+  assert.match(await page.textContent('.im-new'), /חניון[\s\S]*שלט/);
+  ok('check: 2 to load, 2 duplicates skipped, 1 missing the email, new category + source listed');
+  await page.locator('[data-add="addCat"]').uncheck(); await page.waitForFunction(() => /1\s*ייטענו/.test(document.querySelector('.im-sum').textContent));
+  await page.locator('[data-add="addCat"]').check(); await page.waitForFunction(() => /2\s*ייטענו/.test(document.querySelector('.im-sum').textContent));
+  await shot('im-2-check', true);
+  ok('unticking a new category holds back its rows');
+  await page.click('#im-load'); await page.waitForSelector('.bc-ok'); await waitToast(/נטענו 2 לקוחות/);
+  const imp = (await calls()).find(c => c.import).import;
+  assert.equal(imp.rows.length, 2);
+  const avi = imp.rows.find(r => r.name === 'אבי בדיקה'), sara = imp.rows.find(r => r.name === 'שרה חדשה');
+  assert.equal(avi.email, 'avi@example.com'); assert.equal(avi.company, 'אבי בע"מ'); assert.equal(sara.phone, '052-2220003'); assert.equal(sara.cat, 'חניון');
+  const db1 = await page.evaluate(() => ({ c: PL_TEST_DB._db.contacts.filter(c => c.import_id).map(c => c.entity_type), cat: PL_TEST_DB._db.options.some(o => o.value === 'חניון'),
+    drafts: PL_TEST_DB._db.lead.filter(d => d.is_draft).length }));
+  assert.deepEqual(db1.c.sort(), ['company', 'private']); assert.ok(db1.cat); assert.equal(db1.drafts, 2);
+  await shot('im-3-done');
+  ok('load: 2 drafts (company / private), email lower-cased, +972 normalised, "חניון" added');
+  await page.click('#toast .toast-act'); await waitToast(/הטעינה בוטלה: 2 לקוחות הוסרו/);
+  assert.equal(await page.evaluate(() => PL_TEST_DB._db.contacts.filter(c => c.import_id).length), 0);
+  await page.waitForFunction(() => /2\s*ייטענו/.test(document.querySelector('.im-sum')?.textContent || ''));
+  ok('undo removes them and goes back to the check of the same file');
+  await page.click('#im-load'); await page.waitForSelector('#im-list');
+  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead');
+  assert.match(await page.textContent('.main'), /אבי בדיקה/);
+  ok('"לרשימת הלקוחות" opens the drafts with the new clients');
+
+  // ── import: Excel with a type column (owners) ──
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
+  const xlsx = await page.evaluate(() => { const ws = XLSX.utils.aoa_to_sheet([['לקוחות פריים'], [], ['שם לקוח', 'נייד', 'דוא"ל', 'סוג נכס', 'מקור', 'סוג לקוח'],
+    ['גיל אקסל', '0541239999', 'gil@example.com', 'רכב', 'פייסבוק', 'בעלים'], ['נוי אקסל', '0541238888', 'noy@example.com', 'רכב', 'פייסבוק', 'זר']]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'א'); return Array.from(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))); });
+  await page.setInputFiles('#im-file', { name: 'בעלים.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(xlsx) });
+  await page.waitForSelector('[data-map]');
+  assert.deepEqual(await page.$$eval('[data-map]', s => s.map(x => x.value)), ['name', 'phone', 'email', 'cat', 'src', 'type']);
+  assert.equal(await page.locator('[data-ty]').count(), 0);
+  await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  assert.match(await page.textContent('.im-rows'), /גיל אקסל[\s\S]*בעלים[\s\S]*נוי אקסל[\s\S]*סוג "זר" לא מוכר/);
+  await page.click('#im-load'); await page.waitForSelector('#im-list');
+  assert.equal(await page.evaluate(() => PL_TEST_DB._db.owner.filter(d => d.is_draft).length), 1);
+  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/owner');
+  ok('Excel: title rows skipped, a type column (בעלים → owner draft, unknown type held back)');
+
+  // a bad file
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
+  await page.setInputFiles('#im-file', fileOf('ריק.csv', 'שם,טלפון\r\n'));
+  await waitToast(/אין שורות של לקוחות/);
+  ok('an empty file: a clear message');
+  assert.ok(await noHScroll());
+
+  // ── 023 not run: no button, no settings sections, the rest works ──
+  await page.evaluate(() => sessionStorage.setItem('qa-no-bc', '1'));
+  await page.goto(BASE + '?fresh=1#/m/lead'); await page.waitForSelector('.main .content');
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('a.bc-send').count(), 0);
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(500);
+  assert.equal(await page.locator('#import-sec, #mail-sec').count(), 0);
+  await page.evaluate(() => { location.hash = '#/send'; }); await page.waitForTimeout(400);
+  assert.ok(!/#\/send/.test(page.url()) || await page.locator('.bc-rows').count() === 0);
+  ok('before SQL 023: no button, no settings sections, #/send does not open');
+
+  assert.deepEqual(errors, []);
+  ok('no console errors');
+  console.log(`\nall ${pass} checks passed`);
+} catch (e) {
+  console.error('\nFAILED:', e.message); await page.screenshot({ path: fileURLToPath(new URL('./screens/_fail-broadcast.png', import.meta.url)) }).catch(() => {});
+  console.error('errors:', errors); process.exitCode = 1;
+} finally { await browser.close(); server.close(); }

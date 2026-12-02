@@ -54,8 +54,6 @@ const shot = async (name, full = false) => { if (shots) { await mkdir(SHOTS, { r
 const text = (sel) => page.locator(sel).innerText();
 const fill = async (sel, v) => { await page.fill(sel, v); await page.locator(sel).blur(); };
 const radio = (name, value) => page.locator(`label:has(> input[name="${name}"][value="${value}"])`).click();
-// compact round: the list's status is a small menu (פעילים / ארכיון / טיוטות); a card's actions live in its ⋮ menu; "+" sits next to the tabs
-const status = async (label) => { await page.click('#st-btn'); await page.click(`.pop [role=menuitemradio]:has-text("${label}")`); };
 const cardMenu = async (label) => { await page.evaluate(() => scrollTo(0, 0)); await page.click('#card-menu'); await page.click(`.pop button:has-text("${label}")`); };
 const newDeal = async (module) => { await page.evaluate((m) => { location.hash = '#/m/' + m; }, module); await page.click('.add-btn'); await page.waitForSelector('#deal-form'); };
 
@@ -98,22 +96,23 @@ try {
   /* ── list, archive, search ── */
   await page.click('.bottom-nav .nav-clients');
   await page.waitForSelector('#rows li a');
-  assert.equal(await page.locator('#rows li a').count(), 2);
+  assert.equal(await page.locator('#rows li a').count(), 3);   // 2 active + 1 archived
   assert.equal(await page.locator('.bottom-nav a[aria-current=page]').innerText(), 'לקוחות');
   assert.equal(await page.getAttribute('.list-bar [role=tab][aria-selected=true]', 'href'), '#/m/lead');
   await shot('03-list');
-  await status('ארכיון');
-  assert.equal(await page.locator('#rows li a').count(), 1);
+  assert.equal(await page.locator('#st-btn').count(), 0);   // no "פעילים / ארכיון" filter: everyone is listed
+  assert.equal(await page.locator('#rows .row-chip:text-is("ארכיון")').count(), 1);
   await shot('04-archive');
   await page.fill('#q', 'לוי'); assert.equal(await page.locator('#rows li a').count(), 1);
-  await status('פעילים');
-  assert.equal(await page.locator('#rows li a').count(), 1);
-  assert.equal(await page.locator('#rows .row-chip').innerText(), 'ארכיון');
+  assert.match(await text('#rows'), /מתעניין[\s\S]*ארכיון|ארכיון[\s\S]*מתעניין/);
   await page.fill('#q', 'אין כזה'); assert.match(await text('#rows'), /לא נמצאו תוצאות/);
   await page.fill('#q', '0541110001'); assert.equal(await page.locator('#rows li a').count(), 2);
   await page.fill('#q', 'אברהם לוגיסטיקה'); assert.equal(await page.locator('#rows li a').count(), 2);
+  await page.fill('#q', 'מירב');   // an owner, searched from the leads tab
+  assert.equal(await page.locator('#rows li a').count(), 1); assert.match(await page.getAttribute('#rows li a', 'href'), /^#\/m\/owner\//);
+  assert.match(await text('#rows'), /בעלים/);
   await page.fill('#q', '');
-  ok('list: tabs; search covers active + archive (archived row marked "ארכיון"); name, phone, company; empty state');
+  ok('list: no status filter (archived row marked "ארכיון"); one search for leads AND owners, each row marked; name, phone, company; empty state');
   assert.deepEqual((await page.locator('.bottom-nav a').allInnerTexts()).map(s => s.trim()), ['היום', 'יומן', 'התאמות', 'לקוחות', 'הגדרות']);
   assert.equal(await page.locator('.add-btn').innerText(), 'מתעניין'); assert.equal(await page.locator('.fab, .nav-new, .new-top').count(), 0);
   ok('phone: bottom bar היום · התאמות · לקוחות · הגדרות; one "+ מתעניין" next to the tabs (no big "+ חדש")');
@@ -127,18 +126,16 @@ try {
   await page.waitForSelector('.card-meta .chip.active');
   ok('card ⋮ → "סגירת עסקה" → reason → archived; "ביטול" in the toast brings it back');
   await page.click('.back'); await page.waitForSelector('#rows li.deal-row');
-  await status('ארכיון');
-  await page.locator('#rows li.deal-row a').first().click(); await page.waitForSelector('#card-menu');
+  await page.locator('#rows li.deal-row:has(.row-chip:text-is("ארכיון")) a').first().click(); await page.waitForSelector('#card-menu');
   await cardMenu('החזרה לפעילות');
   await page.waitForSelector('.card-meta .chip.active');
   await page.click('.back'); await page.waitForSelector('#rows');
-  await status('פעילים');
   assert.equal(await page.locator('#rows li.deal-row').count(), 3);
   await page.locator('#rows li.deal-row a').nth(2).click(); await page.waitForSelector('#card-menu');
   await cardMenu('סגירת עסקה'); await page.click('dialog button:has-text("נסגרה")');
   await page.waitForSelector('.card-meta .chip.archived');
   await page.click('.back'); await page.waitForSelector('#rows');
-  assert.equal(await page.locator('#rows li.deal-row').count(), 2);
+  assert.equal(await page.locator('#rows li.deal-row').count(), 3); assert.equal(await page.locator('#rows .row-chip:text-is("ארכיון")').count(), 1);
   ok('archived card: ⋮ → "החזרה לפעילות" restores it');
 
   /* ── new lead: validation ── */

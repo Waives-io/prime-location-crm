@@ -1243,7 +1243,7 @@ const DB = window.PL_TEST_DB || supabaseDB();
 /* ════════════ state ════════════ */
 const S = {
   session: null, data: null, loadError: null,
-  list: { lead: { tab: 'active', q: '', cats: [] }, owner: { tab: 'active', q: '', cats: [] } },
+  list: { lead: { tab: 'all', q: '', cats: [] }, owner: { tab: 'all', q: '', cats: [] } },
 };
 // hidden ("removed") values stay readable on old deals, and selectable only on a deal that already uses them
 const opts = (key, keepId) => (S.data?.options || []).filter(o => o.list_key === key && (!o.hidden || o.id === keepId));
@@ -2412,20 +2412,20 @@ const byProjectThenDate = (a, b) => { const pa = projectKey(a), pb = projectKey(
 const draftCount = (m) => deals(m).filter(d => d.is_draft && d.status === 'active').length;
 function listView(module) {
   const st = S.list[module], M = MODULES[module], draftCount_ = () => draftCount(module);
-  if (st.tab === 'drafts' && !draftCount_()) st.tab = 'active';
-  const nActive = (k) => deals(k).filter(d => d.status === 'active' && !d.is_draft).length;
-  const STATUS = { active: 'פעילים', archive: 'ארכיון', drafts: 'טיוטות' };
+  // no "פעילים / ארכיון" filter (Galli 2026-12-02): everyone is listed, an archived one carries a "ארכיון" chip.
+  // Drafts (from a signing or a file) get their own toggle while there are any.
+  if (st.tab === 'drafts' && !draftCount_()) st.tab = 'all';
   // the clients screen: a flat tab strip (leads | owners) with a small "+" for the tab that is open (compact round)
   const html = `${topbar('לקוחות', '', undefined, `<a class="btn primary add-btn top-act" href="#/m/${module}/new">${icon('plus')}${module === 'lead' ? 'מתעניין' : 'בעלים'}</a>`)}
   <div class="content">
     <div class="list-bar">
       <div class="tab-strip" role="tablist" aria-label="סוג לקוח">${Object.entries(MODULES).map(([k, m]) =>
-        `<a role="tab" href="#/m/${k}" aria-selected="${k === module}">${m.title}<span class="cnt num">${nActive(k)}</span></a>`).join('')}</div>
+        `<a role="tab" href="#/m/${k}" aria-selected="${k === module}">${m.title}<span class="cnt num">${deals(k).length}</span></a>`).join('')}</div>
     </div>
     <div class="list-tools">
-      <input class="input search" id="q" type="search" placeholder="חיפוש" value="${esc(st.q)}"
-        aria-label="${module === 'owner' && FEATURES.signing ? 'חיפוש: שם, טלפון, חברה, כתובת, מס׳ הסכם' : 'חיפוש: שם, טלפון, חברה, כתובת'}">
-      <button type="button" class="fchip${st.tab !== 'active' ? ' on' : ''}" id="st-btn" aria-haspopup="menu" aria-expanded="false">${STATUS[st.tab]}${st.tab === 'drafts' ? ` (${draftCount_()})` : ''}${icon('down')}</button>
+      <input class="input search" id="q" type="search" placeholder="חיפוש במתעניינים ובבעלים" value="${esc(st.q)}"
+        aria-label="חיפוש במתעניינים ובבעלים: שם, טלפון, חברה, כתובת${FEATURES.signing ? ', מס׳ הסכם' : ''}">
+      ${draftCount_() ? `<button type="button" class="fchip${st.tab === 'drafts' ? ' on' : ''}" id="st-btn" aria-pressed="${st.tab === 'drafts'}">טיוטות (${draftCount_()})</button>` : ''}
       <div id="cat-filter"></div>
     </div>
     ${S.data.bcOk ? `<div class="bc-bar"><span class="meta" id="rows-n" aria-live="polite"></span><a class="bc-send" href="#/send" data-from="${module}">${icon('send')}שליחה לרשימה</a></div>` : ''}
@@ -2435,39 +2435,38 @@ function listView(module) {
   const mount = () => {
     const draw = () => {
       const q = st.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
-      // a search looks in all records (active + archive); without a search the tab filters
-      let rows = deals(module)
-        .filter(d => q || (st.tab === 'drafts' ? d.is_draft && d.status === 'active' : (st.tab === 'active') === (d.status === 'active')))
-        .filter(d => !q || dealSearchText(d).includes(q) || (qd.length >= 3 && dealSearchText(d).includes(qd)));
-      const base = rows;
-      rows = rows.filter(d => catsMatch(d, st.cats))
-        .sort(module === 'owner' ? byProjectThenDate : byDate(module));
+      // a search looks in leads AND owners (she does not always remember which one); without a search: this tab, drafts toggle
+      const hit = (d) => dealSearchText(d).includes(q) || (qd.length >= 3 && dealSearchText(d).includes(qd));
+      const pool = q ? ['lead', 'owner'].flatMap(m => deals(m).filter(hit).map(d => ({ m, d })))
+        : deals(module).filter(d => st.tab !== 'drafts' || (d.is_draft && d.status === 'active')).map(d => ({ m: module, d }));
+      const base = pool.map(x => x.d);
+      const items = pool.filter(x => catsMatch(x.d, st.cats))
+        .sort((a, b) => q ? (a.m !== b.m ? (a.m === module ? -1 : 1) : byDate(a.m)(a.d, b.d)) : (module === 'owner' ? byProjectThenDate : byDate(module))(a.d, b.d));
+      const rows = items.map(x => x.d), modOf = new Map(items.map(x => [x.d.id, x.m]));
       const ul = $('#rows'); if (!ul) return; // list no longer on screen (e.g. undo from elsewhere)
-      const rn = $('#rows-n'); if (rn) rn.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? M.one : M.title}` : '';
+      const rn = $('#rows-n'); if (rn) rn.textContent = !rows.length ? '' : q ? `${rows.length} תוצאות` : `${rows.length} ${rows.length === 1 ? M.one : M.title}`;
       const last = new Map(); for (const c of todayOn() ? S.data.calls : []) if (!(last.get(c.contact_id) >= c.at)) last.set(c.contact_id, c.at);
-      const cadence = todaySet()[module];
-      const lastHTML = (d) => { if (!todayOn()) return ''; const lc = last.get(d.contact_id), old = lc && Today.diff(todayISO(), lc) >= cadence;   // same day "היום" lists her
+      const lastHTML = (d) => { if (!todayOn()) return ''; const lc = last.get(d.contact_id), old = lc && Today.diff(todayISO(), lc) >= todaySet()[modOf.get(d.id)];   // same day "היום" lists her
         return `<div class="last-contact${old ? ' old' : ''}">${lc ? `קשר אחרון: ${agoText(lc)}` : 'אין קשר עדיין'}</div>`; };
       $('#cat-filter').innerHTML = catFilterHTML(st.cats); mountCatFilter(st, draw, () => base.map(catIds));
-      const hits = module === 'owner' ? signingHits(q) : [];
+      const hits = q ? signingHits(q) : [];
       if (!rows.length && !hits.length) {
-        ul.innerHTML = `<li class="state">${st.cats.length ? 'אין תוצאות בקטגוריות שנבחרו.' : q ? `לא נמצאו תוצאות ל־"${esc(st.q)}"` : st.tab === 'archive' ? 'אין עסקאות בארכיון.' : `${M.empty} לחצי על "+ ${module === 'lead' ? 'מתעניין' : 'בעלים'}" כדי להוסיף.`}</li>`;
+        ul.innerHTML = `<li class="state">${st.cats.length ? 'אין תוצאות בקטגוריות שנבחרו.' : q ? `לא נמצאו תוצאות ל־"${esc(st.q)}" במתעניינים ובבעלים` : `${M.empty} לחצי על "+ ${module === 'lead' ? 'מתעניין' : 'בעלים'}" כדי להוסיף.`}</li>`;
         return;
       }
-      ul.innerHTML = hits.map(signingHitHTML).join('') + rows.map(d => `<li class="deal-row${d.is_draft ? ' draft' : ''}${module === 'owner' && projectKey(d) ? ' has-project' : ''}" data-id="${d.id}"><a href="#/m/${module}/${d.id}">
+      ul.innerHTML = hits.map(signingHitHTML).join('') + rows.map(d => { const m = modOf.get(d.id);
+        return `<li class="deal-row${d.is_draft ? ' draft' : ''}${m === 'owner' && projectKey(d) ? ' has-project' : ''}" data-id="${d.id}"><a href="#/m/${m}/${d.id}">
         ${d.photos?.length ? `<img class="row-thumb" data-photo="${esc(d.photos[0].thumb)}" alt="">` : ''}
-        <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}</span>
-        <span class="meta">${fmt.ltr(fmt.date(dealDate(module, d)))}</span></div>
-        ${module === 'owner' && projectKey(d) ? `<div class="row-project"><span>פרויקט</span> ${esc(d.project_name)}</div>` : ''}
-        <div class="meta">${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}</a></li>`).join('');
+        <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${q ? ` <span class="chip row-chip mod-chip">${m === 'owner' ? 'בעלים' : 'מתעניין'}</span>` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}</span>
+        <span class="meta">${fmt.ltr(fmt.date(dealDate(m, d)))}</span></div>
+        ${m === 'owner' && projectKey(d) ? `<div class="row-project"><span>פרויקט</span> ${esc(d.project_name)}</div>` : ''}
+        <div class="meta">${rowSummary(m, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}</a></li>`; }).join('');
       Photos.hydrate(ul);
     };
     // row actions (share, duplicate, close, restore) live in the card's ⋮ menu now: a row only opens its card
     $('#rows').onclick = (e) => { const hit = e.target.closest('[data-sg]'); if (hit) openSigning(hit.dataset.sg); };
-    $('#q').oninput = (e) => { st.q = e.target.value; draw(); };
-    $('#st-btn').onclick = (e) => popMenu(e.currentTarget, ['active', 'archive', ...(draftCount_() ? ['drafts'] : [])].map(k => ({
-      label: k === 'drafts' ? `${STATUS[k]} (${draftCount_()})` : STATUS[k], checked: st.tab === k,
-      run: () => { st.tab = k; render(); } })));
+    $('#q').oninput = (e) => { S.list.lead.q = S.list.owner.q = e.target.value; draw(); };   // one search for both tabs
+    $('#st-btn')?.addEventListener('click', () => { st.tab = st.tab === 'drafts' ? 'all' : 'drafts'; render(); });
     draw();
   };
   return { html, mount };

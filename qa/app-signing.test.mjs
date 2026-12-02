@@ -232,9 +232,9 @@ try {
 
   // drafts in the leads list
   await page.goto(BASE + '#/m/lead'); await page.waitForSelector('#rows');
-  await page.click('#st-btn'); assert.match(await page.locator('.pop').innerText(), /טיוטות \(1\)/);
+  assert.equal((await page.locator('#st-btn').innerText()).trim(), 'טיוטות (1)');
   assert.equal(await page.locator('#rows li.deal-row.draft').count(), 1);
-  await page.click('.pop [role=menuitemradio]:has-text("טיוטות")');
+  await page.click('#st-btn');
   await page.waitForFunction(() => document.querySelectorAll('#rows li.deal-row').length === 1);
   assert.match(await page.locator('#rows').innerText(), /רונית בדיקה[\s\S]*טיוטה/);
   await shot('s10-drafts');
@@ -243,7 +243,7 @@ try {
   await page.evaluate(async () => { const l = PL_TEST_DB._db.lead.find(x => x.is_draft); const c = PL_TEST_DB._db.contacts.find(x => x.id === l.contact_id);
     await PL_TEST_DB.saveDeal('lead', { ...l, contact: { phone: c.phone, name: c.name, entity_type: 'private' } }); await reload(); render(); });
   await page.goto(BASE + '#/m/lead'); await page.waitForSelector('#rows');
-  await page.click('#st-btn'); assert.ok(!/טיוטות/.test(await page.locator('.pop').innerText())); await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#st-btn').count(), 0);
   ok('saving the lead clears the draft mark and the filter');
 
   // sharing a property with a lead (014)

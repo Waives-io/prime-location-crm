@@ -857,6 +857,40 @@ body[data-screen=card] .content{padding-top:12px}
 .mt-upb{width:100%;padding:0;border:0;background:none;text-align:start;color:var(--ink);cursor:pointer}.mt-upb small{display:block;color:var(--charcoal)}
 .mt-upb.past b{color:#8A8A85}
 @media (max-width:899px){.cal-head{margin:0 -16px}}
+/* round 7: the "+" of a screen sits in the middle of the top bar; "היום"'s date bar stays put; a meeting from–to */
+.topbar .top-act{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0}
+.td-daybar{position:sticky;z-index:14}
+.td-meets time{flex:0 0 52px;display:flex;flex-direction:column;line-height:1.2}.td-meets time small{font-weight:400;font-size:.8rem}
+/* calendar: the hint of a half hour only with a mouse; a tapped hour shows a one-hour block until the sheet closes; a long press drags */
+.cal-slot:hover{background:none}.cal-slot:hover::after{content:none}
+@media (hover:hover){.cal-slot:hover{background:#FFF8C9}.cal-slot:hover::after{content:'+ ' attr(data-t)}}
+.cal-slot:focus{outline:none}
+.cal-ghost{position:absolute;inset-inline:2px;border-radius:10px;background:#FFF3A6;box-shadow:inset 0 0 0 2px var(--ink);padding:3px 8px;font-size:.85rem;font-weight:700;z-index:3;pointer-events:none}
+.mt-res li.none{padding:10px 12px;color:var(--charcoal);font-size:.9rem}
+.cal-ev{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cal-ev.drag{z-index:5;box-shadow:inset 0 0 0 2px var(--ink),0 8px 18px rgba(0,0,0,.25);opacity:.95}
+.cal-ev .drag-t{position:absolute;inset-inline-end:6px;top:3px;font-size:.78rem;font-weight:800;background:#fff;border-radius:6px;padding:0 5px}
+/* matches: the tabs and the category on one bar; the score filter next to the count */
+.m-bar{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.m-bar .seg{width:auto;flex:none;min-height:44px;padding:2px;border-radius:11px}
+.m-bar .seg label{flex:none;min-width:0;min-height:36px;padding:0 12px;font-size:.88rem}.m-bar .seg label span{min-height:36px;padding:0}
+#m-filters .cat-btn::after{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}
+#m-filters .cat-btn{display:inline-flex;align-items:center;gap:4px}
+#m-filters{flex:1 1 0;min-width:0;display:block;padding:0;border:0}
+#m-filters .cat-filter{margin:0;padding:3px 3px 5px;justify-content:flex-end}
+#m-filters .cat-btn{min-height:40px;padding-inline:12px;font-size:.88rem;box-shadow:2px 2px 0 var(--ink)}
+.m-head{display:flex;align-items:center;gap:8px;margin:8px 2px 6px;border-top:1px solid var(--line);padding-top:10px}
+.m-head #m-count{margin:0;flex:1}
+.m-min{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;padding:0 4px 0 10px;border:1.5px solid var(--line);border-radius:999px;font-size:.85rem;font-weight:700;color:var(--charcoal)}
+.m-min svg.ico{width:16px;height:16px}
+.m-min select{border:0;background:none;font:inherit;font-weight:800;color:var(--ink);min-height:36px;padding:0 2px;cursor:pointer}
+.m-progress.m-dis{background:#fff;box-shadow:none;border-color:var(--line);color:var(--charcoal);font-weight:700}
+/* clients: two clear tabs, the open one filled */
+.list-bar{border-bottom:0;margin-top:4px}
+.list-bar .tab-strip{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:2px solid var(--ink);border-radius:13px;background:var(--surface)}
+.list-bar .tab-strip [role=tab]{justify-content:center;min-height:44px;border:1px solid transparent;border-radius:9px;color:var(--charcoal)}
+.list-bar .tab-strip [role=tab][aria-selected=true]{background:var(--yellow);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--ink);font-weight:800}
+.list-bar .tab-strip [role=tab][aria-selected=true] .cnt{background:#fff;border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1046,7 +1080,7 @@ function supabaseDB() {
     async loadMatches() {
       const [set, dis, prog] = await Promise.all([
         sb.from('app_settings').select('key, value').in('key', ['match_settings', 'price_estimate']),
-        sb.from('match_dismissals').select('lead_deal_id, owner_deal_id, reason'),
+        sb.from('match_dismissals').select('lead_deal_id, owner_deal_id, reason, created_at'),
         sb.from('match_progress').select('lead_deal_id, owner_deal_id, since'),
       ]);
       const rows = must(set) || [], get = (k) => rows.find(r => r.key === k)?.value || null;
@@ -1258,6 +1292,7 @@ const ICON_PATHS = {
   cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M8 15h2M14 15h2M8 18h2"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   // compact round: edit (pencil), ⋮, and the card menu's items
   pen: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   more: '<circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/>',
@@ -1570,7 +1605,7 @@ function meetingsHTML(day) {
   const list = meetsOn(day);
   return `<div class="td-sec"><h2>פגישות (<bdi class="num">${list.length}</bdi>)</h2></div>
     <ul class="td-meets">${list.length ? list.map(m => { const c = contactById(m.contact_id) || {}, name = esc(c.name || '');
-      return `<li class="m ${meetPast(m) ? 'past' : ''}"><button type="button" class="td-meet" data-meet="${m.id}"><time class="num">${m.time}</time><span class="what"><b>${name}</b>
+      return `<li class="m ${meetPast(m) ? 'past' : ''}"><button type="button" class="td-meet" data-meet="${m.id}"><time class="num">${m.time}<small>עד ${meetEnd(m)}</small></time><span class="what"><b>${name}</b>
           ${c.phone ? `<small><bdi dir="ltr" class="num">${esc(c.phone)}</bdi></small>` : ''}<small>${esc(m.place || 'בלי מקום')}</small></span></button>
         ${c.phone ? `<a class="td-mini" href="${Phone.tel(c.phone)}" aria-label="חיוג ל${name}">${icon('phone')}</a>` : ''}
         ${clashOf(m).length ? `<button type="button" class="clash" data-clash="${m.id}" aria-label="חפיפה בשעות" aria-haspopup="dialog">!</button>` : ''}</li>`; }).join('')
@@ -1613,6 +1648,7 @@ function todayView() {
   const mount = () => {
     const body = $('#td-body');
     const toDay = (n) => { TD.day = n; TD.sel.clear(); render(); };
+    $('.td-daybar').style.top = ($('.topbar')?.offsetHeight || 0) + 'px';   // the date stays under the top bar
     $('.td-daybar').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; toDay(+b.dataset.day ? TD.day + (+b.dataset.day) : 0); };
     body.onchange = (e) => {   // a tick: the row is marked, the heading's button counts the ticked rows
       const x = e.target.closest('[data-sel]'); if (!x) return;
@@ -1797,9 +1833,11 @@ function meetingSheet(m0, preset = {}) {
     const q = $('#mt-q'), res = $('#mt-res');
     const show = () => {
       const v = q.value.trim(), digits = v.replace(/\D/g, '');
-      const hits = clientList().filter(x => !v || x.c.name.includes(v) || (digits.length >= 3 && (x.c.phone || '').replace(/\D/g, '').includes(digits))).slice(0, 30);
+      // nothing typed: no list (only "+ לקוח חדש"); the search box is enough to find someone
+      const hits = v ? clientList().filter(x => x.c.name.includes(v) || (digits.length >= 3 && (x.c.phone || '').replace(/\D/g, '').includes(digits))).slice(0, 30) : [];
       res.hidden = false; $('#mt-new').innerHTML = '';
       res.innerHTML = hits.map(x => `<li><button type="button" data-c="${x.c.id}"><b>${esc(x.c.name)}</b> <small>· ${x.module === 'owner' ? 'בעלים' : 'מתעניין'}${(x.module === 'owner' ? x.d.address : leadShort(x.d)) ? ' · ' + esc(x.module === 'owner' ? x.d.address : leadShort(x.d)) : ''}</small></button></li>`).join('')
+        + (v && !hits.length ? '<li class="none">לא נמצא לקוח כזה</li>' : '')
         + `<li><button type="button" class="mt-newc" data-newc>${icon('plus')}לקוח חדש${v && !/\d/.test(v) ? `: ${esc(v)}` : ''}</button></li>`;
     };
     q.oninput = show; q.onfocus = show;
@@ -1961,10 +1999,10 @@ function calView() {
   }
   const blocks = evs.map(e => { const name = esc(contactById(e.m.contact_id)?.name || '');
     const st = `top:${y0(e.a) + 1}px;height:${Math.max(22, (e.b - e.a) / 60 * HH - 3)}px;inset-inline-start:calc(${e.col / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px)`;
-    return `<button type="button" class="cal-ev ${meetPast(e.m) ? 'past' : ''}" data-meet="${e.m.id}" style="${st}"><b>${name}</b>${e.b - e.a >= 60 ? `<small><span class="num">${e.m.time}</span>${e.m.place ? ' · ' + esc(e.m.place) : ''}</small>` : ''}</button>`
+    return `<button type="button" class="cal-ev ${meetPast(e.m) ? 'past' : ''}" data-meet="${e.m.id}" style="${st}"><b>${name}</b>${e.b - e.a >= 60 ? `<small><bdi class="num" dir="ltr">${e.m.time}–${meetEnd(e.m)}</bdi>${e.m.place ? ' · ' + esc(e.m.place) : ''}</small>` : ''}</button>`
       + (clashOf(e.m).length ? `<button type="button" class="clash" data-clash="${e.m.id}" aria-label="חפיפה בשעות" aria-haspopup="dialog" style="top:${y0(e.a) + 3}px;inset-inline-start:calc(${(e.col + 1) / e.n * 100}% - 31px)">!</button>` : ''); }).join('');
   const now = p === today && nowMin() >= H0 * 60 && nowMin() < H1 * 60 ? `<div class="cal-now" style="top:${y0(nowMin())}px"></div>` : '';
-  const html = `${topbar('יומן', null, undefined, `<button type="button" class="cal-add" id="cal-add">${icon('plus')}פגישה</button>`)}
+  const html = `${topbar('יומן', null, undefined, `<button type="button" class="cal-add top-act" id="cal-add">${icon('plus')}פגישה</button>`)}
     <div class="content cal-body" id="cal-body">${head}
       <div class="cal-tl ${Today.weekend(p) ? 'wkend' : ''}" id="cal-tl" style="height:${(H1 - H0) * HH}px">${hours}<div class="cal-evs">${slots}${blocks}</div>${now}</div></div>`;
   const mount = () => {
@@ -1973,20 +2011,64 @@ function calView() {
     const pick = (k) => { CAL.pick = k; CAL.open = false; render(); };
     $('#cal-add').onclick = () => meetingSheet(null, p > today ? { date: p } : {});
     body.onclick = (e) => {
+      if (Date.now() - dragEnd < 500) return;   // the click that ends a drag opens nothing
       const t = e.target.closest('[data-pick],[data-step],[data-go],#cal-mtog,[data-slot],[data-clash],[data-meet]'); if (!t) return;
       const ds = t.dataset;
       if (t.id === 'cal-mtog') { CAL.open = !CAL.open; return render(); }
       if (ds.pick) return pick(ds.pick);
       if ('go' in ds) return pick(today);
       if (ds.step) { CAL.pick = CAL.open ? iso(new Date(y, mo + +ds.step, 1, 12)) : Today.addDays(p, 7 * +ds.step); return render(); }   // the month stays open
-      if (ds.slot) return meetingSheet(null, { date: p, time: ds.slot });
+      if (ds.slot) {   // an hour block (the default length) marks the spot until the sheet closes
+        const g = document.createElement('div'); g.className = 'cal-ghost';
+        g.style.cssText = `top:${y0(toMin(ds.slot)) + 1}px;height:${HH - 3}px`; g.innerHTML = `<bdi dir="ltr" class="num">${ds.slot}–${fromMin(Math.min(toMin(ds.slot) + 60, 1439))}</bdi>`;
+        t.parentNode.append(g); t.blur();
+        meetingSheet(null, { date: p, time: ds.slot });
+        $('#dlg').addEventListener('close', () => g.remove(), { once: true });
+        return;
+      }
       const m = meetById(ds.clash || ds.meet); if (!m) return;
       return ds.clash ? clashTip(t, m) : meetingDetail(m);
     };
     // swipe the hours sideways: left-to-right = the next day (Hebrew reads right to left)
     const tl = $('#cal-tl'); let sw = null;
+    // a long press on a meeting picks it up; drag it up or down (quarter hours) and let go to move it, with undo
+    let lp = null, dragEnd = 0;
+    const dropTime = (m, dy) => { const d = Math.round((toMin(m.time) + dy / HH * 60) / 15) * 15;
+      return Math.max(H0 * 60, Math.min(d, Math.min(H1 * 60, 1440) - m.dur)); };
+    tl.addEventListener('pointerdown', (e) => {
+      const ev = e.target.closest('.cal-ev'); if (!ev || ev.classList.contains('past')) return;
+      const m = meetById(ev.dataset.meet); if (!m || m.done_at) return;
+      lp = { ev, m, x: e.clientX, y: e.clientY, on: false, timer: setTimeout(() => {
+        lp.on = true; ev.classList.add('drag'); navigator.vibrate?.(15);
+        ev.insertAdjacentHTML('beforeend', `<span class="drag-t num">${m.time}</span>`);
+      }, 450) };
+    });
+    tl.addEventListener('pointermove', (e) => {
+      if (!lp) return;
+      const dx = e.clientX - lp.x, dy = e.clientY - lp.y;
+      if (!lp.on) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { clearTimeout(lp.timer); lp = null; } return; }   // a scroll, not a press
+      const t = dropTime(lp.m, dy); lp.ev.style.top = (y0(t) + 1) + 'px'; lp.ev.querySelector('.drag-t').textContent = fromMin(t);
+    });
+    tl.addEventListener('touchmove', (e) => { if (lp?.on) e.preventDefault(); }, { passive: false });   // the page does not scroll while dragging
+    tl.addEventListener('contextmenu', (e) => { if (e.target.closest('.cal-ev')) e.preventDefault(); });
+    const endDrag = async (e) => {
+      if (!lp) return; clearTimeout(lp.timer);
+      const { m, on, y } = lp; lp = null; if (!on) return;
+      dragEnd = Date.now(); sw = null;
+      const t = fromMin(dropTime(m, e.clientY - y));
+      if (e.type === 'pointercancel' || t === m.time) return render();
+      if (p === today && toMin(t) < nowMin()) { toast('אפשר להזיז רק לשעה שעוד לא עברה'); return render(); }
+      const save = (time) => DB.meetingSave({ id: m.id, contact_id: m.contact_id, date: m.date, time, dur: m.dur, place: m.place || '', note: m.note || '' });
+      try { await save(t); } catch (ex) { console.error(ex); toast('ההזזה נכשלה. נסי שוב.'); return render(); }
+      await reloadToday(); render();
+      toast(`הפגישה עם ${contactById(m.contact_id)?.name || ''} הוזזה ל־${t}`, { label: 'ביטול', run: async () => {
+        try { await save(m.time); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+        await reloadToday(); render();
+      } });
+    };
+    tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
     tl.ontouchstart = (e) => { sw = [e.touches[0].clientX, e.touches[0].clientY]; };
-    tl.ontouchend = (e) => { if (!sw) return; const t = e.changedTouches[0], dx = t.clientX - sw[0], dy = t.clientY - sw[1]; sw = null;
+    tl.ontouchend = (e) => { if (!sw || lp?.on || Date.now() - dragEnd < 500) return; const t = e.changedTouches[0], dx = t.clientX - sw[0], dy = t.clientY - sw[1]; sw = null;
       if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) pick(Today.addDays(p, dx > 0 ? 1 : -1)); };
     // a newly picked day opens around now (today) or at 08:00
     if (CAL.scrolled !== p) {
@@ -2002,7 +2084,7 @@ function calView() {
 // a meeting turns grey when it ends: redraw "היום" and the calendar once a minute (not while something is open on top)
 setInterval(() => {
   const n = S.data && S.session ? parseRoute().name : '';
-  if ((n === 'home' || n === 'cal') && !$('#dlg').open && !$('#tipbox') && !$('.pop') && document.visibilityState === 'visible') render();
+  if ((n === 'home' || n === 'cal') && !$('#dlg').open && !$('#tipbox') && !$('.pop') && !$('.cal-ev.drag') && document.visibilityState === 'visible') render();
 }, 60000);
 
 function laterSheet(r) {
@@ -2215,12 +2297,11 @@ function listView(module) {
   const nActive = (k) => deals(k).filter(d => d.status === 'active' && !d.is_draft).length;
   const STATUS = { active: 'פעילים', archive: 'ארכיון', drafts: 'טיוטות' };
   // the clients screen: a flat tab strip (leads | owners) with a small "+" for the tab that is open (compact round)
-  const html = `${topbar('לקוחות', '')}
+  const html = `${topbar('לקוחות', '', undefined, `<a class="btn primary add-btn top-act" href="#/m/${module}/new">${icon('plus')}${module === 'lead' ? 'מתעניין' : 'בעלים'}</a>`)}
   <div class="content">
     <div class="list-bar">
       <div class="tab-strip" role="tablist" aria-label="סוג לקוח">${Object.entries(MODULES).map(([k, m]) =>
         `<a role="tab" href="#/m/${k}" aria-selected="${k === module}">${m.title}<span class="cnt num">${nActive(k)}</span></a>`).join('')}</div>
-      <a class="btn primary add-btn" href="#/m/${module}/new">${icon('plus')}${module === 'lead' ? 'מתעניין' : 'בעלים'}</a>
     </div>
     <div class="list-tools">
       <input class="input search" id="q" type="search" placeholder="חיפוש" value="${esc(st.q)}"
@@ -2327,6 +2408,7 @@ function matchRowHTML(m, { show = 'both' } = {}) {
     <button type="button" class="match-score" data-a="why" aria-label="ציון ${m.score}, למה ההתאמה הזו?"><strong class="num">${m.score ?? '—'}</strong>${m.partial ? '<small>מידע חלקי</small>' : ''}</button>
     <div class="match-body">
       ${m.inProgress ? `<span class="m-progress">במו״מ מ־<bdi class="num">${dayMonth(m.since)}</bdi></span>` : ''}
+      ${m.dismissed ? `<span class="m-progress m-dis">נדחתה${m.dismissed.at ? ` ב־<bdi class="num">${dayMonth(m.dismissed.at)}</bdi>` : ''}${m.dismissed.reason ? ` · ${esc(m.dismissed.reason)}` : ' · בלי סיבה'}</span>` : ''}
       ${show !== 'owner' ? `<a class="match-who" href="#/m/lead/${l.id}"><span class="name">${esc(l.contact?.name)}</span> <span class="meta">${esc(leadShort(l))}</span></a>` : ''}
       ${show !== 'lead' ? `<a class="match-what" href="#/m/owner/${o.id}"><span class="name">${esc(o.contact?.name || 'בעלים')}</span>${o.address ? ` <span class="addr">${esc(o.address)}</span>` : ''} <span class="meta">${esc(ownerShort(o))}</span></a>` : ''}
       <ul class="match-reasons">${m.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
@@ -2365,7 +2447,7 @@ function dismissDialog(m, after) {
     const [lid, oid] = m.key.split('|');
     try {
       await DB.dismissMatch(lid, oid, b.dataset.r || null);
-      S.data.dismissals = [...(S.data.dismissals || []).filter(x => pairKey(x) !== m.key), { lead_deal_id: lid, owner_deal_id: oid, reason: b.dataset.r || null }];
+      S.data.dismissals = [...(S.data.dismissals || []).filter(x => pairKey(x) !== m.key), { lead_deal_id: lid, owner_deal_id: oid, reason: b.dataset.r || null, created_at: new Date().toISOString() }];
       try { after(); } catch { render(); }
       toast('ההתאמה הוסתרה', { label: 'ביטול', run: () => restoreMatch(m.key, after) });
     } catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); }
@@ -2410,25 +2492,24 @@ function matchesView(r) {
   const sub = focus.lead ? `התאמות ל${focus.lead.contact?.name || 'מתעניין'}` : focus.owner ? `התאמות ל${focus.owner.address || focus.owner.contact?.name || 'נכס'}` : 'התאמות';
   const html = `${topbar(sub, focus.lead ? `#/m/lead/${focus.lead.id}` : focus.owner ? `#/m/owner/${focus.owner.id}` : '#/')}
   <div class="content matches">
-    <p class="note">ההתאמות עדיין בכיול: הציון מחושב לפי המשקלים ב<a href="#/settings">הגדרות</a>.</p>
-    <div class="tabs"><div class="seg" role="radiogroup" aria-label="סינון">
+    <div class="m-bar"><div class="seg" role="radiogroup" aria-label="סינון">
       <label><input type="radio" name="mtab" value="open" ${MS.tab === 'open' ? 'checked' : ''}><span>מומלצות</span></label>
       <label><input type="radio" name="mtab" value="progress" ${MS.tab === 'progress' ? 'checked' : ''}><span>במו״מ</span></label>
-      <label><input type="radio" name="mtab" value="dismissed" ${MS.tab === 'dismissed' ? 'checked' : ''}><span>נדחו</span></label></div></div>
-    <div id="m-filters"></div>
-    <p class="meta" id="m-count" aria-live="polite"></p>
+      <label><input type="radio" name="mtab" value="dismissed" ${MS.tab === 'dismissed' ? 'checked' : ''}><span>נדחו</span></label></div>
+      <div id="m-filters"></div></div>
+    <div class="m-head"><p class="meta" id="m-count" aria-live="polite"></p>
+      <label class="m-min">${icon('filter')}<span>ציון</span><select id="m-min" aria-label="ציון מינימלי">${[0, 50, 70, 85].map(v => `<option value="${v}" ${MS.min === v ? 'selected' : ''}>${v ? v + '+' : 'הכול'}</option>`).join('')}</select></label></div>
     <ul class="match-list" id="m-rows"></ul></div>`;
   let current = [];
   const mount = () => {
     const draw = () => {
-      $('#m-filters').innerHTML = `${catFilterHTML(MS.cats)}
-        <label class="m-min">ציון מינימלי <select class="input" id="m-min">${[0, 50, 70, 85].map(v => `<option value="${v}" ${MS.min === v ? 'selected' : ''}>${v ? v + '+' : 'הכול'}</option>`).join('')}</select></label>`;
+      $('#m-filters').innerHTML = catFilterHTML(MS.cats);
       // a match "במו״מ" is shown whatever its score; the "במו״מ" tab shows only those
       const tabList = () => matchList({ ...focus, showDismissed: MS.tab === 'dismissed' })
         .filter(m => (MS.tab !== 'progress' || m.inProgress) && (m.inProgress || (m.score ?? 0) >= MS.min));
       mountCatFilter(MS, draw, () => tabList().map(m => [...catIds(m.lead), ...catIds(m.owner)]));
-      $('#m-min').onchange = (e) => { MS.min = +e.target.value; draw(); };
-      current = tabList().map(m => ({ ...m, dismissed: MS.tab === 'dismissed' }))
+      const dis = new Map((S.data.dismissals || []).map(x => [pairKey(x), { at: x.created_at, reason: x.reason }]));
+      current = tabList().map(m => ({ ...m, dismissed: MS.tab === 'dismissed' ? dis.get(m.key) || {} : null }))
         .filter(m => catsMatch(m.lead, MS.cats) || catsMatch(m.owner, MS.cats));
       $('#m-count').textContent = current.length ? `${current.length} התאמות` : '';
       $('#m-rows').innerHTML = current.length ? current.slice(0, 200).map(m => matchRowHTML(m, { show: focus.lead ? 'owner' : focus.owner ? 'lead' : 'both' })).join('')
@@ -2436,6 +2517,7 @@ function matchesView(r) {
     };
     mountMatchList($('#m-rows'), () => current, draw);
     $$('input[name=mtab]').forEach(x => x.onchange = () => { MS.tab = x.value; draw(); });
+    $('#m-min').onchange = (e) => { MS.min = +e.target.value; draw(); };
     draw();
   };
   return { html, mount };

@@ -157,7 +157,8 @@
 
   // all pairs that pass, best first. dismissed: Set of "leadId|ownerId"; progress: Map "leadId|ownerId" → since ("במו״מ").
   // Dismissed wins everywhere. Without showDismissed: not dismissed; a pair "במו״מ" is always kept (even if it no longer
-  // passes) and comes first. With showDismissed: only dismissed pairs (a "במו״מ" mark stays and returns on restore).
+  // passes) and comes first. With showDismissed: only dismissed pairs that still pass (one that fails a must-have is no match
+  // at all, so it is not listed as "rejected"); a "במו״מ" mark stays and returns on restore.
   function all(leads, owners, settings, text, { dismissed = new Set(), showDismissed = false, progress = new Map() } = {}) {
     const out = [];
     for (const l of leads) for (const o of owners) {
@@ -166,7 +167,7 @@
       const since = progress.get(key) || null, inProgress = !!since && !showDismissed;
       const r = score(l, o, settings, text);
       if (r.status === 'ok') out.push({ key, lead: l, owner: o, ...r, inProgress, since });
-      else if (showDismissed || inProgress) out.push({ key, lead: l, owner: o, ...r, score: null, inProgress, since,
+      else if (inProgress) out.push({ key, lead: l, owner: o, ...r, score: null, inProgress, since,
         reasons: r.missing ? ['חסרים פרטים: ' + r.missing.join(', ')] : ['לא עומד בתנאי חובה: ' + r.reason] });
     }
     return out.sort((a, b) => Number(b.inProgress) - Number(a.inProgress) || (a.inProgress && b.inProgress ? String(b.since).localeCompare(String(a.since)) : 0)

@@ -60,7 +60,7 @@ try {
   // ── "היום": the day's meetings ──
   assert.match(await page.textContent('.td-sec h2'), /^פגישות \(3\)$/);
   const meets = await page.$$eval('.td-meets li.m', ls => ls.map(l => ({ t: l.querySelector('time').textContent, past: l.classList.contains('past'), txt: l.textContent.replace(/\s+/g, ' '), clash: !!l.querySelector('.clash') })));
-  assert.deepEqual(meets.map(m => [m.t, m.past, m.clash]), [['09:00', true, false], ['15:00', false, true], ['15:30', false, true]]);
+  assert.deepEqual(meets.map(m => [m.t, m.past, m.clash]), [['09:00עד 10:00', true, false], ['15:00עד 16:00', false, true], ['15:30עד 16:00', false, true]], 'from–to');
   assert.match(meets[1].txt, /מירב כהן\s*052-1110002\s*שדרות לכיש 40/, 'name, phone, place');
   assert.equal(await page.locator('.td-meets li.m:nth-child(2) a[href^="tel:"]').count(), 1, 'a call button');
   await page.click('.td-meets li.m:nth-child(2) .clash');
@@ -178,6 +178,11 @@ try {
 
   // ── a half hour → a new meeting there; an owner's address fills "איפה"; a clash warns ──
   await page.$eval('.cal-slot[data-slot="15:00"]', b => b.click());   // under Mirav's block; by position it races the scroll to now
+  assert.equal(await page.textContent('.cal-ghost'), '15:00–16:00', 'an hour block marks the spot');
+  assert.equal(await page.locator('#mt-res [data-c]').count(), 0, 'no client list before typing (only "+ לקוח חדש")');
+  await page.fill('#mt-q', 'zzz'); assert.match(await page.textContent('#mt-res'), /לא נמצא לקוח כזה/); await page.fill('#mt-q', '');
+  await page.click('#dlg [data-x]'); await page.waitForFunction(() => !document.querySelector('.cal-ghost'));   // cancel leaves nothing behind
+  await page.$eval('.cal-slot[data-slot="15:00"]', b => b.click());
   assert.equal(await page.textContent('#dlg h2'), 'פגישה חדשה');
   assert.deepEqual([await page.inputValue('#mt-date'), await page.inputValue('#mt-time')], ['2026-12-02', '15:00']);
   assert.equal(await page.getAttribute('[data-dur="60"]', 'aria-pressed'), 'true', 'an hour by default');
@@ -193,7 +198,26 @@ try {
   const saved = (await calls('meetingSave')).at(-1);
   assert.deepEqual([saved.date, saved.time, saved.dur, saved.place], ['2026-12-02', '17:00', 90, 'שדרות לכיש 40, קריית גת']);
   assert.equal(await page.locator('.cal-ev').count(), 4);
-  ok('a half hour opens a new meeting at that day and time (an hour by default); "עם מי" is required; an owner fills "איפה"; a clash warns but saves');
+  // a long press on a meeting picks it up; dragging moves it (quarter hours), with undo
+  const ev = page.locator('.cal-ev[data-meet="' + M(2) + '"]'); await ev.scrollIntoViewIfNeeded(); const bb = await ev.boundingBox();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + 12); await page.mouse.down(); await page.waitForTimeout(600);
+  assert.ok(await page.$('.cal-ev.drag'), 'picked up');
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + 12 + 52 * 2, { steps: 8 }); await page.mouse.up();
+  assert.equal(await page.isVisible('#dlg[open]'), false, 'the drag opens nothing');
+  await toastAct('ביטול'); await page.waitForFunction((id) => PL_TEST_DB._db.meetings.find(m => m.id === id).time.startsWith('15:00'), M(2));
+  ok('long press + drag moves a meeting to another hour; ביטול puts it back');
+  // the same with a finger (a phone): the page must not scroll while dragging
+  await page.waitForSelector('.cal-ev:not(.drag)'); await page.waitForTimeout(300);
+  const ev2 = page.locator('.cal-ev[data-meet="' + M(2) + '"]'); const b2 = await ev2.boundingBox(), y1 = await page.evaluate(() => scrollY);
+  const cdp = await ctx.newCDPSession(page), X = b2.x + b2.width / 2, Y = b2.y + 12;
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: X, y }] });
+  await touch('touchStart', Y); await page.waitForTimeout(650);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', Y + i * 13);
+  assert.equal(await page.evaluate(() => scrollY), y1, 'no scroll while dragging');
+  await touch('touchEnd');
+  await waitToast(/הוזזה ל־17:00/); assert.match((await meeting(M(2))).time, /^17:00/);
+  await toastAct('ביטול'); await page.waitForFunction((id) => PL_TEST_DB._db.meetings.find(m => m.id === id).time.startsWith('15:00'), M(2));
+  ok('the same drag with a finger (phone): the page does not scroll, the meeting moves');  ok('a half hour opens a new meeting at that day and time (an hour by default); "עם מי" is required; an owner fills "איפה"; a clash warns but saves');
 
   // ── "+ פגישה" with a new client; the past is refused ──
   await page.click('#cal-add');

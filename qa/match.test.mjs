@@ -109,8 +109,8 @@ try {
   assert.deepEqual(Match.all([lead()], owners, S, text, { dismissed: new Set(['L|A']) }).map(x => x.owner.id), ['B']);
   assert.deepEqual(Match.all([lead()], owners, S, text, { dismissed: new Set(['L|A']), showDismissed: true }).map(x => x.owner.id), ['A']);
   const gone = Match.all([lead()], owners, S, text, { dismissed: new Set(['L|C']), showDismissed: true });   // C is now blocked
-  assert.deepEqual([gone[0].owner.id, gone[0].score], ['C', null]); assert.match(gone[0].reasons[0], /תנאי חובה/);
-  ok('all pairs: blocked left out, best first; dismissed hidden, listed in "נדחו" (even when it no longer scores)');
+  assert.deepEqual(gone, [], 'a dismissed pair that fails a must-have is not listed in "נדחו"');
+  ok('all pairs: blocked left out, best first; dismissed hidden, listed in "נדחו" only while it still passes');
 
   // 018: several purposes on a property; "במו״מ"
   let pp = Match.score(lead({ purpose_ids: ['lp3'] }), owner({ purpose_id: 'op1', purpose_ids: ['op1', 'op3'] }), S, text).parts.find(p => p.key === 'purpose');

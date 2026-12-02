@@ -229,8 +229,8 @@ try {
   await page.waitForFunction(() => /2\s*ייטענו/.test(document.querySelector('.im-sum')?.textContent || ''));
   ok('undo removes them and goes back to the check of the same file');
   await page.click('#im-load'); await page.waitForSelector('#im-list');
-  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead');
-  assert.match(await page.textContent('.main'), /אבי בדיקה/);
+  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead' && /אבי בדיקה/.test(document.querySelector('.main')?.textContent || ''));
+  assert.match(await page.textContent('.tabs, .main'), /טיוטות/);
   ok('"לרשימת הלקוחות" opens the drafts with the new clients');
 
   // ── import: Excel with a type column (owners) ──

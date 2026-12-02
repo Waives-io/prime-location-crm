@@ -114,7 +114,7 @@ try {
   await page.fill('#q', 'אברהם לוגיסטיקה'); assert.equal(await page.locator('#rows li a').count(), 2);
   await page.fill('#q', '');
   ok('list: tabs; search covers active + archive (archived row marked "ארכיון"); name, phone, company; empty state');
-  assert.deepEqual((await page.locator('.bottom-nav a').allInnerTexts()).map(s => s.trim()), ['היום', 'התאמות', 'לקוחות', 'הגדרות']);
+  assert.deepEqual((await page.locator('.bottom-nav a').allInnerTexts()).map(s => s.trim()), ['היום', 'יומן', 'התאמות', 'לקוחות', 'הגדרות']);
   assert.equal(await page.locator('.add-btn').innerText(), 'מתעניין'); assert.equal(await page.locator('.fab, .nav-new, .new-top').count(), 0);
   ok('phone: bottom bar היום · התאמות · לקוחות · הגדרות; one "+ מתעניין" next to the tabs (no big "+ חדש")');
 

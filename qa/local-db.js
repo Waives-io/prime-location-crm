@@ -179,6 +179,33 @@
       if (p.reopen_fu) await this.callCloseFu(p.reopen_fu, false); },
     async saveTodaySettings(p) { await delay(); this.calls.push({ todaySettings: clone(p) });
       db.todaySettings = { lead: p.lead, owner: p.owner, deadline: p.deadline, excl: p.excl, go_live: db.todaySettings.go_live }; return clone(db.todaySettings); },
+    // the calendar (022_meetings.sql semantics); window.PL_TEST_NO_MEET = true → as if 022 was not run yet
+    async loadMeetings() { await delay(); if (window.PL_TEST_NO_MEET) throw Object.assign(new Error('relation "meetings" does not exist'), { code: '42P01' });
+      return clone([...(db.meetings || [])].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))); },
+    async meetingSave(p) { await delay(); this.calls.push({ meetingSave: clone(p) }); db.meetings ||= [];
+      if (!db.contacts.some(c => c.id === p.contact_id)) throw new Error('איש הקשר לא נמצא');
+      if (!p.date || !p.time || !(p.dur >= 5 && p.dur <= 720)) throw new Error('מועד לא תקין');
+      let r = db.meetings.find(x => x.id === p.id);
+      if (!r) { r = { id: p.id, done_at: null, call_id: null, created_at: now() }; db.meetings.push(r); }
+      Object.assign(r, { contact_id: p.contact_id, date: p.date, time: p.time + ':00', dur: p.dur, place: (p.place || '').trim() || null, note: (p.note || '').trim() || null });
+      return clone(r); },
+    async meetingDelete(mid) { await delay(); const r = (db.meetings || []).find(x => x.id === mid); db.meetings = (db.meetings || []).filter(x => x.id !== mid); return clone(r || null); },
+    async meetingRestore(row) { await delay(); if (db.meetings.some(x => x.id === row.id)) return null; db.meetings.push(clone(row)); return clone(row); },
+    async meetingDone(p) { await delay(); this.calls.push({ meetingDone: clone(p) });
+      const m = (db.meetings || []).find(x => x.id === p.id); if (!m) throw new Error('הפגישה לא נמצאה');
+      if (m.done_at) throw new Error('הפגישה כבר סומנה');
+      if (p.call?.contact_id !== m.contact_id || p.call?.type !== 'פגישה' || p.call?.id) throw new Error('בקשה לא תקינה');
+      const call = await this.callSave(p.call); Object.assign(m, { done_at: now(), call_id: call.id }); return { meeting: clone(m), call }; },
+    async bulkDone(p) { await delay(); this.calls.push({ bulkDone: clone(p) });
+      const snap = clone({ c: db.contactCalls, m: db.marks, g: db.meetings || [] });   // all or nothing
+      try { const calls = []; for (const x of p.rows || []) calls.push(await this.todayDone(x)); const meetings = []; for (const x of p.meetings || []) meetings.push(await this.meetingDone(x)); return { calls, meetings }; }
+      catch (e) { db.contactCalls = snap.c; db.marks = snap.m; db.meetings = snap.g; throw e; } },
+    async bulkUndo(p) { await delay(); this.calls.push({ bulkUndo: clone(p) });
+      for (const x of p.meetings || []) { const m = (db.meetings || []).find(y => y.id === x.id); if (!m) continue;
+        if (m.call_id) db.contactCalls = db.contactCalls.filter(c => c.id !== m.call_id); Object.assign(m, { done_at: null, call_id: null });
+        if (x.reopen_fu) await this.callCloseFu(x.reopen_fu, false); }
+      for (const x of p.rows || []) await this.todayUndo(x); },
+    _meet(m) { db.meetings ||= []; const r = { id: id(), dur: 60, place: null, note: null, done_at: null, call_id: null, created_at: now(), ...m }; r.time = r.time.length === 5 ? r.time + ':00' : r.time; db.meetings.push(r); return r.id; },
     async loadMatches() { await delay(); return { matchSettings: clone(db.matchSettings), priceEstimate: clone(db.priceEstimate ?? null), dismissals: clone(db.dismissals), progress: clone(db.progress) }; },
     async progressMatch(l, o, since = null) { await delay(); this.calls.push({ progress: [l, o, since] });
       let r = db.progress.find(x => x.lead_deal_id === l && x.owner_deal_id === o);

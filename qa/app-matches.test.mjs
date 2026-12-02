@@ -86,7 +86,7 @@ try {
   assert.match(await row.getAttribute('class'), /is-partial/);   // rent: budget unknown
   ok(`lead card: "התאמות" section, the property scores ${score} with its reasons; owner name + address; colour band; partial flagged`);
   assert.equal(await page.locator('.card-name a.pen').count(), 1);
-  await page.click('#card-menu'); assert.deepEqual((await page.locator('.pop button').allInnerTexts()).map(s => s.trim()), ['שכפול', 'סגירת עסקה']); await page.keyboard.press('Escape');
+  await page.click('#card-menu'); assert.deepEqual((await page.locator('.pop button').allInnerTexts()).map(s => s.trim()), ['קביעת פגישה', 'שכפול', 'סגירת עסקה']); await page.keyboard.press('Escape');
   assert.equal(await page.locator('.content > .actions a', { hasText: 'עריכה' }).count(), 0);
   ok('card: a pencil next to the name; ⋮ holds שכפול / סגירת עסקה');
   await shot('m03-lead-card', true);

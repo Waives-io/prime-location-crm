@@ -671,8 +671,8 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 .td-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px;padding:10px 12px;border:1.5px solid var(--error);border-radius:12px;font-size:.9rem}.td-confirm .btn{min-height:40px}.td-confirm .btn.danger{border-color:var(--error);background:var(--error);color:#fff}
 .last-contact{margin-top:3px;color:#8A8A85;font-size:.8rem}.last-contact.old{color:var(--error);font-weight:700}
 
-.bottom-nav .nav-today,.bottom-nav .nav-matches,.bottom-nav .nav-clients{flex:1 1 0;min-width:0;flex-direction:column;gap:3px}
-.bottom-nav :is(.nav-today,.nav-matches,.nav-clients,.nav-settings) svg.ico{width:21px;height:21px;flex:0 0 21px}
+.bottom-nav :is(.nav-today,.nav-cal,.nav-matches,.nav-clients,.nav-settings){flex:1 1 0;min-width:0;flex-direction:column;gap:3px}
+.bottom-nav :is(.nav-today,.nav-cal,.nav-matches,.nav-clients,.nav-settings) svg.ico{width:21px;height:21px;flex:0 0 21px}
 
 #reminders .rem-set{list-style:none;margin:0;padding:0}#reminders .rem-set li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
 #reminders .lbl{line-height:1.35}#reminders .lbl small{display:block;color:var(--charcoal);font-size:.84rem}
@@ -767,6 +767,96 @@ body[data-screen=card] .content{padding-top:12px}
 .os-months button{min-height:44px;padding:0 6px;white-space:nowrap;border:2px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
 .os-end{margin:8px 0 0;font-weight:700}.os-end strong{color:var(--green,#176B3A)}
 .os-msg{padding:12px 14px;border-radius:16px 16px 4px 16px;background:#E7F6DC;white-space:pre-line;line-height:1.5;font-size:.92rem;overflow-wrap:anywhere}
+
+/* ── the calendar (022), as in the approved prototype ── */
+/* to-do rows: a tick at the start; one "בוצע (n)" at the left of the heading */
+.td-head{display:flex;align-items:center;gap:10px;margin:14px 0 4px}.td-head .td-fold{flex:1;width:auto;margin:0}
+.td-bulk{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--font-head);font-weight:700;font-size:.95rem;cursor:pointer}
+.td-bulk:disabled{background:var(--bg);color:#8A8A85;border-color:var(--line);cursor:default}
+.td-row{grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px}
+.td-row>.tick{grid-column:1;grid-row:1/span 3;align-self:start;margin-top:-10px}
+.td-row>.td-who{grid-column:2}.td-row>.td-when{grid-column:3}.td-row>.td-why,.td-row>.td-acts{grid-column:2/-1}
+.td-row.sel{background:var(--surface)}
+.td-row.fresh{animation:td-flash 1.6s ease-out}
+@keyframes td-flash{0%,40%{background:#FFF8C9}100%{background:transparent}}
+.tick{flex:none;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.tick input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);margin:0;display:grid;place-items:center;cursor:pointer}
+.tick input:checked{background:var(--ink)}
+.tick input:checked::after{content:'';width:12px;height:7px;border:solid var(--yellow);border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+.tick input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+/* after a meeting: a yellow row; its tick lines up with the other rows' ticks */
+.td-after{display:flex;align-items:center;gap:8px;margin:6px -8px;padding:10px 10px;border-radius:14px;background:#FFF8C9}
+.td-after.sel{background:#FFF1A8}
+.td-aq{flex:1;min-width:0;padding:0;border:0;background:none;text-align:start;color:var(--ink);cursor:pointer}
+.td-aq b{display:block;font-weight:800}.td-aq small{display:block;color:var(--charcoal);font-size:.88rem}.td-aq .late{color:var(--error);font-weight:700}
+.td-sumbtn{flex:none;min-height:44px;padding-inline:16px}
+/* the day's meetings in "היום" */
+.td-meets li.m{display:flex;align-items:center;gap:4px;padding:0}
+.td-meet{flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;padding:8px 6px;border:0;border-radius:10px;background:none;text-align:start;color:var(--ink);cursor:pointer}
+.td-meet:hover{background:var(--bg)}
+.td-meet .what{flex:1;min-width:0}.td-meet .what b{display:block;font-weight:700}
+.td-meet .what small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-meets li.past .td-meet,.td-meets li.past .td-meet small{color:#8A8A85}
+.clash{flex:none;width:28px;height:28px;border-radius:50%;border:0;background:var(--error);color:#fff;font-weight:800;font-size:1rem;line-height:1;display:grid;place-items:center;padding:0;margin-inline-end:4px;cursor:pointer}
+.tipbox{position:fixed;z-index:60;max-width:280px;background:var(--bg);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:10px 12px;font-size:.9rem}
+.tipbox p{margin:0 0 4px;font-weight:600}
+/* the "יומן" tab: week strip / month, then the day's hours */
+.cal-add{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--ink);background:var(--yellow);font-family:var(--font-head);font-weight:700;font-size:.92rem;display:inline-flex;align-items:center;gap:4px;box-shadow:2px 2px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.cal-add svg.ico{width:14px;height:14px}
+.content.cal-body{padding-top:0}
+.cal-head{position:sticky;z-index:5;background:var(--bg);margin:0 -16px;padding:4px 16px 6px;border-bottom:1px solid var(--line)}
+.cal-row1{display:flex;align-items:center;gap:6px}.cal-row1 .grow{flex:1}.cal-row1 .td-arr{width:40px;height:40px;min-width:40px}
+.cal-mtog{display:inline-flex;align-items:center;gap:4px;border:0;background:none;font-family:var(--font-head);font-weight:700;font-size:1.15rem;min-height:44px;padding:0 4px;color:var(--ink);cursor:pointer}
+.cal-mtog svg.ico{width:16px;height:16px;transition:transform .2s}.cal-mtog[aria-expanded=true] svg.ico{transform:rotate(180deg)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal-grid .wd{font-size:.72rem;color:#8A8A85;font-weight:700;padding:2px 0}
+.cal-grid button{border:0;background:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;min-height:44px;padding:0;color:var(--ink);cursor:pointer}
+.cal-grid button:hover{background:var(--surface)}
+.cal-grid .num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center}
+/* today = a yellow circle; the picked day = an empty ring (Galli's choice) */
+.cal-grid button.today .num{background:var(--yellow);font-weight:800}
+.cal-grid button[aria-pressed=true] .num{box-shadow:inset 0 0 0 2px var(--ink)}
+.cal-grid button[aria-pressed=true]:not(.today) .num{background:none}
+/* Fri / Sat: grey, still usable */
+.cal-grid button.wkd{background:var(--surface);color:#8A8A85;border-radius:0}
+.cal-grid button.out{color:#C4C4BF}
+.cal-grid .dots{display:flex;gap:2px;height:5px}.cal-grid .dots i{width:5px;height:5px;border-radius:50%;background:var(--ink)}.cal-grid .out .dots i{background:#C4C4BF}
+.cal-dayt{font-size:.85rem;color:var(--charcoal);padding:6px 0 0;font-weight:600}
+.cal-tl{position:relative;margin:12px 0 24px;touch-action:pan-y}
+.cal-tl.wkend{background:var(--surface);border-radius:12px}.cal-tl.wkend .cal-hr span{background:var(--surface)}
+.cal-hr{position:absolute;inset-inline:0;border-top:1px solid var(--line);height:0}
+.cal-hr span{position:absolute;inset-inline-start:0;top:-9px;font-size:.75rem;color:#8A8A85;background:var(--bg);padding-inline-end:6px}
+.cal-evs{position:absolute;inset-block:0;inset-inline-start:50px;inset-inline-end:2px}
+.cal-slot{position:absolute;inset-inline:0;border:0;background:none;padding:0;border-radius:8px;cursor:pointer}
+.cal-slot:hover{background:#FFF8C9}
+.cal-slot:hover::after{content:'+ ' attr(data-t);position:absolute;inset-inline-start:8px;top:4px;font-size:.78rem;font-weight:700;color:var(--charcoal)}
+.cal-ev{position:absolute;border:0;border-radius:10px;padding:3px 8px;text-align:start;overflow:hidden;font-size:.85rem;line-height:1.25;background:var(--yellow);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);z-index:2;cursor:pointer}
+.cal-ev b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-ev.past{background:#EDEDEA;color:#8A8A85;box-shadow:inset 0 0 0 1px var(--line)}
+.cal-evs .clash{position:absolute;z-index:4;width:26px;height:26px;margin:0;box-shadow:0 0 0 2px var(--bg)}
+.cal-now{position:absolute;inset-inline-start:44px;inset-inline-end:0;height:2px;background:var(--error);z-index:3;pointer-events:none}
+.cal-now::before{content:'';position:absolute;inset-inline-start:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--error)}
+/* the meeting sheets */
+.td-chips>.btn[aria-pressed=true]{background:var(--yellow)}
+.mt-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mt-res{list-style:none;margin:6px 0 0;padding:0;border:1.5px solid var(--line);border-radius:12px;max-height:220px;overflow-y:auto}
+.mt-res button{width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:var(--bg);padding:10px 12px;min-height:44px;color:var(--ink);cursor:pointer}
+.mt-res button:hover{background:#FFF8C9}.mt-res small{color:var(--charcoal)}
+.mt-newc{font-weight:700;display:flex!important;align-items:center;gap:6px}.mt-newc svg.ico{width:14px;height:14px}
+.mt-picked{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border:2px solid var(--ink);border-radius:12px;background:#FFF8C9}
+.mt-picked>span{flex:1;min-width:0}.mt-picked b{display:block}.mt-picked small{color:var(--charcoal)}
+.mt-newbox{margin-top:8px;border:1.5px solid var(--line);border-radius:14px;padding:12px}.mt-newbox .field{margin-bottom:10px}
+.mt-warn{margin:0 0 8px;padding:8px 12px;border-radius:12px;background:#FFF1D6;color:#7A4B00;font-size:.9rem;font-weight:600}
+.mt-dh{display:flex;align-items:center;gap:6px}.mt-dh h2{flex:1;margin:0}
+.mt-big{margin:10px 0 2px;font-family:var(--font-head);font-size:1.15rem;font-weight:700}
+.mt-note{margin:6px 0 0}.mt-done{margin:10px 0 0;color:#176B3A;font-weight:700}
+.mt-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.mt-acts .ico-btn{width:44px;height:44px;border-color:var(--line)}
+.mt-det .stack{margin-top:18px}.mt-sumh{margin:-8px 0 12px}
+.mt-upb{width:100%;padding:0;border:0;background:none;text-align:start;color:var(--ink);cursor:pointer}.mt-upb small{display:block;color:var(--charcoal)}
+.mt-upb.past b{color:#8A8A85}
+@media (max-width:899px){.cal-head{margin:0 -16px}}
 </style>
 </head>
 <body>
@@ -787,7 +877,8 @@ const MAP_CENTER = [31.61, 34.77]; // קריית גת
 const GOVMAP_TOKEN = (window.PL_APP && 'govmapToken' in window.PL_APP) ? window.PL_APP.govmapToken : '811e5502-cd1e-4557-a510-ddd38cf0d8f9';
 // Brokerage-order signing (supabase/009_signing.sql + Edge Function "signing-public"). PL_APP.features.signing overrides.
 // On for everyone since 2026-11-11 (Galli + Leah tested on the live site; Leah approved the wording). PL_APP.features.signing = false turns it off.
-const FEATURES = { signing: window.PL_APP?.features?.signing ?? true, meetings: window.PL_APP?.features?.meetings ?? false };   // meetings: phase 2
+// meetings: Leah's calendar (022), on when the table is there; PL_APP.features.meetings = false turns it off
+const FEATURES = { signing: window.PL_APP?.features?.signing ?? true, meetings: window.PL_APP?.features?.meetings ?? true };
 const SIGN_PAGE = new URL('sign.html', location.href.split('#')[0].split('?')[0]).href;
 const SHARE_PAGE = new URL('p.html', location.href.split('#')[0].split('?')[0]).href;   // a property shared with a lead (014)
 const LISTS = { need: 'lead_need', lead_purpose: 'lead_purpose', owner_purpose: 'owner_purpose', category: 'category', lead_source: 'lead_source' };
@@ -988,6 +1079,17 @@ function supabaseDB() {
     async todayDone(p) { return must(await sb.rpc('today_done', { p })); },
     async todayUndo(p) { must(await sb.rpc('today_undo', { p })); },
     async saveTodaySettings(p) { return must(await sb.rpc('save_today_settings', { p })); },
+    // the calendar (022): meetings with clients. Missing (022 not run yet) → no "יומן" tab.
+    async loadMeetings() {
+      const out = [];
+      for (let i = 0; ; i += 1000) { const r = must(await sb.from('meetings').select('*').order('date').order('time').order('id').range(i, i + 999)); out.push(...r); if (r.length < 1000) return out; }
+    },
+    async meetingSave(p) { return must(await sb.rpc('meeting_save', { p })); },
+    async meetingDelete(id) { return must(await sb.rpc('meeting_delete', { p_id: id })); },
+    async meetingRestore(row) { return must(await sb.rpc('meeting_restore', { p: row })); },
+    async meetingDone(p) { return must(await sb.rpc('meeting_done', { p })); },
+    async bulkDone(p) { return must(await sb.rpc('bulk_done', { p })); },
+    async bulkUndo(p) { must(await sb.rpc('bulk_undo', { p })); },
     async cancelSigning(id) { must(await sb.rpc('signing_cancel', { p_id: id })); },
     async markNotificationsRead() { must(await sb.rpc('notifications_mark_read')); },
     async signedPdfUrl(path) { return must(await sb.storage.from('signed-agreements').createSignedUrl(path, 60)).signedUrl; },
@@ -1027,10 +1129,13 @@ async function reload() {
   try {
     S.data = await DB.loadAll();
     Object.assign(S.data, { signing: [], notifications: [], shares: [], docs: [], matchSettings: null, priceEstimate: null, dismissals: [], progress: [],
-      calls: [], marks: [], todaySettings: null, todayOk: false, partial: [] });
+      calls: [], marks: [], todaySettings: null, todayOk: false, partial: [], meetings: [], meetOk: false });
     // the rest loads in parallel and never blocks the CRM: whatever fails keeps its empty default (the bell stays empty, etc.);
     // "היום" says so when one of its sources is missing (partial), instead of a false "סיימת"
-    const [sg, sh, dc, mt, td] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches(), DB.loadToday()]);
+    const [sg, sh, dc, mt, td, mg] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches(), DB.loadToday(),
+      FEATURES.meetings ? DB.loadMeetings() : Promise.reject(Object.assign(new Error('off'), { code: 'OFF' }))]);
+    if (mg.status === 'fulfilled') Object.assign(S.data, { meetings: mg.value.map(meetRow), meetOk: true });
+    else if (!['42P01', 'PGRST205', 'OFF'].includes(mg.reason?.code)) { console.warn('meetings', mg.reason); S.data.meetOk = true; S.data.partial.push('meetings'); }
     if (sg.status === 'fulfilled') Object.assign(S.data, sg.value); else { console.warn('signing', sg.reason); S.data.partial.push('signing'); }
     if (sh.status === 'fulfilled') S.data.shares = sh.value; else { console.warn('shares', sh.reason); S.data.partial.push('shares'); }
     if (dc.status === 'fulfilled') S.data.docs = dc.value; else console.warn('docs', dc.reason);
@@ -1149,6 +1254,10 @@ const ICON_PATHS = {
   // fixed directions, never mirrored: right = back in time, left = forward
   right: '<path d="M9 6l6 6-6 6"/>', left: '<path d="M15 6l-6 6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  // the calendar (022): the "יומן" tab, close, a place (Waze)
+  cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M8 15h2M14 15h2M8 18h2"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   // compact round: edit (pencil), ⋮, and the card menu's items
   pen: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   more: '<circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/>',
@@ -1164,6 +1273,7 @@ function parseRoute() {
   const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (p[0] === 'notifications' && FEATURES.signing) return { name: 'notifications' };
   if (p[0] === 'settings') return { name: 'settings' };   // #/settings/matches (older links) → the same screen
+  if (p[0] === 'cal' && calOn()) return { name: 'cal' };
   if (p[0] === 'matches') return { name: 'matches', lead: p[1] === 'lead' ? p[2] : null, owner: p[1] === 'owner' ? p[2] : null };
   if (p[0] !== 'm' || !MODULES[p[1]]) return { name: 'home' };
   const module = p[1];
@@ -1225,7 +1335,8 @@ async function render() {
   if (r.name !== 'form') Dirty.on = false;
   if (r.module) S.lastModule = r.module;
   if (r.name === 'home' && !todayOn()) return renderHome(app);
-  const inner = r.name === 'home' ? todayView() : r.name === 'list' ? listView(r.module) : r.name === 'card' ? cardView(r.module, r.id)
+  if (r.name === 'cal' && !same) CAL.scrolled = null;   // coming to the calendar: open the day at its hour again
+  const inner = r.name === 'home' ? todayView() : r.name === 'cal' ? calView() : r.name === 'list' ? listView(r.module) : r.name === 'card' ? cardView(r.module, r.id)
     : r.name === 'notifications' ? notificationsView() : r.name === 'matches' ? matchesView(r)
     : r.name === 'settings' ? settingsView() : formView(r);
   app.innerHTML = shell(r, inner.html);
@@ -1244,6 +1355,7 @@ function shell(r, html) {
     <nav class="side-nav" aria-label="ניווט ראשי">
       <a href="#/" class="brand-side"><img src="assets/logo.png" alt="פריים לוקיישן – לדף הבית" style="width:150px"></a>
       ${todayOn() ? `<a class="mod mod-today nav-today" href="#/" ${cur(r.name === 'home')}><span>היום</span>${icon('today')}</a>` : ''}
+      ${calOn() ? `<a class="mod mod-cal nav-cal" href="#/cal" ${cur(r.name === 'cal')}><span>יומן</span>${icon('cal')}</a>` : ''}
       <a class="mod mod-clients" href="#/m/${clients}" ${cur(inClients)}><span>לקוחות</span>${icon('people')}</a>
       <a class="mod mod-matches" href="#/matches" ${cur(r.name === 'matches')}><span>התאמות</span>${icon('matches')}</a>
       <a class="mod mod-settings" href="#/settings" ${cur(r.name === 'settings')}><span>הגדרות</span>${icon('settings')}</a>
@@ -1254,6 +1366,7 @@ function shell(r, html) {
     <div class="main">${html}</div>
     ${bottom ? `<nav class="bottom-nav" aria-label="ניווט">
       <a class="nav-today" href="#/" ${cur(r.name === 'home')}>${icon('today')}<span>היום</span></a>
+      ${calOn() ? `<a class="nav-cal" href="#/cal" ${cur(r.name === 'cal')}>${icon('cal')}<span>יומן</span></a>` : ''}
       <a class="nav-matches" href="#/matches" ${cur(r.name === 'matches')}>${icon('matches')}<span>התאמות</span></a>
       <a class="nav-clients" href="#/m/${clients}" ${cur(inClients)}>${icon('people')}<span>לקוחות</span></a>
       <a class="nav-settings" href="#/settings" ${cur(r.name === 'settings')}>${icon('settings')}<span>הגדרות</span></a></nav>` : ''}
@@ -1370,7 +1483,8 @@ function renderHome(app) {
 
 /* ════════════ "היום": who to contact today (019 + today.js) ════════════ */
 // The rows are derived by today.js from the data; ✓ / "אחר כך" are stored as marks, conversations in the call log.
-const TD = { day: 0, todoOpen: true, doneOpen: false };   // the day on screen (0 = today), kept while the app is open
+// the day on screen (0 = today), kept while the app is open; sel = the ticked rows; fresh = a follow-up just added (highlighted)
+const TD = { day: 0, todoOpen: true, doneOpen: false, sel: new Set(), fresh: null };
 const TD_KIND = { fu: 'פולואפ', bday: 'יום הולדת', deadline: 'דדליין', excl: 'בלעדיות', sign: 'חתימה', match: 'התאמה', share: 'שיתוף', nocontact: 'בלי קשר' };
 const TD_CONTACT = new Set(['fu', 'nocontact', 'deadline']);   // ✓ on these also writes a line in the call log ("קשר אחרון" moves)
 const CALL_TYPES = ['שיחה', 'וואטסאפ', 'פגישה'];
@@ -1391,8 +1505,12 @@ const todayInput = () => ({ lead: deals('lead'), owner: deals('owner'), calls: S
   get matches() { return matchList(); }, settings: S.data.todaySettings, greenAt: matchSettings().colors.green });
 const todayRows = () => Today.rows({ ...todayInput(), now: new Date() }, todayISO(), todayISO());
 async function reloadToday() {
-  try { Object.assign(S.data, await DB.loadToday()); S.data.partial = S.data.partial.filter(x => x !== 'today'); }
-  catch (e) { console.warn('today', e); toast('הרשימה לא התעדכנה. רענני את הדף כשיש חיבור.'); }
+  // the call log and the meetings change together (a meeting marked done writes a line), so both are read again
+  const [td, mg] = await Promise.allSettled([DB.loadToday(), calOn() ? DB.loadMeetings() : null]);
+  if (td.status === 'fulfilled') { Object.assign(S.data, td.value); S.data.partial = S.data.partial.filter(x => x !== 'today'); }
+  if (mg.status === 'fulfilled' && mg.value) { S.data.meetings = mg.value.map(meetRow); S.data.partial = S.data.partial.filter(x => x !== 'meetings'); }
+  const bad = [td, mg].find(x => x.status === 'rejected');
+  if (bad) { console.warn('today', bad.reason); toast('הרשימה לא התעדכנה. רענני את הדף כשיש חיבור.'); }
 }
 
 // what a row says: the tag, the line, the date with its colour; overdue = red date + "באיחור"
@@ -1423,29 +1541,39 @@ function rowMsg(r) {
   return `היי ${f}, מה שלומך?\nחוזרת אלייך לגבי מה שדיברנו.${SIG}`;
 }
 const waHref = (phone, text = '') => Phone.wa(phone || '') + (text ? '?text=' + encodeURIComponent(text) : '');
+// a tick at the start of every to-do row; one "בוצע (n)" button in the section heading closes the ticked ones (round 2)
+const tickHTML = (key, label) => `<label class="tick"><input type="checkbox" data-sel="${esc(key)}" ${TD.sel.has(key) ? 'checked' : ''} aria-label="${label}"></label>`;
 function tdRowHTML(r) {
   const v = rowView(r), c = r.contact || {}, name = esc(c.name || '');
-  return `<li class="td-row" data-key="${esc(r.key)}">
+  const fresh = TD.fresh && r.kind === 'fu' && r.call?.id === TD.fresh;
+  return `<li class="td-row ${TD.sel.has(r.key) ? 'sel' : ''} ${fresh ? 'fresh' : ''}" data-key="${esc(r.key)}">${tickHTML(r.key, `סימון ${name}`)}
     ${r.deal ? `<a class="td-who" href="#/m/${r.module}/${r.deal.id}">${name}</a>` : `<span class="td-who">${name}</span>`}${v.date ? `<span class="td-when ${v.tone} num">${dm(v.date)}</span>` : '<span></span>'}
     <div class="td-why"><span class="td-tag ${v.tagCls}">${v.tag}</span> ${v.text}</div>
     <div class="td-acts">
       ${c.phone ? `<a class="td-mini" href="${Phone.tel(c.phone)}" data-ret="call" aria-label="התקשרות ל${name}">${icon('phone')}</a>
       <a class="td-mini" href="${esc(waHref(c.phone, rowMsg(r)))}" target="_blank" rel="noopener" data-ret="wa" aria-label="וואטסאפ ל${name}">${icon('wa')}</a>` : ''}
       <button type="button" class="td-later" data-later>אחר כך</button>
-      <span class="td-spacer"></span>
-      <button type="button" class="td-done" data-done>✓ בוצע</button>
     </div></li>`;
 }
+// after a meeting ended: "איך הייתה הפגישה?" → a summary, or a tick (done without one)
+function afterRowHTML(m) {
+  const name = esc(contactById(m.contact_id)?.name || ''), key = 'm:' + m.id;
+  return `<li class="td-after ${TD.sel.has(key) ? 'sel' : ''}" data-key="${key}">${tickHTML(key, `סימון הפגישה עם ${name}`)}
+    <button type="button" class="td-aq" data-meet="${m.id}"><b>איך הייתה הפגישה עם ${name}?</b>
+      <small><span class="num ${m.date < todayISO() ? 'late' : ''}">${m.date < todayISO() ? dm(m.date) + ' · ' : ''}${m.time}</span>${m.place ? ' · ' + esc(m.place) : ''}</small></button>
+    <button type="button" class="btn primary td-sumbtn" data-msum="${m.id}">סיכום</button></li>`;
+}
 const foldHTML = (key, label, n, open) => `<button type="button" class="td-fold" data-fold="${key}" aria-expanded="${open}">${icon('down')}<span>${label} (<bdi class="num">${n}</bdi>)</span></button>`;
-// meetings (phase 2: Leah's calendar + Google busy slots). Built, off until FEATURES.meetings.
+// the day's meetings (022): a list with the phone; a red "!" when two overlap. Planned in the "יומן" tab.
 function meetingsHTML(day) {
-  if (!FEATURES.meetings) return '';
-  const list = (S.data.meetings || []).filter(m => m.date === day).sort((a, b) => a.time.localeCompare(b.time));
-  const now = new Date().toTimeString().slice(0, 5), past = (m) => day < todayISO() || (day === todayISO() && (m.to || m.time) <= now);
-  return `<div class="td-sec"><h2>${day === todayISO() ? 'הפגישות היום' : 'פגישות'}</h2><span>${list.filter(m => !m.busy).length} פגישות</span></div>
-    <ul class="td-meets">${list.length ? list.map(m => m.busy
-      ? `<li class="busy"><time class="num">${esc(m.time)}</time><span>תפוס עד <span class="num">${esc(m.to)}</span> <small>· מהיומן הפרטי שלך</small></span></li>`
-      : `<li class="${past(m) ? 'past' : ''}"><time class="num">${esc(m.time)}</time><span>${esc(m.text)}<br><small>${esc(m.place || '')}</small></span></li>`).join('')
+  if (!calOn()) return '';
+  const list = meetsOn(day);
+  return `<div class="td-sec"><h2>פגישות (<bdi class="num">${list.length}</bdi>)</h2></div>
+    <ul class="td-meets">${list.length ? list.map(m => { const c = contactById(m.contact_id) || {}, name = esc(c.name || '');
+      return `<li class="m ${meetPast(m) ? 'past' : ''}"><button type="button" class="td-meet" data-meet="${m.id}"><time class="num">${m.time}</time><span class="what"><b>${name}</b>
+          ${c.phone ? `<small><bdi dir="ltr" class="num">${esc(c.phone)}</bdi></small>` : ''}<small>${esc(m.place || 'בלי מקום')}</small></span></button>
+        ${c.phone ? `<a class="td-mini" href="${Phone.tel(c.phone)}" aria-label="חיוג ל${name}">${icon('phone')}</a>` : ''}
+        ${clashOf(m).length ? `<button type="button" class="clash" data-clash="${m.id}" aria-label="חפיפה בשעות" aria-haspopup="dialog">!</button>` : ''}</li>`; }).join('')
       : '<li class="none">אין פגישות ביום הזה</li>'}</ul>`;
 }
 let tdRows = [];
@@ -1469,22 +1597,38 @@ function todayView() {
     list = foldHTML('todo', 'בוצעו', done.length, TD.todoOpen) + (TD.todoOpen ? (done.length ? doneList(done) : '<p class="td-empty soft">לא נרשמו פעולות ביום הזה</p>') : '');
   } else {
     tdRows = Today.rows({ ...input, now: new Date() }, day, today);
-    list = foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', tdRows.length, TD.todoOpen)
-      + (TD.todoOpen ? (tdRows.length ? `<ul class="td-rows" id="td-rows">${tdRows.map(tdRowHTML).join('')}</ul>`
+    const after = TD.day === 0 ? afterMeets() : [], n = after.length + tdRows.length;
+    const keys = new Set([...after.map(m => 'm:' + m.id), ...tdRows.map(r => r.key)]);
+    for (const k of TD.sel) if (!keys.has(k)) TD.sel.delete(k);   // closed meanwhile
+    const k = TD.sel.size;
+    list = `<div class="td-head">${foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', n, TD.todoOpen)}
+      ${n && TD.todoOpen ? `<button type="button" class="td-bulk" id="td-bulk" ${k ? '' : 'disabled'}>${k ? `בוצע (${k})` : 'בוצע'}</button>` : ''}</div>`
+      + (TD.todoOpen ? (n ? `<ul class="td-rows" id="td-rows">${after.map(afterRowHTML).join('')}${tdRows.map(tdRowHTML).join('')}</ul>`
         : `<p class="td-empty">${Today.weekend(day) ? 'סוף שבוע: המשימות של שישי ושבת עוברות ליום ראשון' : TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל הפניות להיום'}</p>`) : '');
+    TD.fresh = null;
     const done = TD.day === 0 ? Today.doneOn(input, today) : [];
     if (done.length) list += foldHTML('done', 'בוצע היום', done.length, TD.doneOpen) + (TD.doneOpen ? doneList(done) : '');
   }
   const html = `${topbar(title)}${bar}<div class="content td-body" id="td-body">${partial}${meetingsHTML(day)}${list}</div>`;
   const mount = () => {
     const body = $('#td-body');
-    $('.td-daybar').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; TD.day = +b.dataset.day ? TD.day + (+b.dataset.day) : 0; render(); };
+    const toDay = (n) => { TD.day = n; TD.sel.clear(); render(); };
+    $('.td-daybar').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; toDay(+b.dataset.day ? TD.day + (+b.dataset.day) : 0); };
+    body.onchange = (e) => {   // a tick: the row is marked, the heading's button counts the ticked rows
+      const x = e.target.closest('[data-sel]'); if (!x) return;
+      x.checked ? TD.sel.add(x.dataset.sel) : TD.sel.delete(x.dataset.sel);
+      x.closest('li').classList.toggle('sel', x.checked);
+      const b = $('#td-bulk'), k = TD.sel.size; if (b) { b.disabled = !k; b.textContent = k ? `בוצע (${k})` : 'בוצע'; }
+    };
     body.onclick = (e) => {
       const f = e.target.closest('[data-fold]');
       if (f) { const k = f.dataset.fold === 'todo' ? 'todoOpen' : 'doneOpen'; TD[k] = !TD[k]; render(); return; }
+      if (e.target.closest('#td-bulk')) return bulkDone(e.target.closest('#td-bulk'));
+      const mt = e.target.closest('[data-meet],[data-msum],[data-clash]');
+      if (mt) { const m = meetById(mt.dataset.meet || mt.dataset.msum || mt.dataset.clash); if (!m) return;
+        return mt.dataset.clash ? clashTip(mt, m) : mt.dataset.msum ? summarySheet({ meeting: m }) : meetingDetail(m); }
       const li = e.target.closest('.td-row'); if (!li) return;
       const r = tdRows.find(x => x.key === li.dataset.key); if (!r) return;
-      if (e.target.closest('[data-done]')) return doneRow(r, null, e.target.closest('button'));
       if (e.target.closest('[data-later]')) return laterSheet(r);
       const ret = e.target.closest('[data-ret]'); if (ret) returnPrompt({ contactId: r.contactId, via: ret.dataset.ret, row: r });
     };
@@ -1492,32 +1636,375 @@ function todayView() {
     let tx = null;
     body.ontouchstart = (e) => { tx = [e.touches[0].clientX, e.touches[0].clientY]; };
     body.ontouchend = (e) => { if (!tx) return; const t = e.changedTouches[0], dx = t.clientX - tx[0], dy = t.clientY - tx[1]; tx = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { TD.day += dx > 0 ? 1 : -1; render(); } };
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) toDay(TD.day + (dx > 0 ? 1 : -1)); };
+    const fresh = $('.td-row.fresh'); if (fresh) requestAnimationFrame(() => fresh.scrollIntoView({ block: 'center' }));   // after render's own scroll
   };
   return { html, mount };
 }
 
 // ✓: closes the row at once, no questions; "ביטול" puts it back, "+ פולואפ" opens the summary with a follow-up
+// what ✓ on a row writes (one transaction: the call-log line and the marks), and what its undo sends
+function doneLoad(r, via) {
+  const label = TD_KIND[r.kind], keys = r.keys || [r.key];
+  const logs = !!via || TD_CONTACT.has(r.kind);
+  return { p: { marks: keys.map(key => ({ key, status: 'done', label, contact_id: r.contactId })),
+      call: logs ? { contact_id: r.contactId, deal_module: r.module || null, deal_id: r.deal?.id || null,
+        type: via === 'wa' ? 'וואטסאפ' : via === 'call' ? 'שיחה' : 'בוצע',
+        text: r.kind === 'fu' && r.call.fu_what ? `${label}: ${r.call.fu_what}` : label, closes_fu: r.kind === 'fu' } : null },
+    // the follow-up stays closed if a new one was opened meanwhile
+    undo: (call) => ({ keys, call_id: call?.id || null, reopen_fu: r.kind === 'fu' ? r.call.id : null }) };
+}
 async function doneRow(r, via, btn) {
   hidePrompt();
   if (btn) btn.disabled = true;
-  const label = TD_KIND[r.kind], keys = r.keys || [r.key];
-  const logs = !!via || TD_CONTACT.has(r.kind);
+  const load = doneLoad(r, via);
   let call = null;
-  try {   // one transaction: the call-log line and the marks, all or nothing
-    call = await DB.todayDone({ marks: keys.map(key => ({ key, status: 'done', label, contact_id: r.contactId })),
-      call: logs ? { contact_id: r.contactId, deal_module: r.module || null, deal_id: r.deal?.id || null,
-        type: via === 'wa' ? 'וואטסאפ' : via === 'call' ? 'שיחה' : 'בוצע',
-        text: r.kind === 'fu' && r.call.fu_what ? `${label}: ${r.call.fu_what}` : label, closes_fu: r.kind === 'fu' } : null });
-  } catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); if (btn) btn.disabled = false; await reloadToday(); render(); return; }
+  try { call = await DB.todayDone(load.p); }
+  catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); if (btn) btn.disabled = false; await reloadToday(); render(); return; }
+  TD.sel.delete(r.key);
   await reloadToday(); render();
   const undo = { label: 'ביטול', run: async () => {
-    // the follow-up stays closed if a new one was opened meanwhile
-    try { await DB.todayUndo({ keys, call_id: call?.id || null, reopen_fu: r.kind === 'fu' ? r.call.id : null }); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+    try { await DB.todayUndo(load.undo(call)); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
     await reloadToday(); render();
   } };
   toast(`✓ ${r.contact?.name || ''}`, TD_CONTACT.has(r.kind) ? [undo, { label: '+ פולואפ', run: () => summarySheet({ contactId: r.contactId, module: r.module, dealId: r.deal?.id, withFu: true }) }] : undo);
 }
+/* ════════════ "יומן": Leah's calendar (022) ════════════ */
+// The app's calendar is her main one (nothing is written to Google). Date + time are Israel wall time.
+const calOn = () => FEATURES.meetings && S.data?.meetOk === true && todayOn();
+const meetRow = (m) => ({ ...m, time: String(m.time).slice(0, 5) });
+const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+const fromMin = (n) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+const nowMin = () => { const x = new Date(); return x.getHours() * 60 + x.getMinutes(); };
+const meetEnd = (m) => fromMin(Math.min(toMin(m.time) + m.dur, 24 * 60 - 1));
+// ended = grey (the real clock)
+const meetPast = (m) => { const t = todayISO(); return m.date < t || (m.date === t && toMin(m.time) + m.dur <= nowMin()); };
+const meetsOn = (day) => (S.data.meetings || []).filter(m => m.date === day).sort((a, b) => a.time.localeCompare(b.time));
+const meetById = (id) => (S.data.meetings || []).find(m => m.id === id);
+// meetings that ended and were not closed yet: a "איך הייתה הפגישה?" row in today's list
+const afterMeets = () => (S.data.meetings || []).filter(m => !m.done_at && meetPast(m)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+const DUR_TXT = { 30: 'חצי שעה', 60: 'שעה', 90: 'שעה וחצי', 120: 'שעתיים' };
+const durTxt = (n) => DUR_TXT[n] || `${n} דק׳`;
+// the person's deal for links and the call log: an active one first, a lead before an owner
+function dealOf(cid) {
+  const all = ['lead', 'owner'].flatMap(module => deals(module).filter(d => d.contact_id === cid).map(d => ({ module, d })));
+  return all.find(x => x.d.status === 'active') || all[0] || null;
+}
+const ownerAddr = (cid) => deals('owner').find(d => d.contact_id === cid && d.status === 'active' && d.address)?.address || '';
+// what a meeting overlaps (warning only, never a block)
+function clashOf(m) {
+  const a = toMin(m.time), b = a + m.dur;
+  return meetsOn(m.date).filter(o => o.id !== m.id && toMin(o.time) < b && a < toMin(o.time) + o.dur);
+}
+const clashText = (o) => `חופף לפגישה עם ${esc(contactById(o.contact_id)?.name || '')} ב־${o.time}`;
+// the call-log line a meeting writes when it is closed (with or without a summary)
+const meetCall = (m, x = {}) => { const o = dealOf(m.contact_id); return { contact_id: m.contact_id, deal_module: o?.module || null, deal_id: o?.d.id || null, type: 'פגישה', ...x }; };
+
+// a red "!" → a small box: what it overlaps + "שינוי השעה"
+function clashTip(btn, m) {
+  closeTip();
+  const box = document.createElement('div'); box.className = 'tipbox'; box.id = 'tipbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'חפיפה בשעות');
+  box.innerHTML = clashOf(m).map(o => `<p>${clashText(o)}</p>`).join('') + '<button type="button" class="link" data-fix>שינוי השעה</button>';
+  document.body.append(box);
+  const r = btn.getBoundingClientRect();
+  box.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - box.offsetHeight - 8)) + 'px';
+  box.style.left = Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + 'px';
+  box.querySelector('[data-fix]').onclick = () => { closeTip(); meetingSheet(m); };
+  box.querySelector('[data-fix]').focus({ preventScroll: true });
+  closeTip.off = (e) => { if (!box.contains(e.target) && e.target !== btn) closeTip(); };
+  setTimeout(() => document.addEventListener('pointerdown', closeTip.off), 0);
+}
+function closeTip() { $('#tipbox')?.remove(); if (closeTip.off) document.removeEventListener('pointerdown', closeTip.off); closeTip.off = null; }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#tipbox')) closeTip(); });
+window.addEventListener('scroll', () => closeTip(), { passive: true });
+
+// "בוצע (n)": the ticked rows and meetings, all or nothing, one undo for all of them
+async function bulkDone(btn) {
+  const rows = tdRows.filter(r => TD.sel.has(r.key)), ms = (S.data.meetings || []).filter(m => TD.sel.has('m:' + m.id));
+  if (!rows.length && !ms.length) return;
+  if (rows.length === 1 && !ms.length) return doneRow(rows[0], null, btn);   // one row: the usual ✓ (with "+ פולואפ")
+  btn.disabled = true; hidePrompt();
+  const loads = rows.map(r => doneLoad(r)), reopen = ms.map(m => openFuOf(m.contact_id)?.id || null);
+  let res;
+  try { res = await DB.bulkDone({ rows: loads.map(x => x.p), meetings: ms.map(m => ({ id: m.id, call: meetCall(m) })) }); }
+  catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); btn.disabled = false; await reloadToday(); render(); return; }
+  TD.sel.clear(); await reloadToday(); render();
+  const n = rows.length + ms.length;
+  toast(n === 1 ? `✓ הפגישה עם ${contactById(ms[0].contact_id)?.name || ''}` : `✓ ${n} סומנו כבוצעו`, { label: 'ביטול', run: async () => {
+    try { await DB.bulkUndo({ rows: loads.map((x, i) => x.undo(res.calls[i])), meetings: ms.map((m, i) => ({ id: m.id, reopen_fu: reopen[i] })) }); }
+    catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+    await reloadToday(); render();
+  } });
+}
+
+// a meeting closed without a summary (from its details)
+async function meetDone(m) {
+  const reopen = openFuOf(m.contact_id)?.id || null;
+  try { await DB.meetingDone({ id: m.id, call: meetCall(m) }); } catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); const b = $('#md-done'); if (b) b.disabled = false; return; }
+  $('#dlg').close(); TD.sel.delete('m:' + m.id); await reloadToday(); render();
+  toast('הפגישה סומנה כבוצעה', { label: 'ביטול', run: async () => {
+    try { await DB.bulkUndo({ rows: [], meetings: [{ id: m.id, reopen_fu: reopen }] }); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
+    await reloadToday(); render();
+  } });
+}
+
+// the next free half hour about an hour from now, inside 08:00–21:00 (later → tomorrow 10:00)
+function nextSlot() {
+  const t = Math.ceil((nowMin() + 60) / 30) * 30;
+  return t < 8 * 60 ? { date: todayISO(), time: '09:00' } : t > 21 * 60 ? { date: Today.addDays(todayISO(), 1), time: '10:00' } : { date: todayISO(), time: fromMin(t) };
+}
+// everyone she can meet: one entry per person (an active deal first)
+function clientList() {
+  const by = new Map();
+  for (const module of ['lead', 'owner']) for (const d of deals(module)) {
+    if (!d.contact) continue;
+    const cur = by.get(d.contact_id);
+    if (!cur || (cur.d.status !== 'active' && d.status === 'active')) by.set(d.contact_id, { c: d.contact, module, d });
+  }
+  return [...by.values()].sort((a, b) => (b.d.status === 'active') - (a.d.status === 'active') || a.c.name.localeCompare(b.c.name, 'he'));
+}
+
+// new / edit: with whom (search, or "+ לקוח חדש" right here), when, how long, where. A clash is a warning, never a block.
+function meetingSheet(m0, preset = {}) {
+  hidePrompt(); closeTip();
+  const t0 = nextSlot(), date0 = preset.date || t0.date;
+  const m = m0 ? { ...m0 } : { id: uuid(), contact_id: preset.cid || null, date: date0, time: preset.time || (date0 === t0.date ? t0.time : '10:00'), dur: 60, place: '', note: '' };
+  if (!m0 && m.contact_id) m.place = ownerAddr(m.contact_id);
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<form id="mt-form" class="td-sheet mt-sheet" novalidate><h2>${m0 ? 'עריכת פגישה' : 'פגישה חדשה'}</h2>
+    <div class="field"><label for="mt-q">עם מי *</label><div id="mt-who"></div></div>
+    <div class="mt-two"><div class="field"><label for="mt-date">תאריך</label><input class="input num" type="date" id="mt-date" ${m0 ? '' : `min="${todayISO()}"`}></div>
+      <div class="field"><label for="mt-time">שעה</label><input class="input num" type="time" id="mt-time" step="900"></div></div>
+    <div class="field"><span class="lbl">כמה זמן</span><div class="td-chips" id="mt-durs">${[30, 60, 90, 120].map(x => `<button type="button" class="btn" data-dur="${x}" aria-pressed="false">${durTxt(x)}</button>`).join('')}</div></div>
+    <div id="mt-clash" aria-live="polite"></div>
+    <div class="field"><label for="mt-place">איפה</label><input class="input" id="mt-place" maxlength="300" placeholder="כתובת או &quot;המשרד&quot;"></div>
+    <div class="field"><label for="mt-note">הערה <small>(לא חובה)</small></label><textarea class="input" id="mt-note" maxlength="2000" placeholder="למשל: להביא תשריט"></textarea></div>
+    <p class="err" id="mt-err" aria-live="polite"></p>
+    <div class="stack"><button class="btn primary" type="submit">${m0 ? 'שמירה' : 'קביעת הפגישה'}</button><button class="link" type="button" data-x>ביטול</button></div></form>`;
+  const f = $('#mt-form'), err = $('#mt-err');
+  $('#mt-date').value = m.date; $('#mt-time').value = m.time; $('#mt-place').value = m.place || ''; $('#mt-note').value = m.note || '';
+  let newKind = 'lead', added = '';   // added: a client created here (kept if the meeting save then fails, so a retry adds no second one)
+  const drawWho = () => {
+    const who = $('#mt-who');
+    if (m.contact_id) {
+      const c = contactById(m.contact_id) || {}, o = dealOf(m.contact_id);
+      who.innerHTML = `<div class="mt-picked"><span><b>${esc(c.name || '')}</b><small>${c.phone ? `<bdi dir="ltr" class="num">${esc(c.phone)}</bdi> · ` : ''}${o?.module === 'owner' ? 'בעלים' : 'מתעניין'}</small></span>
+        ${m0 ? '' : `<button type="button" class="ico-btn" id="mt-unpick" aria-label="החלפת הלקוח">${icon('x')}</button>`}</div>`;
+      $('#mt-unpick')?.addEventListener('click', () => { m.contact_id = null; drawWho(); $('#mt-q').focus(); });
+      return;
+    }
+    who.innerHTML = `<input class="input" id="mt-q" type="search" placeholder="חיפוש לפי שם או טלפון" autocomplete="off"><ul class="mt-res" id="mt-res" hidden></ul><div id="mt-new"></div>`;
+    const q = $('#mt-q'), res = $('#mt-res');
+    const show = () => {
+      const v = q.value.trim(), digits = v.replace(/\D/g, '');
+      const hits = clientList().filter(x => !v || x.c.name.includes(v) || (digits.length >= 3 && (x.c.phone || '').replace(/\D/g, '').includes(digits))).slice(0, 30);
+      res.hidden = false; $('#mt-new').innerHTML = '';
+      res.innerHTML = hits.map(x => `<li><button type="button" data-c="${x.c.id}"><b>${esc(x.c.name)}</b> <small>· ${x.module === 'owner' ? 'בעלים' : 'מתעניין'}${(x.module === 'owner' ? x.d.address : leadShort(x.d)) ? ' · ' + esc(x.module === 'owner' ? x.d.address : leadShort(x.d)) : ''}</small></button></li>`).join('')
+        + `<li><button type="button" class="mt-newc" data-newc>${icon('plus')}לקוח חדש${v && !/\d/.test(v) ? `: ${esc(v)}` : ''}</button></li>`;
+    };
+    q.oninput = show; q.onfocus = show;
+    res.onclick = (e) => {
+      if (e.target.closest('[data-newc]')) { const v = q.value.trim(); res.hidden = true; return drawNew(/\d/.test(v) ? '' : v, /\d/.test(v) ? v : ''); }
+      const b = e.target.closest('[data-c]'); if (!b) return;
+      m.contact_id = b.dataset.c;
+      if (!$('#mt-place').value) $('#mt-place').value = ownerAddr(m.contact_id);   // an owner: their property's address
+      err.textContent = ''; drawWho(); clash();
+    };
+  };
+  // a new client right here: name, mobile, lead or owner; the rest is filled later in the card
+  const drawNew = (name, phone) => {
+    $('#mt-new').innerHTML = `<div class="mt-newbox"><div class="field"><label for="mt-nn">שם *</label><input class="input" id="mt-nn" maxlength="120" autocomplete="off"></div>
+      <div class="field"><label for="mt-np">טלפון נייד *</label><input class="input" id="mt-np" type="tel" inputmode="tel" dir="ltr" placeholder="050-0000000"></div>
+      <div class="td-chips" id="mt-nk"><button type="button" class="btn" data-k="lead" aria-pressed="true">מתעניין</button><button type="button" class="btn" data-k="owner" aria-pressed="false">בעלים</button></div>
+      <p class="hint">שאר הפרטים ממלאים אחר כך בכרטיס. <button type="button" class="link" id="mt-back">חיפוש לקוח קיים</button></p></div>`;
+    $('#mt-q').hidden = true;
+    $('#mt-nn').value = name; $('#mt-np').value = phone; $(name ? '#mt-np' : '#mt-nn').focus();
+    $('#mt-np').onblur = () => { const p = Phone.normalize($('#mt-np').value); if (p) $('#mt-np').value = p; };
+    $('#mt-back').onclick = () => { $('#mt-new').innerHTML = ''; $('#mt-q').hidden = false; $('#mt-q').focus(); };
+    $('#mt-nk').onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; newKind = b.dataset.k; $$('[data-k]', dlg).forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+  };
+  const drawDur = () => { $$('[data-dur]', dlg).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.dur === m.dur))); clash(); };
+  $('#mt-durs').onclick = (e) => { const b = e.target.closest('[data-dur]'); if (!b) return; m.dur = +b.dataset.dur; drawDur(); };
+  const clash = () => {
+    const date = $('#mt-date').value, time = $('#mt-time').value; if (!date || !time) { $('#mt-clash').innerHTML = ''; return; }
+    const others = clashOf({ ...m, date, time });
+    $('#mt-clash').innerHTML = [...others.map(clashText), Today.weekend(date) ? `זה יום ${WEEKDAY[new Date(date + 'T12:00:00').getDay()]}` : '']
+      .filter(Boolean).map(x => `<p class="mt-warn">${x}</p>`).join('');
+  };
+  $('#mt-date').oninput = clash; $('#mt-time').oninput = clash;
+  drawWho(); drawDur();
+  $$('[data-x]', dlg).forEach(b => b.onclick = () => dlg.close());
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const fail = (t, el) => { err.textContent = t; el?.focus(); };
+    const date = $('#mt-date').value, time = $('#mt-time').value;
+    let newClient = null;
+    if (!m.contact_id && $('#mt-nn')) {
+      const name = $('#mt-nn').value.trim(), phone = Phone.normalize($('#mt-np').value);
+      if (!name) return fail('יש למלא שם ללקוח החדש', $('#mt-nn'));
+      if (!phone) return fail(Phone.error, $('#mt-np'));
+      newClient = { name, phone };
+    }
+    if (!m.contact_id && !newClient) return fail('יש לבחור עם מי הפגישה, או "+ לקוח חדש"', $('#mt-q'));
+    if (!date || !time) return fail('יש לבחור תאריך ושעה', date ? $('#mt-time') : $('#mt-date'));
+    const changed = !m0 || date !== m0.date || time !== m0.time;
+    if (changed && (date < todayISO() || (date === todayISO() && toMin(time) < nowMin()))) return fail('אפשר לקבוע פגישה מעכשיו והלאה', $('#mt-time'));
+    if (toMin(time) + m.dur > 24 * 60) return fail('הפגישה צריכה להסתיים עד חצות', $('#mt-time'));
+    const btn = $('button[type=submit]', dlg); btn.disabled = true; err.textContent = '';
+    let note = '';
+    try {
+      if (newClient) {   // the person may already be in the app (same mobile): the meeting goes to them, nothing is overwritten
+        const found = await DB.findContact(newClient.phone);
+        if (found && contactById(found.id)) { m.contact_id = found.id; note = `. ${found.name} כבר ברשימה, הפגישה נקבעה איתו/ה`; }
+        else {
+          const r = await DB.saveDeal(newKind, { id: uuid(), ...(newKind === 'owner' ? { v: 1 } : {}),
+            contact: { name: found?.name || newClient.name, phone: newClient.phone, entity_type: found?.entity_type || 'private', company_name: found?.company_name || null } });
+          m.contact_id = r.contact_id; added = '. נוסף לקוח חדש';
+        }
+      }
+      await DB.meetingSave({ id: m.id, contact_id: m.contact_id, date, time, dur: m.dur, place: $('#mt-place').value.trim(), note: $('#mt-note').value.trim() });
+    } catch (ex) { console.error(ex); err.textContent = 'השמירה נכשלה. נסי שוב.'; btn.disabled = false; return; }
+    dlg.close();
+    if (newClient || added) await reload(); else await reloadToday();
+    if (parseRoute().name === 'cal') { CAL.pick = date; CAL.scrolled = null; }
+    render();
+    toast(`${m0 ? 'הפגישה עודכנה' : 'הפגישה נקבעה'}: ${contactById(m.contact_id)?.name || ''}, ${longDate(date)} ב־${time}${note || added}`);
+  };
+  dlg.showModal();
+  if (!m.contact_id) $('#mt-q')?.focus();
+}
+
+// a meeting's details: when, where, call / Waze / WhatsApp reminder; edit, cancel; after it: summary or done without one
+function meetingDetail(m) {
+  hidePrompt(); closeTip();
+  const c = contactById(m.contact_id) || {}, o = dealOf(m.contact_id), past = meetPast(m), f = firstName(c.name), name = esc(c.name || '');
+  // to a lead the reminder never has the address (a property's address stays with Leah); to an owner it does
+  const isLead = deals('lead').some(d => d.contact_id === m.contact_id);
+  const when = m.date === todayISO() ? 'היום' : m.date === Today.addDays(todayISO(), 1) ? 'מחר' : longDate(m.date);
+  const wa = `היי ${f}, מזכירה שנפגשים ${when} ב־${m.time}.${!isLead && m.place ? `\nאיפה: ${m.place}` : ''}${SIG}`;
+  const sum = m.call_id && (S.data.calls || []).find(x => x.id === m.call_id)?.text;
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet mt-det"><div class="mt-dh"><h2>${name}</h2>
+      <button type="button" class="ico-btn pen" id="md-edit" aria-label="עריכת הפגישה">${icon('pen')}</button>
+      <button type="button" class="ico-btn" data-x aria-label="סגירה">${icon('x')}</button></div>
+    <p class="mt-big">${longDate(m.date)} · <bdi class="num" dir="ltr">${m.time}–${meetEnd(m)}</bdi></p>
+    <p class="hint">${esc(m.place || 'בלי מקום')}</p>${m.note ? `<p class="mt-note">${esc(m.note)}</p>` : ''}
+    ${clashOf(m).map(x => `<p class="mt-warn">${clashText(x)}</p>`).join('')}
+    ${past && !m.done_at ? `<div class="mt-acts"><button type="button" class="btn primary" id="md-sum">סיכום הפגישה</button><button type="button" class="btn" id="md-done">✓ בוצע בלי סיכום</button></div>` : ''}
+    ${m.done_at ? `<p class="mt-done">✓ ${sum ? `סיכום: ${esc(sum)}` : 'סומנה כבוצעה'}</p>` : ''}
+    <div class="mt-acts">
+      ${c.phone ? `<a class="ico-btn" href="${Phone.tel(c.phone)}" aria-label="חיוג ל${esc(f)}">${icon('phone')}</a>` : ''}
+      ${m.place && !past ? `<a class="ico-btn" href="https://waze.com/ul?q=${encodeURIComponent(m.place)}&navigate=yes" target="_blank" rel="noopener" aria-label="ניווט ב־Waze">${icon('pin')}</a>` : ''}
+      ${c.phone && !past ? `<a class="ico-btn wa" href="${esc(waHref(c.phone, wa))}" target="_blank" rel="noopener" aria-label="תזכורת בוואטסאפ ל${esc(f)}">${icon('wa')}</a>` : ''}
+      ${o ? `<a class="link" href="#/m/${o.module}/${o.d.id}" id="md-card">לכרטיס של ${esc(f)}</a>` : ''}</div>
+    <div class="stack"><button type="button" class="link danger" id="md-del">ביטול הפגישה</button></div></div>`;
+  $$('[data-x]', dlg).forEach(b => b.onclick = () => dlg.close());
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  $('#md-card')?.addEventListener('click', () => { dlg.close(); CardTab[`#/m/${o.module}/${o.d.id}`] = 'comm'; });
+  $('#md-edit').onclick = () => meetingSheet(m);
+  $('#md-sum')?.addEventListener('click', () => summarySheet({ meeting: m }));
+  $('#md-done')?.addEventListener('click', (e) => { e.currentTarget.disabled = true; meetDone(m); });
+  $('#md-del').onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    const b = e.currentTarget;
+    let row; try { row = await DB.meetingDelete(m.id); } catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); b.disabled = false; return; }
+    dlg.close(); await reloadToday(); render();
+    if (!row) return toast('הפגישה כבר בוטלה');   // deleted meanwhile (another device): nothing to bring back
+    toast(`הפגישה עם ${c.name || ''} בוטלה`, { label: 'ביטול', run: async () => {
+      try { await DB.meetingRestore(row); } catch (ex) { console.error(ex); toast('ההחזרה נכשלה. נסי שוב.'); }
+      await reloadToday(); render();
+    } });
+  };
+  dlg.showModal();
+}
+
+// the calendar: a week strip (the month name opens the whole month), then the picked day's hours — like Google Calendar.
+// Tap a half hour → a new meeting at that day and time. Fri / Sat are grey, still bookable.
+const CAL = { pick: null, open: false, scrolled: null };
+const HH = 52;   // px an hour
+function calView() {
+  const today = todayISO(); if (!CAL.pick) CAL.pick = today;
+  const p = CAL.pick, pd = new Date(p + 'T12:00:00'), mo = pd.getMonth(), y = pd.getFullYear();
+  const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const cell = (x, out) => { const k = iso(x), n = meetsOn(k).length;
+    return `<button type="button" data-pick="${k}" class="${out ? 'out' : ''} ${k === today ? 'today' : ''} ${Today.weekend(k) ? 'wkd' : ''}" aria-pressed="${k === p}" aria-label="${longDate(k)}${n ? `, ${n} פגישות` : ''}">
+      <span class="num">${x.getDate()}</span><span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span></button>`; };
+  const heads = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map(w => `<span class="wd">${w}</span>`).join('');
+  let strip;
+  if (CAL.open) {
+    const first = new Date(y, mo, 1, 12), cells = Array.from({ length: 42 }, (_, i) => new Date(y, mo, 1 - first.getDay() + i, 12));
+    const used = cells.slice(35).every(x => x.getMonth() !== mo) ? cells.slice(0, 35) : cells;
+    strip = `<div class="cal-grid">${heads}${used.map(x => cell(x, x.getMonth() !== mo)).join('')}</div>`;
+  } else strip = `<div class="cal-grid">${heads}${Array.from({ length: 7 }, (_, i) => cell(new Date(y, mo, pd.getDate() - pd.getDay() + i, 12))).join('')}</div>`;
+  const head = `<div class="cal-head" id="cal-head"><div class="cal-row1">
+      <button type="button" class="cal-mtog" id="cal-mtog" aria-expanded="${CAL.open}">${MONTHS[mo]} <span class="num">${y}</span>${icon('down')}</button><span class="grow"></span>
+      ${p !== today ? '<button type="button" class="td-chip-today" data-go>היום</button>' : ''}
+      <button type="button" class="td-arr" data-step="-1" aria-label="${CAL.open ? 'חודש קודם' : 'שבוע קודם'}">${icon('right')}</button>
+      <button type="button" class="td-arr" data-step="1" aria-label="${CAL.open ? 'חודש הבא' : 'שבוע הבא'}">${icon('left')}</button></div>
+    ${strip}<div class="cal-dayt">${longDate(p)}${Today.weekend(p) ? ' · סוף שבוע' : ''}</div></div>`;
+  // the hours: 07–22, wider when a meeting is outside them
+  const list = meetsOn(p);
+  const H0 = Math.min(7, ...list.map(m => Math.floor(toMin(m.time) / 60))), H1 = Math.max(22, ...list.map(m => Math.ceil(Math.min(toMin(m.time) + m.dur, 1440) / 60)));
+  const y0 = (t) => (t - H0 * 60) / 60 * HH;
+  const lim = p < today ? Infinity : p === today ? nowMin() : -1;
+  let hours = '', slots = '';
+  for (let h = H0; h < H1; h++) hours += `<div class="cal-hr" style="top:${(h - H0) * HH}px"><span class="num">${fromMin(h * 60)}</span></div>`;
+  for (let t = H0 * 60; t < H1 * 60; t += 30) if (t >= lim) slots += `<button type="button" class="cal-slot" data-slot="${fromMin(t)}" data-t="${fromMin(t)}" style="top:${y0(t)}px;height:${HH / 2}px" aria-label="פגישה חדשה ב־${fromMin(t)}"></button>`;
+  // overlapping meetings sit side by side
+  const evs = list.map(m => ({ a: toMin(m.time), b: Math.min(toMin(m.time) + m.dur, 1440), m }));
+  for (let i = 0; i < evs.length;) {
+    let j = i, end = evs[i].b; const cols = [];
+    while (j < evs.length && evs[j].a < end) { const e = evs[j]; let c = cols.findIndex(v => v <= e.a); if (c < 0) { c = cols.length; cols.push(0); } cols[c] = e.b; e.col = c; end = Math.max(end, e.b); j++; }
+    for (let k = i; k < j; k++) evs[k].n = cols.length;
+    i = j;
+  }
+  const blocks = evs.map(e => { const name = esc(contactById(e.m.contact_id)?.name || '');
+    const st = `top:${y0(e.a) + 1}px;height:${Math.max(22, (e.b - e.a) / 60 * HH - 3)}px;inset-inline-start:calc(${e.col / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px)`;
+    return `<button type="button" class="cal-ev ${meetPast(e.m) ? 'past' : ''}" data-meet="${e.m.id}" style="${st}"><b>${name}</b>${e.b - e.a >= 60 ? `<small><span class="num">${e.m.time}</span>${e.m.place ? ' · ' + esc(e.m.place) : ''}</small>` : ''}</button>`
+      + (clashOf(e.m).length ? `<button type="button" class="clash" data-clash="${e.m.id}" aria-label="חפיפה בשעות" aria-haspopup="dialog" style="top:${y0(e.a) + 3}px;inset-inline-start:calc(${(e.col + 1) / e.n * 100}% - 31px)">!</button>` : ''); }).join('');
+  const now = p === today && nowMin() >= H0 * 60 && nowMin() < H1 * 60 ? `<div class="cal-now" style="top:${y0(nowMin())}px"></div>` : '';
+  const html = `${topbar('יומן', null, undefined, `<button type="button" class="cal-add" id="cal-add">${icon('plus')}פגישה</button>`)}
+    <div class="content cal-body" id="cal-body">${head}
+      <div class="cal-tl ${Today.weekend(p) ? 'wkend' : ''}" id="cal-tl" style="height:${(H1 - H0) * HH}px">${hours}<div class="cal-evs">${slots}${blocks}</div>${now}</div></div>`;
+  const mount = () => {
+    const body = $('#cal-body'), headEl = $('#cal-head'), bar = $('.topbar');
+    headEl.style.top = (bar?.offsetHeight || 0) + 'px';   // stays under the top bar
+    const pick = (k) => { CAL.pick = k; CAL.open = false; render(); };
+    $('#cal-add').onclick = () => meetingSheet(null, p > today ? { date: p } : {});
+    body.onclick = (e) => {
+      const t = e.target.closest('[data-pick],[data-step],[data-go],#cal-mtog,[data-slot],[data-clash],[data-meet]'); if (!t) return;
+      const ds = t.dataset;
+      if (t.id === 'cal-mtog') { CAL.open = !CAL.open; return render(); }
+      if (ds.pick) return pick(ds.pick);
+      if ('go' in ds) return pick(today);
+      if (ds.step) { CAL.pick = CAL.open ? iso(new Date(y, mo + +ds.step, 1, 12)) : Today.addDays(p, 7 * +ds.step); return render(); }   // the month stays open
+      if (ds.slot) return meetingSheet(null, { date: p, time: ds.slot });
+      const m = meetById(ds.clash || ds.meet); if (!m) return;
+      return ds.clash ? clashTip(t, m) : meetingDetail(m);
+    };
+    // swipe the hours sideways: left-to-right = the next day (Hebrew reads right to left)
+    const tl = $('#cal-tl'); let sw = null;
+    tl.ontouchstart = (e) => { sw = [e.touches[0].clientX, e.touches[0].clientY]; };
+    tl.ontouchend = (e) => { if (!sw) return; const t = e.changedTouches[0], dx = t.clientX - sw[0], dy = t.clientY - sw[1]; sw = null;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) pick(Today.addDays(p, dx > 0 ? 1 : -1)); };
+    // a newly picked day opens around now (today) or at 08:00
+    if (CAL.scrolled !== p) {
+      CAL.scrolled = p;
+      requestAnimationFrame(() => {
+        const t = p === today ? Math.max(H0 * 60, nowMin() - 60) : 8 * 60;
+        window.scrollTo({ top: Math.max(0, tl.getBoundingClientRect().top + scrollY + y0(t) - (bar?.offsetHeight || 0) - headEl.offsetHeight - 8), behavior: 'instant' });
+      });
+    }
+  };
+  return { html, mount };
+}
+// a meeting turns grey when it ends: redraw "היום" and the calendar once a minute (not while something is open on top)
+setInterval(() => {
+  const n = S.data && S.session ? parseRoute().name : '';
+  if ((n === 'home' || n === 'cal') && !$('#dlg').open && !$('#tipbox') && !$('.pop') && document.visibilityState === 'visible') render();
+}, 60000);
+
 function laterSheet(r) {
   const dlg = $('#dlg'); dlg.oninput = null;
   dlg.innerHTML = `<div class="td-sheet"><h2>מתי להזכיר שוב?</h2><div class="td-chips">${QUICK_DAYS.map(([t, n]) => `<button type="button" class="btn" data-n="${n}">${t}</button>`).join('')}</div>
@@ -1566,15 +2053,18 @@ function hidePrompt() { RET = null; const el = $('#callp'); if (el) el.hidden = 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && RET) hidePrompt(); });
 
 // summary of a conversation: text optional; a date only when "נדרש פולואפ" is ticked. A new summary closes the open follow-up.
-function summarySheet({ contactId, module, dealId, editId = null, withFu = false, type = 'שיחה' }) {
-  hidePrompt();
+// meeting: the summary of a meeting that ended (022) — saved with the meeting closed, in one transaction
+function summarySheet({ contactId, module, dealId, editId = null, withFu = false, type = 'שיחה', meeting = null }) {
+  hidePrompt(); closeTip();
+  if (meeting) { contactId = meeting.contact_id; type = 'פגישה'; }
   const c = contactById(contactId) || {}, old = editId && (S.data.calls || []).find(x => x.id === editId);
   const v = old ? { type: CALL_TYPES.includes(old.type) ? old.type : 'שיחה', text: old.text || '', fu: !!old.fu_date, date: old.fu_date || '', what: old.fu_what || '' }
     : { type, text: '', fu: withFu, date: '', what: '' };
   const prevFu = !old && openFuOf(contactId);
   const dlg = $('#dlg'); dlg.oninput = null;
-  dlg.innerHTML = `<form id="sum-form" class="td-sheet" novalidate><h2>${old ? 'עריכת סיכום' : 'סיכום שיחה'} עם ${esc(c.name || '')}</h2>
-    <div class="td-chips seg" role="radiogroup" aria-label="סוג">${CALL_TYPES.map(t => `<label><input type="radio" name="sum-type" value="${t}" ${v.type === t ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+  dlg.innerHTML = `<form id="sum-form" class="td-sheet" novalidate><h2>${meeting ? 'סיכום הפגישה' : old ? 'עריכת סיכום' : 'סיכום שיחה'} עם ${esc(c.name || '')}</h2>
+    ${meeting ? `<p class="hint mt-sumh">${longDate(meeting.date)} · <bdi class="num">${meeting.time}</bdi>${meeting.place ? ' · ' + esc(meeting.place) : ''}</p>`
+      : `<div class="td-chips seg" role="radiogroup" aria-label="סוג">${CALL_TYPES.map(t => `<label><input type="radio" name="sum-type" value="${t}" ${v.type === t ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`}
     <div class="field"><label for="sum-text">מה היה? <small>(לא חובה)</small></label>
       <textarea class="input" id="sum-text" maxlength="4000" placeholder="למשל: רוצה לראות את המחסן ביום ראשון, לשלוח לו מחיר">${esc(v.text)}</textarea></div>
     ${prevFu ? `<p class="hint">הסיכום יסגור את הפולואפ הפתוח: ${esc(prevFu.fu_what || 'לחזור')} (<bdi class="num">${dm(prevFu.fu_date)}</bdi>)</p>` : ''}
@@ -1601,14 +2091,23 @@ function summarySheet({ contactId, module, dealId, editId = null, withFu = false
     const btn = $('button[type=submit]', dlg); btn.disabled = true;
     const p = { id: old?.id || null, contact_id: contactId, deal_module: old?.deal_module || module || null, deal_id: old?.deal_id || dealId || null,
       type: $('input[name=sum-type]:checked', dlg)?.value || 'שיחה', text: $('#sum-text').value.trim(), fu_date: withDate ? date.value : null, fu_what: withDate ? $('#sum-what').value.trim() : null };
+    let saved = null;
     try {
-      await DB.callSave(p);
+      if (meeting) saved = (await DB.meetingDone({ id: meeting.id, call: meetCall(meeting, { text: p.text, fu_date: p.fu_date, fu_what: p.fu_what }) })).call;
+      else await DB.callSave(p);
       // the conversation also covers this person's deadline reminder due today
       if (!old) await Promise.all(todayRows().filter(x => x.contactId === contactId && x.kind === 'deadline' && (!dealId || module !== 'lead' || x.deal?.id === dealId))
         .map(r => DB.markSet({ key: r.key, status: 'done', label: TD_KIND.deadline, contact_id: contactId })));
     } catch (ex) { console.error(ex); err.textContent = 'השמירה נכשלה. נסי שוב.'; btn.disabled = false; return; }
-    dlg.close(); await reloadToday(); render();
-    toast(old ? 'הסיכום עודכן' : withDate ? `נשמר. פולואפ עם ${firstName(c.name)} ב־${dm(date.value)}` : 'נשמר ביומן השיחות');
+    dlg.close(); if (meeting) TD.sel.delete('m:' + meeting.id);
+    await reloadToday(); render();
+    if (meeting && withDate) {   // the follow-up is a row of "היום" on that day (Fri / Sat → Sunday)
+      const day = Today.weekend(date.value) ? Today.addDays(date.value, new Date(date.value + 'T12:00:00').getDay() === 5 ? 2 : 1) : date.value;
+      return toast(`הסיכום נשמר. פולואפ נוסף ל"היום" של ${longDate(day)}`, { label: 'הצגה', run: () => {
+        TD.day = Today.diff(day, todayISO()); TD.sel.clear(); TD.fresh = saved?.id || null; TD.todoOpen = true; go('#/');
+      } });
+    }
+    toast(meeting ? `הסיכום נשמר בשיחות של ${firstName(c.name)}` : old ? 'הסיכום עודכן' : withDate ? `נשמר. פולואפ עם ${firstName(c.name)} ב־${dm(date.value)}` : 'נשמר ביומן השיחות');
   };
   dlg.showModal();
 }
@@ -1617,8 +2116,13 @@ function summarySheet({ contactId, module, dealId, editId = null, withFu = false
 const CardTab = {};   // card hash → 'info' | 'comm'; from "היום" a card opens on "תקשורת"
 function commHTML(module, d) {
   const logs = callsOf(d.contact_id), f = openFuOf(d.contact_id);
+  // meetings not closed yet (022); a closed one is a "פגישה" line in the log below
+  const up = calOn() ? (S.data.meetings || []).filter(m => m.contact_id === d.contact_id && !m.done_at).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) : [];
   return `<button type="button" class="btn primary block td-sum" id="sum-new">סיכום שיחה</button>
     ${f ? `<div class="td-fu-open"><b>פולואפ <span class="td-when ${f.fu_date < todayISO() ? 'r' : ''} num">${dm(f.fu_date)}</span>:</b> ${esc(f.fu_what || 'לחזור ל' + firstName(d.contact?.name))}</div>` : ''}
+    ${up.length ? `<div class="td-sec"><h3>פגישות (<bdi class="num">${up.length}</bdi>)</h3></div><ul class="td-log mt-up">${up.map(m => `<li><button type="button" class="mt-upb ${meetPast(m) ? 'past' : ''}" data-meet="${m.id}">
+      <b>${longDate(m.date)} · <bdi class="num">${m.time}</bdi></b> <span class="td-tag">${meetPast(m) ? 'עוד בלי סיכום' : durTxt(m.dur)}</span>
+      ${m.place || m.note ? `<small>${esc([m.place, m.note].filter(Boolean).join(' · '))}</small>` : ''}</button></li>`).join('')}</ul>` : ''}
     <div class="td-sec"><h3>יומן שיחות</h3><span>${logs.length ? 'קשר אחרון: ' + agoText(logs[0].at) : ''}</span></div>
     ${logs.length ? `<ul class="td-log" id="td-log">${logs.map(l => `<li data-id="${l.id}">
       <div class="td-lh"><span class="td-tag">${esc(l.type)}</span><span class="num">${dayLabel(l.at)}</span></div>
@@ -1629,6 +2133,7 @@ function commHTML(module, d) {
 }
 function mountComm(module, d) {
   $('#sum-new')?.addEventListener('click', () => summarySheet({ contactId: d.contact_id, module, dealId: d.id }));
+  $$('.mt-up [data-meet]').forEach(b => b.onclick = () => { const m = meetById(b.dataset.meet); if (m) meetingDetail(m); });
   const ul = $('#td-log'); if (!ul) return;
   ul.onclick = async (e) => {
     const li = e.target.closest('li[data-id]'); if (!li) return;
@@ -1653,7 +2158,8 @@ function mountComm(module, d) {
 }
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('a.nav-today')) TD.day = 0;   // the "היום" tab always opens today
+  if (e.target.closest('a.nav-today')) { TD.day = 0; TD.sel.clear(); }   // the "היום" tab always opens today
+  if (e.target.closest('a.nav-cal')) { CAL.pick = null; CAL.open = false; }   // the "יומן" tab too
 });
 
 // a small floating menu (⋮ on a card, "פעילים ▾" on the list): items = [{ label, icon?, run, danger? }].
@@ -2252,6 +2758,7 @@ function cardView(module, id) {
     $('#card-actions').addEventListener('click', (e) => { const a = e.target.closest('[data-ret]'); if (a) returnPrompt({ contactId: d.contact_id, via: a.dataset.ret, module, dealId: d.id }); });
     $$('[data-ctab]').forEach(b => b.onclick = () => { CardTab[location.hash] = b.dataset.ctab; render(); });
     $('#card-menu').onclick = (e) => popMenu(e.currentTarget, [
+      ...(calOn() ? [{ label: 'קביעת פגישה', icon: 'cal', run: () => meetingSheet(null, { cid: d.contact_id }) }] : []),
       ...(module === 'owner' && active ? [{ label: 'שיתוף הנכס', icon: 'share', run: () => shareDialog(d) }] : []),
       { label: 'שכפול', icon: 'copy', run: () => { location.hash = `#/m/${module}/new/dup/${d.id}`; } },
       active ? { label: 'סגירת עסקה', icon: 'deal', run: () => closeDialog(module, d) }

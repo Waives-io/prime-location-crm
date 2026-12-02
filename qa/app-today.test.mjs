@@ -73,7 +73,10 @@ try {
 
   // ✓ + undo
   const n0 = (await rowsText()).length;
-  await page.click('.td-row:first-child [data-done]'); await waitToast(/✓ יוסי אברהם/);
+  assert.equal(await page.isDisabled('#td-bulk'), true, '"בוצע" is off until a row is ticked');
+  await page.click('.td-row:first-child .tick');
+  assert.equal(await page.textContent('#td-bulk'), 'בוצע (1)');
+  await page.click('#td-bulk'); await waitToast(/✓ יוסי אברהם/);
   assert.equal((await rowsText()).length, n0 - 1);
   assert.match(await fold('done'), /^בוצע היום \(1\)$/);
   const saved = await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.callSave).at(-1).callSave);
@@ -159,7 +162,7 @@ try {
 
   // bottom bar + "+ חדש" + lists
   const nav = await page.$$eval('.bottom-nav a', as => as.map(a => a.textContent.trim()));
-  assert.deepEqual(nav, ['היום', 'התאמות', 'לקוחות', 'הגדרות']);
+  assert.deepEqual(nav, ['היום', 'יומן', 'התאמות', 'לקוחות', 'הגדרות']);
   const [xToday, xSet] = await page.$$eval('.bottom-nav .nav-today, .bottom-nav .nav-settings', as => as.map(a => a.getBoundingClientRect().x));
   assert.ok(xSet < xToday, '"הגדרות" is the leftmost');
   await page.click('.bottom-nav .nav-clients'); await page.waitForSelector('.list-bar');

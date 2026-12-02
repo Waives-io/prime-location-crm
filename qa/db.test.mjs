@@ -1153,4 +1153,74 @@ ok('019: call log — text trimmed; one open follow-up per person (a new summary
   ok('021: runs twice; extra phone normalized (+972 0…, no leading 0, 07X, landline); kept by an older app; a short number refused; null clears; owners too');
 }
 
+// ── 022: meetings — save / cancel / undo, done with or without a summary, several "היום" rows at once ──
+{
+  const sql22 = readFileSync(new URL('../supabase/022_meetings.sql', import.meta.url), 'utf8');
+  const before22 = (await cnt())[0];
+  await db.exec(sql22); await db.exec(sql22);
+  assert.deepEqual((await cnt())[0], before22);
+  const MID = '77777777-7777-4777-8777-777777777701', MID2 = '77777777-7777-4777-8777-777777777702';
+  let mc;
+  await as('authenticated', LEAH, async () => {
+    // a new client from the meeting sheet: name + mobile only, as a lead and as an owner
+    const nl = (await q('select save_lead_deal($1::jsonb) r', [{ id: '77777777-7777-4777-8777-777777777711', contact: { phone: '0547777011', name: 'לקוח מהיומן', entity_type: 'private' } }]))[0].r;
+    const no = (await q('select save_owner_deal($1::jsonb) r', [{ id: '77777777-7777-4777-8777-777777777712', v: 1, contact: { phone: '0547777012', name: 'בעלים מהיומן', entity_type: 'private' } }]))[0].r;
+    assert.ok(nl.contact_id && no.contact_id, 'name + phone are enough for a lead and an owner');
+    mc = nl.contact_id;
+    const save = async (p) => (await q('select meeting_save($1::jsonb) r', [{ id: MID, contact_id: mc, date: day(2), time: '10:30', dur: 60, ...p }]))[0].r;
+    const a = await save({ place: '  המשרד  ', note: '' });
+    assert.deepEqual([a.time, a.dur, a.place, a.note], ['10:30:00', 60, 'המשרד', null]);
+    const b = await save({ time: '11:00', dur: 90 });
+    assert.equal(b.id, MID); assert.equal((await q('select count(*)::int n from meetings'))[0].n, 1, 'same id = an edit, not a second meeting');
+    for (const bad of [{ date: day(800) }, { date: day(-500) }, { time: '' }, { dur: 0 }, { dur: 900 }, { contact_id: '00000000-0000-4000-8000-000000000000' }])
+      await fails(() => save(bad), /לא תקין|לא נמצא/);
+    await fails(() => q(`insert into meetings (contact_id, date, time) values ($1, current_date, '10:00')`, [mc]));
+    // done without a summary: a "פגישה" line in the call log, the open follow-up closed; undo puts both back
+    const fu = (await q('select call_save($1::jsonb) r', [{ contact_id: mc, type: 'שיחה', fu_date: day(5), fu_what: 'לחזור' }]))[0].r;
+    const done = (await q('select meeting_done($1::jsonb) r', [{ id: MID, call: { contact_id: mc, type: 'פגישה' } }]))[0].r;
+    assert.ok(done.meeting.done_at); assert.equal(done.meeting.call_id, done.call.id); assert.equal(done.call.type, 'פגישה');
+    assert.ok((await q('select fu_closed_at from contact_calls where id=$1', [fu.id]))[0].fu_closed_at, 'the meeting closes the open follow-up');
+    await fails(() => q('select meeting_done($1::jsonb)', [{ id: MID, call: { contact_id: mc, type: 'פגישה' } }]), /כבר סומנה/);
+    await q('select meeting_undone($1::jsonb)', [{ id: MID, reopen_fu: fu.id }]);
+    const back = (await q('select done_at, call_id from meetings where id=$1', [MID]))[0];
+    assert.deepEqual([back.done_at, back.call_id], [null, null]);
+    assert.equal((await q('select count(*)::int n from contact_calls where id=$1', [done.call.id]))[0].n, 0, 'undo removes the line');
+    assert.equal((await q('select fu_closed_at from contact_calls where id=$1', [fu.id]))[0].fu_closed_at, null, '... and reopens the follow-up');
+    // with a summary + follow-up: becomes the open follow-up (a row of "היום" on that day)
+    const s = (await q('select meeting_done($1::jsonb) r', [{ id: MID, call: { contact_id: mc, type: 'פגישה', text: 'ראה את המחסן', fu_date: day(1), fu_what: 'לשלוח הצעה' } }]))[0].r;
+    assert.deepEqual([s.call.text, s.call.fu_date, s.call.fu_what], ['ראה את המחסן', day(1), 'לשלוח הצעה']);
+    // the meeting's call must be this person's, of type "פגישה", new
+    await save({ id: MID2, time: '15:00' });
+    for (const call of [{ contact_id: no.contact_id, type: 'פגישה' }, { contact_id: mc, type: 'שיחה' }, { contact_id: mc, type: 'פגישה', id: s.call.id }, null])
+      await fails(() => q('select meeting_done($1::jsonb)', [{ id: MID2, call }]), /לא תקינה/);
+    // several at once, all or nothing
+    const nC = async () => (await q('select count(*)::int n from contact_calls where contact_id=$1', [mc]))[0].n;
+    const c0 = await nC();
+    await fails(() => q('select bulk_done($1::jsonb)', [{ rows: [{ call: null, marks: [{ key: 'bad key', status: 'done' }] }], meetings: [{ id: MID2, call: { contact_id: mc, type: 'פגישה' } }] }]));
+    assert.equal(await nC(), c0); assert.equal((await q('select done_at from meetings where id=$1', [MID2]))[0].done_at, null, 'a bad row rolls back the meeting too');
+    const key = `nocontact:${mc}:${day(0)}`;
+    const bd = (await q('select bulk_done($1::jsonb) r', [{ rows: [{ call: { contact_id: no.contact_id, type: 'בוצע', closes_fu: false }, marks: [{ key, status: 'done', contact_id: mc }] }],
+      meetings: [{ id: MID2, call: { contact_id: mc, type: 'פגישה' } }] }]))[0].r;
+    assert.equal(bd.calls.length, 1); assert.equal(bd.meetings.length, 1); assert.ok(bd.meetings[0].meeting.done_at);
+    await q('select bulk_undo($1::jsonb)', [{ rows: [{ keys: [key], call_id: bd.calls[0].id }], meetings: [{ id: MID2 }] }]);
+    assert.equal((await q('select count(*)::int n from today_marks where key=$1', [key]))[0].n, 0);
+    assert.equal((await q('select done_at from meetings where id=$1', [MID2]))[0].done_at, null, 'one undo for all of them');
+    // cancel + undo, exactly once; a done meeting keeps its summary line
+    const del = (await q('select meeting_delete($1) r', [MID]))[0].r;
+    assert.equal((await q('select count(*)::int n from meetings where id=$1', [MID]))[0].n, 0);
+    assert.equal((await q('select count(*)::int n from contact_calls where id=$1', [s.call.id]))[0].n, 1, 'the summary stays in the call log');
+    await q('select meeting_restore($1::jsonb)', [del]); await q('select meeting_restore($1::jsonb)', [del]);
+    const rs = (await q('select call_id, done_at from meetings where id=$1', [MID]))[0];
+    assert.equal(rs.call_id, s.call.id); assert.ok(rs.done_at, 'restored exactly as it was');
+    await fails(() => q('update meetings set dur = 30 where id=$1', [MID]).then(async () => { if ((await q('select dur from meetings where id=$1', [MID]))[0].dur === 30) throw new Error('written'); throw new Error('denied'); }), /denied/);
+  });
+  for (const role of ['anon', 'authenticated']) await as(role, role === 'anon' ? null : OTHER, async () => {
+    assert.equal((await q('select * from meetings').catch(() => [])).length, 0);
+    await fails(() => q('select meeting_save($1::jsonb)', [{ contact_id: mc, date: day(1), time: '10:00' }]));
+    await fails(() => q('select meeting_delete($1)', [MID]));
+    await fails(() => q('select bulk_done($1::jsonb)', [{ rows: [], meetings: [] }]));
+  });
+  ok('022: runs twice; a client with name + phone only; meeting saved and edited by its id; date / time / length / person checked; done with or without a summary (closes the open follow-up, undo reopens it); summary follow-up kept; several at once all or nothing with one undo; cancel + undo exactly once; no direct writes; closed to anon and non-members');
+}
+
 console.log(`\nDB tests passed: ${pass}`);

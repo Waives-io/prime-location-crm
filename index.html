@@ -511,7 +511,7 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
   body[data-screen=list] .topbar{gap:4px;padding-inline:10px}
   body[data-screen=list] .topbar::after{inset-inline-start:10px}
   body[data-screen=list] .topbar .back{min-height:40px;padding-inline:4px;font-size:.84rem}
-  body[data-screen=list] .topbar h1{min-width:0;font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body[data-screen=list] .topbar h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body[data-screen=list] .topbar .bell{width:40px;height:40px}
   body[data-screen=list] .topbar .brand-mini{width:34px;height:34px;flex-basis:34px;margin-inline-start:0}
   .hero-top{gap:7px}.hero-user{font-size:.78rem;white-space:nowrap}.hero-top .bell{margin-inline-start:0}.hero-logo{width:91px}
@@ -891,6 +891,11 @@ body[data-screen=card] .content{padding-top:12px}
 .list-bar .tab-strip [role=tab]{justify-content:center;min-height:44px;border:1px solid transparent;border-radius:9px;color:var(--charcoal)}
 .list-bar .tab-strip [role=tab][aria-selected=true]{background:var(--yellow);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--ink);font-weight:800}
 .list-bar .tab-strip [role=tab][aria-selected=true] .cnt{background:#fff;border-color:var(--ink)}
+/* round 8: reminders, one compact strip each */
+#reminders .rem-set li{flex-direction:row;align-items:center;gap:10px;padding:9px 0}#reminders .lbl{flex:1;min-width:0;font-size:.95rem}#reminders .lbl small{font-size:.76rem}
+#reminders .step,#reminders .lv{align-self:center}
+#reminders .step{grid-template-columns:32px 58px 32px}#reminders .step button{width:32px;height:32px;min-height:32px;border-width:1.5px}#reminders .step button svg.ico{width:14px;height:14px}#reminders .step .val{height:32px;font-size:.92rem}
+#reminders .lv{gap:4px}#reminders .lv input{width:36px;height:34px;min-height:34px;font-size:.95rem;border-radius:8px}
 </style>
 </head>
 <body>
@@ -2490,7 +2495,7 @@ const MS = { tab: 'open', cats: [], min: 0 };   // dashboard filters, kept while
 function matchesView(r) {
   const focus = r.lead ? { lead: findDeal('lead', r.lead) } : r.owner ? { owner: findDeal('owner', r.owner) } : {};
   const sub = focus.lead ? `התאמות ל${focus.lead.contact?.name || 'מתעניין'}` : focus.owner ? `התאמות ל${focus.owner.address || focus.owner.contact?.name || 'נכס'}` : 'התאמות';
-  const html = `${topbar(sub, focus.lead ? `#/m/lead/${focus.lead.id}` : focus.owner ? `#/m/owner/${focus.owner.id}` : '#/')}
+  const html = `${topbar(sub, focus.lead ? `#/m/lead/${focus.lead.id}` : focus.owner ? `#/m/owner/${focus.owner.id}` : '')}
   <div class="content matches">
     <div class="m-bar"><div class="seg" role="radiogroup" aria-label="סינון">
       <label><input type="radio" name="mtab" value="open" ${MS.tab === 'open' ? 'checked' : ''}><span>מומלצות</span></label>
@@ -2547,11 +2552,10 @@ function settingsView() {
   const s = structuredClone(matchSettings()), pe = priceSettings(), rs = structuredClone(todaySet());
   const remStep = (k, label) => `<li><span class="lbl">${label}<small>אחרי כמה זמן הוא עולה ל"היום"</small></span>
     <div class="step" data-rk="${k}"><button type="button" class="btn" data-d="1" aria-label="יותר ימים">${icon('plus')}</button><span class="val num" id="rem-${k}" aria-live="polite">${rs[k]} יום</span><button type="button" class="btn" data-d="-1" aria-label="פחות ימים">${icon('minus')}</button></div></li>`;
-  const remLv = (k, label) => `<li><span class="lbl">${label}<small>כמה ימים לפני מזכירים: ירוק, צהוב, אדום</small></span>
+  const remLv = (k, label) => `<li><span class="lbl">${label}<small>ימים לפני: ירוק, צהוב, אדום</small></span>
     <span class="lv">${rs[k].map((n, i) => `<input class="input num ${'gyr'[i]}" type="text" inputmode="numeric" maxlength="2" data-lv="${k}" data-i="${i}" value="${n}" aria-label="${label}, ${['ירוק', 'צהוב', 'אדום'][i]}: ימים לפני">`).join('')}</span></li>`;
-  const html = `${topbar('הגדרות', '#/')}
+  const html = `${topbar('הגדרות', '')}
   <form class="content ms-form" id="ms-form" novalidate>
-    <p class="ms-intro">${todayOn() ? 'התזכורות של "היום", ' : ''}הגדרות ההתאמות בין מתעניינים לנכסים, והערכת השווי של נכסים למכירה.</p>
     ${todayOn() ? `<section class="form-section" id="reminders"><h2>תזכורות</h2>
       <ul class="rem-set">${remStep('lead', 'מתעניין בלי קשר')}${remStep('owner', 'בעלים בלי קשר')}${remLv('deadline', 'דדליין של מתעניין')}${remLv('excl', 'סוף בלעדיות')}</ul>
       <p class="field-error" id="rem-err" hidden></p>
@@ -3582,7 +3586,7 @@ function formView(r) {
   const dealId = mode === 'edit' ? src.id : uuid();     // created once → retry-safe
   if (mode === 'dup') { if (isLead) d.lead_date = todayISO(); d.status = 'active'; }
   const c = d.contact || {};
-  const title = mode === 'edit' ? 'עריכת עסקה' : mode === 'dup' ? 'שכפול עסקה' : (isLead ? 'מתעניין חדש' : 'נכס חדש');
+  const title = mode === 'edit' ? 'עריכת עסקה' : mode === 'dup' ? 'שכפול עסקה' : (isLead ? 'מתעניין חדש' : 'בעלים / נכס חדש');
   const back = mode === 'new' ? `#/m/${module}` : `#/m/${module}/${r.id}`;
   const lat = d.lat ?? null, lng = d.lng ?? null;
   // custom fields of one section + the "+ שדה חדש" link at its end

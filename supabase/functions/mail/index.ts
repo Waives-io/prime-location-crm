@@ -32,10 +32,26 @@ const deps = {
     const rows = must(await sb.from('mail_oauth_states').delete().eq('state', state).gte('created_at', new Date(Date.now() - 15 * 60e3).toISOString()).select('state'));
     return (rows as unknown[]).length === 1;
   },
-  async saveAccount(email: string, refresh_token: string) {
-    must(await sb.from('mail_account').upsert({ id: 1, email, refresh_token, connected_at: new Date().toISOString() }));
+  async saveAccount(email: string, refresh_token: string, scopes: string) {
+    must(await sb.from('mail_account').upsert({ id: 1, email, refresh_token, scopes, connected_at: new Date().toISOString() }));
   },
-  async getAccount() { return must(await sb.from('mail_account').select('email, refresh_token').eq('id', 1).maybeSingle()); },
+  async getAccount() { return must(await sb.from('mail_account').select('email, refresh_token, scopes').eq('id', 1).maybeSingle()); },
+  // Google Calendar (024)
+  async gapi(method: string, url: string, body: unknown, auth: string) {
+    const r = await fetch(url, { method, headers: { authorization: auth, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
+    let j: unknown = null; try { j = await r.json(); } catch { /* empty (DELETE) */ }
+    return { ok: r.ok, status: r.status, body: (j ?? {}) as Record<string, any> };
+  },
+  today: () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()),
+  async gDeletes(n: number) { return must(await sb.from('g_deletes').select('event_id').order('created_at').limit(n)) as { event_id: string }[]; },
+  async gDeleteDone(id: string) { must(await sb.from('g_deletes').delete().eq('event_id', id)); },
+  async gDirty(from: string, n: number) {
+    return must(await sb.from('meetings').select('id, date, time, dur, place, note, g_event, g_rev, contacts(name, phone)')
+      .eq('g_dirty', true).gte('date', from).order('date').order('time').limit(n)) as any[];
+  },
+  async gReset() { must(await sb.rpc('g_reset')); },
+  async gMark(id: string, event: string, rev: number) { must(await sb.rpc('g_mark', { p_id: id, p_event: event, p_rev: rev })); },
   async dropAccount() { must(await sb.from('mail_account').delete().eq('id', 1)); },
   async getBroadcast(id: string) { return must(await sb.from('broadcasts').select('id, channel, subject, body').eq('id', id).maybeSingle()); },
   async claim(id: string, n: number) { return must(await sb.rpc('mail_claim', { p_broadcast: id, p_limit: n })) as any[]; },

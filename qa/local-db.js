@@ -315,6 +315,17 @@
       return { ...cnt, stopped }; },
     async mailAuthBegin() { this.calls.push({ mailAuth: true }); return 'a'.repeat(64); },
     async mailDisconnect() { db.mailAccount = null; },
+    // Google Calendar (024): her own events (db.gevents, Israel wall time) and the app's meetings written to Google (db.gsync)
+    async gcalEvents(from, to) { await delay(); this.calls.push({ gcalEvents: [from, to] });
+      if (!db.mailAccount?.calendar) return { calendar: false };
+      if (window.PL_TEST_GCAL_FAIL) throw new Error('היומן של גוגל לא נטען');
+      return { calendar: true, events: clone((db.gevents || []).filter(e => e.s.slice(0, 10) <= to && e.e.slice(0, 10) >= from)) }; },
+    async gcalSync() { await delay(); this.calls.push({ gcalSync: true });
+      if (!db.mailAccount?.calendar) return { calendar: false };
+      db.gsync ||= {}; let done = 0;
+      for (const m of db.meetings || []) { const v = `${m.date} ${m.time} ${m.dur}`; if (db.gsync[m.id] !== v) { db.gsync[m.id] = v; done++; } }
+      for (const id of Object.keys(db.gsync)) if (!(db.meetings || []).some(m => m.id === id)) { delete db.gsync[id]; done++; }
+      return { calendar: true, done, failed: 0, more: false }; },
     mailStartUrl: (state) => `about:blank#gmail-${state.slice(0, 4)}`,
     async importContacts(p) { await delay(); this.calls.push({ import: clone(p) });
       if (db.contacts.some(c => c.import_id === p.id)) return { added: db.contacts.filter(c => c.import_id === p.id).length, skipped: 0 };

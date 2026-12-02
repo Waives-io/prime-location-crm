@@ -5,8 +5,45 @@
 //   GET  ?u=<token>            → a page with one button "הסרה מהרשימה" (a GET never unsubscribes: mail scanners open links)
 //   POST ?u=<token>            → unsubscribe (the button, and Gmail's one-click List-Unsubscribe-Post)
 //   POST {broadcast_id}        → with Leah's login: send the next few emails of that broadcast, answer how many are left
-export const SCOPES = 'openid email https://www.googleapis.com/auth/gmail.send';
+//   POST {action:'cal_events', from, to} → (024) her own Google events on those days (grey, read-only in the app)
+//   POST {action:'cal_sync'}   → (024) write the app's changed meetings to her Google Calendar, remove deleted ones
+export const MAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
+export const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+export const SCOPES = `openid email ${MAIL_SCOPE} ${CAL_SCOPE}`;
 export const BATCH = 8;
+export const SYNC_BATCH = 20;
+const CAL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+const TZ = 'Asia/Jerusalem';
+const hasScope = (acc, s) => s === MAIL_SCOPE ? (acc.scopes == null || acc.scopes.split(' ').includes(s)) : String(acc.scopes || '').split(' ').includes(s);
+const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+const addDays = (iso, n) => { const x = new Date(iso + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+
+// the Google event id of a meeting (025: the same in the database trigger g_event_id); Google allows 0-9 a-v
+export const gEventId = (mid) => 'plm' + String(mid).toLowerCase().replace(/-/g, '');
+// one app meeting as a Google event (Israel wall time); "plm" marks it as the app's, so the app never shows it twice
+export function meetingEvent(m) {
+  const end = new Date(Date.UTC(2000, 0, 1, ...m.time.split(':').map(Number)) + m.dur * 60e3);
+  const sameDay = end.getUTCDate() === 1;
+  const endT = sameDay ? end.toISOString().slice(11, 19) : '23:59:00';
+  const c = m.contacts || {};
+  return {
+    summary: `פגישה: ${c.name || 'לקוח'}`,
+    location: m.place || undefined,
+    description: [c.phone ? `טלפון: ${c.phone}` : '', m.note || '', 'נקבע באפליקציה של פריים לוקיישן'].filter(Boolean).join('\n'),
+    start: { dateTime: `${m.date}T${m.time.length === 5 ? m.time + ':00' : m.time}`, timeZone: TZ },
+    end: { dateTime: `${m.date}T${endT}`, timeZone: TZ },
+    extendedProperties: { private: { plm: m.id } },
+    reminders: { useDefault: true },
+  };
+}
+// a Google event for the app: { id, title, s, e, allDay } in Israel wall time ('YYYY-MM-DDTHH:MM'; all-day: dates, end exclusive)
+export function eventRow(ev) {
+  if (ev.status === 'cancelled' || ev.extendedProperties?.private?.plm) return null;
+  const title = String(ev.summary || 'תפוס').slice(0, 120);
+  if (ev.start?.date) return { id: ev.id, title, s: ev.start.date, e: ev.end?.date || addDays(ev.start.date, 1), allDay: true };
+  if (!ev.start?.dateTime || !ev.end?.dateTime) return null;
+  return { id: ev.id, title, s: ev.start.dateTime.slice(0, 16), e: ev.end.dateTime.slice(0, 16), allDay: false };
+}
 
 export const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
 export const fill = (t, c) => String(t || '').replace(/\{שם\}/g, firstName(c.name));
@@ -100,38 +137,86 @@ export async function handle(req, d) {
       client_secret: d.clientSecret, redirect_uri: self, grant_type: 'authorization_code' }));
     if (!t.ok || !t.body.refresh_token) { d.log('token exchange', t.status, t.body?.error); return back('failed'); }
     const scopes = String(t.body.scope || '').split(' ');
-    if (!scopes.includes('https://www.googleapis.com/auth/gmail.send')) return back('noscope');   // she unticked "send email"
+    const mail = scopes.includes(MAIL_SCOPE), cal = scopes.includes(CAL_SCOPE);
+    if (!mail && !cal) return back('noscope');   // she unticked both
     const email = idTokenEmail(t.body.id_token || '');
     if (!email) return back('failed');
-    await d.saveAccount(email, t.body.refresh_token);
-    return back('ok');
+    await d.saveAccount(email, t.body.refresh_token, [mail && MAIL_SCOPE, cal && CAL_SCOPE].filter(Boolean).join(' '));
+    if (cal) await d.gReset();   // (another) calendar: all future meetings go to it
+    return back(mail && cal ? 'ok' : mail ? 'nocal' : 'nomail');
   }
 
   // ── send the next emails of a broadcast (Leah's login) ──
   if (req.method === 'POST') {
     if (!(await d.isMember(req.headers.get('authorization') || ''))) return json({ error: 'אין הרשאה' }, 401);
     let p; try { p = await req.json(); } catch { return json({ error: 'בקשה לא תקינה' }, 400); }
+    const acc = await d.getAccount();
+    // a fresh access token from the saved refresh token; null + a ready answer when Google refuses
+    const access = async () => {
+      const t = await d.fetchJson('https://oauth2.googleapis.com/token', new URLSearchParams({ client_id: d.clientId, client_secret: d.clientSecret,
+        refresh_token: acc.refresh_token, grant_type: 'refresh_token' }));
+      if (t.ok) return { token: t.body.access_token };
+      d.log('refresh', t.status, t.body?.error);
+      if (t.body?.error === 'invalid_grant') { await d.dropAccount(); return { res: json({ error: 'החיבור לגוגל פג. צריך לחבר שוב.', code: 'NO_MAIL' }, 409) }; }
+      return { res: json({ error: 'גוגל לא ענתה. נסי שוב בעוד דקה.' }, 502) };
+    };
+
+    if (p?.action === 'cal_events' || p?.action === 'cal_sync') {
+      if (!acc || !hasScope(acc, CAL_SCOPE)) return json({ calendar: false });
+      const a = await access(); if (a.res) return a.res;
+      const auth = `Bearer ${a.token}`;
+      if (p.action === 'cal_events') {
+        const from = String(p.from || ''), to = String(p.to || '');
+        if (!isoDay.test(from) || !isoDay.test(to) || to < from || addDays(from, 120) < to) return json({ error: 'בקשה לא תקינה' }, 400);
+        const events = [];
+        let pageToken = '';
+        for (let i = 0; i < 5; i++) {   // a day around each end: the app keeps only her own days (Israel time)
+          const u = new URL(CAL);
+          Object.entries({ timeMin: `${addDays(from, -1)}T00:00:00Z`, timeMax: `${addDays(to, 2)}T00:00:00Z`, singleEvents: 'true', orderBy: 'startTime',
+            maxResults: '250', timeZone: TZ, ...(pageToken ? { pageToken } : {}) }).forEach(([k, v]) => u.searchParams.set(k, v));
+          const r = await d.gapi('GET', u.href, null, auth);
+          if (!r.ok) { d.log('events', r.status, r.body?.error?.message); return json({ error: 'היומן של גוגל לא נטען' }, 502); }
+          for (const ev of r.body.items || []) { const row = eventRow(ev); if (row) events.push(row); }
+          pageToken = r.body.nextPageToken || ''; if (!pageToken) break;
+        }
+        return json({ calendar: true, events });
+      }
+      // cal_sync: removed meetings first, then new / changed ones (from yesterday on), a few at a time
+      let done = 0, failed = 0;
+      const dels = await d.gDeletes(SYNC_BATCH);
+      for (const g of dels) {
+        const r = await d.gapi('DELETE', `${CAL}/${encodeURIComponent(g.event_id)}`, null, auth);
+        if (r.ok || r.status === 404 || r.status === 410) { await d.gDeleteDone(g.event_id); done++; } else { failed++; d.log('delete', r.status, r.body?.error?.message); }
+      }
+      const rows = await d.gDirty(addDays(d.today(), -1), SYNC_BATCH);
+      for (const m of rows) {
+        // a fixed event id per meeting: a retry (lost answer, two tabs) finds the same event instead of adding a second one
+        const id = gEventId(m.id), body = meetingEvent(m), patch = (eid) => d.gapi('PATCH', `${CAL}/${encodeURIComponent(eid)}`, { ...body, status: 'confirmed' }, auth);
+        let r = m.g_event ? await patch(m.g_event) : null;
+        if (!r || r.status === 404 || r.status === 410) {   // never copied, or deleted in Google
+          r = await d.gapi('POST', CAL, { ...body, id }, auth);
+          if (r.status === 409) r = await patch(id);   // already there (or deleted earlier): update it, and bring it back
+        }
+        if (r.ok && r.body?.id) { await d.gMark(m.id, r.body.id, m.g_rev); done++; } else { failed++; d.log('sync', r.status, r.body?.error?.message); }
+        if (r.status === 401 || r.status === 429 || r.status >= 500) break;   // Google is busy: the rest wait for the next sync
+      }
+      return json({ calendar: true, done, failed, more: !failed && (rows.length === SYNC_BATCH || dels.length === SYNC_BATCH) });
+    }
+
     const bid = String(p?.broadcast_id || '');
     if (!/^[0-9a-f-]{36}$/i.test(bid)) return json({ error: 'בקשה לא תקינה' }, 400);
     const b = await d.getBroadcast(bid);
     if (!b || b.channel !== 'mail') return json({ error: 'השליחה לא נמצאה' }, 404);
-    const acc = await d.getAccount();
-    if (!acc) return json({ error: 'המייל לא מחובר', code: 'NO_MAIL' }, 409);
-    const t = await d.fetchJson('https://oauth2.googleapis.com/token', new URLSearchParams({ client_id: d.clientId, client_secret: d.clientSecret,
-      refresh_token: acc.refresh_token, grant_type: 'refresh_token' }));
-    if (!t.ok) {
-      d.log('refresh', t.status, t.body?.error);
-      if (t.body?.error === 'invalid_grant') { await d.dropAccount(); return json({ error: 'החיבור ל־Gmail פג. צריך לחבר שוב.', code: 'NO_MAIL' }, 409); }
-      return json({ error: 'גוגל לא ענתה. נסי שוב בעוד דקה.' }, 502);
-    }
-    const access = t.body.access_token;
+    if (!acc || !hasScope(acc, MAIL_SCOPE)) return json({ error: 'המייל לא מחובר', code: 'NO_MAIL' }, 409);
+    const a = await access(); if (a.res) return a.res;
+    const access_ = a.token;
     const batch = await d.claim(bid, BATCH);
     let stopped = null;
     for (const c of batch) {
       if (stopped) { await d.finish(bid, c.contact_id, 'pending', null); continue; }   // back in line for the next try
       if (!validEmail(c.email)) { await d.finish(bid, c.contact_id, 'failed', 'כתובת מייל לא תקינה'); continue; }
       const raw = b64url(buildMime({ to: c.email, subject: fill(b.subject, c), text: fill(b.body, c), unsubUrl: `${self}?u=${c.mail_token}` }));
-      const r = await d.fetchJson('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', JSON.stringify({ raw }), `Bearer ${access}`);
+      const r = await d.fetchJson('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', JSON.stringify({ raw }), `Bearer ${access_}`);
       if (r.ok) { await d.finish(bid, c.contact_id, 'sent', null); continue; }
       d.log('send', r.status, r.body?.error?.message);
       const reasons = (r.body?.error?.errors || []).map(e => e.reason).join(' ');

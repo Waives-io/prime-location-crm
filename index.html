@@ -869,6 +869,12 @@ body[data-screen=card] .content{padding-top:12px}
 .mt-res li.none{padding:10px 12px;color:var(--charcoal);font-size:.9rem}
 .cal-ev{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cal-ev.drag{z-index:5;box-shadow:inset 0 0 0 2px var(--ink),0 8px 18px rgba(0,0,0,.25);opacity:.95}
+/* her own Google events (024): grey with soft stripes, read-only; a tap goes through to the hour under it */
+.cal-ev.gev{background:repeating-linear-gradient(135deg,#F1F1EE 0 7px,#E6E6E2 7px 9px);color:#6E6E69;box-shadow:inset 0 0 0 1px var(--line);z-index:1;pointer-events:none;cursor:default}
+.cal-allday{margin:8px 0 0;padding:6px 10px;border-radius:10px;font-size:.88rem;color:#6E6E69;background:repeating-linear-gradient(135deg,#F1F1EE 0 7px,#E6E6E2 7px 9px)}
+.cal-gnote{margin:8px 0 0;font-size:.88rem;color:var(--charcoal)}
+.g-st{margin:0 0 12px;padding-inline-start:18px;display:grid;gap:4px;font-size:.92rem;line-height:1.5}
+.td-meets li.gev .what{display:flex;flex-direction:column}
 .cal-ev .drag-t{position:absolute;inset-inline-end:6px;top:3px;font-size:.78rem;font-weight:800;background:#fff;border-radius:6px;padding:0 5px}
 /* matches: the tabs and the category on one bar; the score filter next to the count */
 .m-bar{display:flex;align-items:center;gap:8px;margin:0 0 6px}
@@ -1227,6 +1233,14 @@ function supabaseDB() {
       return r.data;
     },
     mailStartUrl: (state) => `${CONFIG.url}/functions/v1/mail?start=${state}`,
+    // Google Calendar (024), through the same Edge Function: her own events on some days; write the app's changed meetings to Google
+    async gcalEvents(from, to) { return this.gcall({ action: 'cal_events', from, to }); },
+    async gcalSync() { return this.gcall({ action: 'cal_sync' }); },
+    async gcall(body) {
+      const r = await sb.functions.invoke('mail', { body });
+      if (r.error) { let b = null; try { b = await r.error.context?.json?.(); } catch {} throw Object.assign(new Error(b?.error || r.error.message), { code: b?.code }); }
+      return r.data;
+    },
     async importContacts(p) { return must(await sb.rpc('contacts_import', { p })); },
     async importUndo(id) { return must(await sb.rpc('contacts_import_undo', { p_id: id })); },
     async cancelSigning(id) { must(await sb.rpc('signing_cancel', { p_id: id })); },
@@ -1477,6 +1491,7 @@ async function render() {
   if (!S.data && !S.loadError) { app.innerHTML = `<div class="state"><span class="spinner"></span> טוען…</div>`; await reload(); }
   if (S.loadError) return renderLoadError(app);
   if (MAIL_BACK.v) mailBack();   // back from Google's consent screen (023)
+  if (!GEV.started && gcalOn()) { GEV.started = true; gSync(); }   // meetings changed elsewhere / never copied → to Google (024)
   const r = parseRoute();
   if (r.name !== 'send' && BC.wa) bcWaFinish(true);   // left WhatsApp one by one midway: log what was sent
   const here = location.hash || '#/', y0 = window.scrollY, same = Scroll.last === here; Scroll.last = here;
@@ -1658,7 +1673,7 @@ async function reloadToday() {
   // the call log and the meetings change together (a meeting marked done writes a line), so both are read again
   const [td, mg] = await Promise.allSettled([DB.loadToday(), calOn() ? DB.loadMeetings() : null]);
   if (td.status === 'fulfilled') { Object.assign(S.data, td.value); S.data.partial = S.data.partial.filter(x => x !== 'today'); }
-  if (mg.status === 'fulfilled' && mg.value) { S.data.meetings = mg.value.map(meetRow); S.data.partial = S.data.partial.filter(x => x !== 'meetings'); }
+  if (mg.status === 'fulfilled' && mg.value) { S.data.meetings = mg.value.map(meetRow); S.data.partial = S.data.partial.filter(x => x !== 'meetings'); gSync(); }
   const bad = [td, mg].find(x => x.status === 'rejected');
   if (bad) { console.warn('today', bad.reason); toast('הרשימה לא התעדכנה. רענני את הדף כשיש חיבור.'); }
 }
@@ -1717,14 +1732,19 @@ const foldHTML = (key, label, n, open) => `<button type="button" class="td-fold"
 // the day's meetings (022): a list with the phone; a red "!" when two overlap. Planned in the "יומן" tab.
 function meetingsHTML(day) {
   if (!calOn()) return '';
-  const list = meetsOn(day);
-  return `<div class="td-sec"><h2>פגישות (<bdi class="num">${list.length}</bdi>)</h2></div>
-    <ul class="td-meets">${list.length ? list.map(m => { const c = contactById(m.contact_id) || {}, name = esc(c.name || '');
+  gevLoad(day);
+  const list = meetsOn(day), gev = gevOn(day);
+  // her own Google events (grey, read-only) between the meetings, by the hour; all-day ones first
+  const rows = [...list.map(m => ({ t: toMin(m.time), m })), ...gev.map(e => ({ t: e.a, e }))].sort((x, y) => x.t - y.t);
+  return `<div class="td-sec"><h2>פגישות (<bdi class="num">${rows.length}</bdi>)</h2></div>
+    <ul class="td-meets">${rows.length ? rows.map(({ m, e }) => {
+      if (e) return `<li class="busy gev"><time class="num">${e.all ? 'כל היום' : `${e.time}<small>עד ${e.end}</small>`}</time><span class="what"><b>${esc(e.title)}</b><small>יומן גוגל</small></span></li>`;
+      const c = contactById(m.contact_id) || {}, name = esc(c.name || '');
       return `<li class="m ${meetPast(m) ? 'past' : ''}"><button type="button" class="td-meet" data-meet="${m.id}"><time class="num">${m.time}<small>עד ${meetEnd(m)}</small></time><span class="what"><b>${name}</b>
           ${c.phone ? `<small><bdi dir="ltr" class="num">${esc(c.phone)}</bdi></small>` : ''}<small>${esc(m.place || 'בלי מקום')}</small></span></button>
         ${c.phone ? `<a class="td-mini" href="${Phone.tel(c.phone)}" aria-label="חיוג ל${name}">${icon('phone')}</a>` : ''}
         ${clashOf(m).length ? `<button type="button" class="clash" data-clash="${m.id}" aria-label="חפיפה בשעות" aria-haspopup="dialog">!</button>` : ''}</li>`; }).join('')
-      : '<li class="none">אין פגישות ביום הזה</li>'}</ul>`;
+      : '<li class="none">אין פגישות ביום הזה</li>'}${gcalOn() && GEV.failed ? '<li class="none">יומן גוגל לא נטען כרגע</li>' : ''}</ul>`;
 }
 let tdRows = [];
 function todayView() {
@@ -1842,12 +1862,58 @@ function dealOf(cid) {
   return all.find(x => x.d.status === 'active') || all[0] || null;
 }
 const ownerAddr = (cid) => deals('owner').find(d => d.contact_id === cid && d.status === 'active' && d.address)?.address || '';
-// what a meeting overlaps (warning only, never a block)
+/* Google Calendar (024): her own events show grey and read-only (name + hours); the app's meetings are written to her Google Calendar.
+   Her events are read live (nothing of them is stored); the app's own copies in Google are left out by the Edge Function. */
+const gcalOn = () => calOn() && S.data?.mailAccount?.calendar === true;
+const GEV = { from: '', to: '', list: [], busy: '', failed: false, at: 0, started: false };
+// a week back and eight weeks ahead of the day she looks at; read again every few minutes and when the app comes back to the front
+async function gevLoad(day = todayISO(), force = false) {
+  if (!gcalOn() || (!force && GEV.from && day >= GEV.from && day <= GEV.to)) return;
+  const from = Today.addDays(day, -7), to = Today.addDays(day, 56);
+  if (GEV.busy === from) return;
+  const seq = GEV.seq = (GEV.seq || 0) + 1;   // only the newest request counts (she may jump to another month meanwhile)
+  GEV.busy = from;
+  let res = null, failed = false;
+  try { res = await DB.gcalEvents(from, to); } catch (ex) { console.warn('google events', ex); failed = true; }
+  if (seq !== GEV.seq) return;
+  if (res?.calendar === false) S.data.mailAccount.calendar = false;   // the permission was taken back in Google
+  // also after a failure the range counts as read: no retry on every render (the refresh a few minutes later tries again)
+  Object.assign(GEV, { from, to, at: Date.now(), busy: '', failed, ...(res?.events ? { list: res.events } : failed ? {} : { list: [] }) });
+  const n = parseRoute().name;
+  if ($('#mt-form')) $('#mt-date')?.dispatchEvent(new Event('input'));   // an open meeting sheet: its clash warning again
+  else if ((n === 'home' || n === 'cal') && !$('#dlg').open && !$('.cal-ev.drag')) render();
+}
+// her events on one day: all-day ones, and timed ones cut to that day (a: b: minutes)
+function gevOn(day) {
+  if (!gcalOn()) return [];
+  return GEV.list.flatMap(e => {
+    if (e.allDay) return e.s <= day && e.e > day ? [{ ...e, all: true, a: -1 }] : [];
+    const s = e.s.slice(0, 10), en = e.e.slice(0, 10);
+    if (s > day || en < day) return [];
+    const a = s < day ? 0 : toMin(e.s.slice(11)), b = en > day ? 1440 : toMin(e.e.slice(11));
+    return b > a ? [{ ...e, a, b, time: fromMin(a), end: fromMin(Math.min(b, 1439)) }] : [];
+  }).sort((x, y) => x.a - y.a);
+}
+// the app's meetings → her Google Calendar (new, moved, cancelled), a little after each change
+let gSyncT = null;
+function gSync() {
+  if (!gcalOn()) return;
+  clearTimeout(gSyncT);
+  gSyncT = setTimeout(async () => {
+    try { for (let i = 0; i < 10; i++) { const r = await DB.gcalSync(); if (!r?.more) break; } }
+    catch (ex) { console.warn('google sync', ex); }   // what was not written waits for the next change / the next opening
+  }, 700);
+}
+setInterval(() => { if (gcalOn() && Date.now() - GEV.at > 5 * 60e3) gevLoad(GEV.from ? Today.addDays(GEV.from, 7) : todayISO(), true); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && gcalOn() && Date.now() - GEV.at > 60e3) gevLoad(GEV.from ? Today.addDays(GEV.from, 7) : todayISO(), true); });
+
+// what a meeting overlaps: other meetings and her Google events (warning only, never a block)
 function clashOf(m) {
   const a = toMin(m.time), b = a + m.dur;
-  return meetsOn(m.date).filter(o => o.id !== m.id && toMin(o.time) < b && a < toMin(o.time) + o.dur);
+  return [...meetsOn(m.date).filter(o => o.id !== m.id && toMin(o.time) < b && a < toMin(o.time) + o.dur),
+    ...gevOn(m.date).filter(e => !e.all && e.a < b && a < e.b).map(e => ({ g: true, title: e.title, time: e.time }))];
 }
-const clashText = (o) => `חופף לפגישה עם ${esc(contactById(o.contact_id)?.name || '')} ב־${o.time}`;
+const clashText = (o) => o.g ? `חופף ל"${esc(o.title)}" ביומן גוגל ב־${o.time}` : `חופף לפגישה עם ${esc(contactById(o.contact_id)?.name || '')} ב־${o.time}`;
 // the call-log line a meeting writes when it is closed (with or without a summary)
 const meetCall = (m, x = {}) => { const o = dealOf(m.contact_id); return { contact_id: m.contact_id, deal_module: o?.module || null, deal_id: o?.d.id || null, type: 'פגישה', ...x }; };
 
@@ -1980,6 +2046,7 @@ function meetingSheet(m0, preset = {}) {
   $('#mt-durs').onclick = (e) => { const b = e.target.closest('[data-dur]'); if (!b) return; m.dur = +b.dataset.dur; drawDur(); };
   const clash = () => {
     const date = $('#mt-date').value, time = $('#mt-time').value; if (!date || !time) { $('#mt-clash').innerHTML = ''; return; }
+    gevLoad(date);   // a day outside the loaded range: her Google events come, then this warning is drawn again
     const others = clashOf({ ...m, date, time });
     $('#mt-clash').innerHTML = [...others.map(clashText), Today.weekend(date) ? `זה יום ${WEEKDAY[new Date(date + 'T12:00:00').getDay()]}` : '']
       .filter(Boolean).map(x => `<p class="mt-warn">${x}</p>`).join('');
@@ -2079,6 +2146,7 @@ const HH = 52;   // px an hour
 function calView() {
   const today = todayISO(); if (!CAL.pick) CAL.pick = today;
   const p = CAL.pick, pd = new Date(p + 'T12:00:00'), mo = pd.getMonth(), y = pd.getFullYear();
+  gevLoad(p); const gev = gevOn(p);   // her own Google events that day (024)
   const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   const cell = (x, out) => { const k = iso(x), n = meetsOn(k).length;
     return `<button type="button" data-pick="${k}" class="${out ? 'out' : ''} ${k === today ? 'today' : ''} ${Today.weekend(k) ? 'wkd' : ''}" aria-pressed="${k === p}" aria-label="${longDate(k)}${n ? `, ${n} פגישות` : ''}">
@@ -2095,36 +2163,44 @@ function calView() {
       ${p !== today ? '<button type="button" class="td-chip-today" data-go>היום</button>' : ''}
       <button type="button" class="td-arr" data-step="-1" aria-label="${CAL.open ? 'חודש קודם' : 'שבוע קודם'}">${icon('right')}</button>
       <button type="button" class="td-arr" data-step="1" aria-label="${CAL.open ? 'חודש הבא' : 'שבוע הבא'}">${icon('left')}</button></div>
-    ${strip}<div class="cal-dayt">${longDate(p)}${Today.weekend(p) ? ' · סוף שבוע' : ''}</div></div>`;
-  // the hours: 07–22, wider when a meeting is outside them
-  const list = meetsOn(p);
-  const H0 = Math.min(7, ...list.map(m => Math.floor(toMin(m.time) / 60))), H1 = Math.max(22, ...list.map(m => Math.ceil(Math.min(toMin(m.time) + m.dur, 1440) / 60)));
+    ${strip}<div class="cal-dayt">${longDate(p)}${Today.weekend(p) ? ' · סוף שבוע' : ''}</div>
+    ${gev.filter(e => e.all).map(e => `<p class="cal-allday"><b>${esc(e.title)}</b> · כל היום · יומן גוגל</p>`).join('')}</div>`;
+  // the hours: 07–22, wider when a meeting (or her own Google event) is outside them
+  const list = meetsOn(p), gTimed = gev.filter(e => !e.all);
+  const H0 = Math.min(7, ...list.map(m => Math.floor(toMin(m.time) / 60)), ...gTimed.map(e => Math.floor(e.a / 60)));
+  const H1 = Math.max(22, ...list.map(m => Math.ceil(Math.min(toMin(m.time) + m.dur, 1440) / 60)), ...gTimed.map(e => Math.ceil(e.b / 60)));
   const y0 = (t) => (t - H0 * 60) / 60 * HH;
   const lim = p < today ? Infinity : p === today ? nowMin() : -1;
   let hours = '', slots = '';
   for (let h = H0; h < H1; h++) hours += `<div class="cal-hr" style="top:${(h - H0) * HH}px"><span class="num">${fromMin(h * 60)}</span></div>`;
   for (let t = H0 * 60; t < H1 * 60; t += 30) if (t >= lim) slots += `<button type="button" class="cal-slot" data-slot="${fromMin(t)}" data-t="${fromMin(t)}" style="top:${y0(t)}px;height:${HH / 2}px" aria-label="פגישה חדשה ב־${fromMin(t)}"></button>`;
   // overlapping meetings sit side by side
-  const evs = list.map(m => ({ a: toMin(m.time), b: Math.min(toMin(m.time) + m.dur, 1440), m }));
+  const evs = [...list.map(m => ({ a: toMin(m.time), b: Math.min(toMin(m.time) + m.dur, 1440), m })), ...gTimed.map(g => ({ a: g.a, b: g.b, g }))]
+    .sort((x, y) => x.a - y.a || y.b - x.b);
   for (let i = 0; i < evs.length;) {
     let j = i, end = evs[i].b; const cols = [];
     while (j < evs.length && evs[j].a < end) { const e = evs[j]; let c = cols.findIndex(v => v <= e.a); if (c < 0) { c = cols.length; cols.push(0); } cols[c] = e.b; e.col = c; end = Math.max(end, e.b); j++; }
     for (let k = i; k < j; k++) evs[k].n = cols.length;
     i = j;
   }
-  const blocks = evs.map(e => { const name = esc(contactById(e.m.contact_id)?.name || '');
+  const blocks = evs.map(e => {
     const st = `top:${y0(e.a) + 1}px;height:${Math.max(22, (e.b - e.a) / 60 * HH - 3)}px;inset-inline-start:calc(${e.col / e.n * 100}% + 2px);width:calc(${100 / e.n}% - 4px)`;
+    if (e.g) return `<div class="cal-ev gev" style="${st}"><b>${esc(e.g.title)}</b>${e.b - e.a >= 60 ? `<small><bdi class="num" dir="ltr">${e.g.time}–${e.g.end}</bdi> · יומן גוגל</small>` : ''}</div>`;
+    const name = esc(contactById(e.m.contact_id)?.name || '');
     return `<button type="button" class="cal-ev ${meetPast(e.m) ? 'past' : ''}" data-meet="${e.m.id}" style="${st}"><b>${name}</b>${e.b - e.a >= 60 ? `<small><bdi class="num" dir="ltr">${e.m.time}–${meetEnd(e.m)}</bdi>${e.m.place ? ' · ' + esc(e.m.place) : ''}</small>` : ''}</button>`
       + (clashOf(e.m).length ? `<button type="button" class="clash" data-clash="${e.m.id}" aria-label="חפיפה בשעות" aria-haspopup="dialog" style="top:${y0(e.a) + 3}px;inset-inline-start:calc(${(e.col + 1) / e.n * 100}% - 31px)">!</button>` : ''); }).join('');
   const now = p === today && nowMin() >= H0 * 60 && nowMin() < H1 * 60 ? `<div class="cal-now" style="top:${y0(nowMin())}px"></div>` : '';
   const html = `${topbar('יומן', null, undefined, `<button type="button" class="cal-add top-act" id="cal-add">${icon('plus')}פגישה</button>`)}
     <div class="content cal-body" id="cal-body">${head}
+      ${S.data.bcOk && !gcalOn() ? '<p class="cal-gnote">רוצה לראות כאן גם את האירועים שלך מיומן גוגל? <button type="button" class="link" id="cal-g">חיבור יומן גוגל</button></p>' : ''}
+      ${gcalOn() && GEV.failed ? '<p class="cal-gnote">יומן גוגל לא נטען כרגע. ננסה שוב בעוד כמה דקות.</p>' : ''}
       <div class="cal-tl ${Today.weekend(p) ? 'wkend' : ''}" id="cal-tl" style="height:${(H1 - H0) * HH}px">${hours}<div class="cal-evs">${slots}${blocks}</div>${now}</div></div>`;
   const mount = () => {
     const body = $('#cal-body'), headEl = $('#cal-head'), bar = $('.topbar');
     headEl.style.top = (bar?.offsetHeight || 0) + 'px';   // stays under the top bar
     const pick = (k) => { CAL.pick = k; CAL.open = false; render(); };
     $('#cal-add').onclick = () => meetingSheet(null, p > today ? { date: p } : {});
+    $('#cal-g')?.addEventListener('click', () => bcConnectSheet());
     body.onclick = (e) => {
       if (Date.now() - dragEnd < 500) return;   // the click that ends a drag opens nothing
       const t = e.target.closest('[data-pick],[data-step],[data-go],#cal-mtog,[data-slot],[data-clash],[data-meet]'); if (!t) return;
@@ -2953,11 +3029,13 @@ async function bcReload() { try { Object.assign(S.data, await DB.loadBroadcasts(
 // Gmail: connect once (Google's consent screen), then the app sends a separate email to each client
 function bcConnectSheet(reason = '', resume = false) {
   const dlg = $('#dlg'); dlg.oninput = null;
-  dlg.innerHTML = `<div class="td-sheet"><h2>חיבור המייל שלך</h2>
+  dlg.innerHTML = `<div class="td-sheet"><h2>חיבור גוגל (מייל + יומן)</h2>
     ${reason ? `<p class="field-error">${esc(reason)}</p>` : ''}
-    <p class="hint">פעם אחת בלבד: מאשרים לאפליקציה לשלוח מיילים מתיבת ה־Gmail שלך. המיילים יוצאים בשמך, נשמרים אצלך ב"דואר יוצא", ותשובות מגיעות אלייך כרגיל.</p>
-    <p class="hint">האפליקציה רק שולחת. היא לא קוראת את המיילים שלך. ייתכן שגוגל יציג אזהרה שהאפליקציה "לא מאומתת": לוחצים "מתקדם" ואז "המשך".</p>
-    <div class="stack"><button type="button" class="btn primary" id="g-go">חיבור Gmail</button><button type="button" class="link" id="g-no">לא עכשיו</button></div></div>`;
+    <p class="hint">פעם אחת בלבד, ומאשרים בגוגל את שתי ההרשאות:</p>
+    <ul class="g-st"><li><b>מייל:</b> מיילים אישיים ללקוחות יוצאים מה־Gmail שלך, בשמך. האפליקציה רק שולחת. היא לא קוראת את המיילים שלך.</li>
+      <li><b>יומן:</b> הפגישות מהאפליקציה נכנסות ליומן גוגל שלך, והאירועים שלך מוצגים ב"יומן" באפור.</li></ul>
+    <p class="hint">ייתכן שגוגל יציג אזהרה שהאפליקציה "לא מאומתת": לוחצים "מתקדם" ואז "המשך". במסך ההרשאות מסמנים את כל התיבות.</p>
+    <div class="stack"><button type="button" class="btn primary" id="g-go">חיבור גוגל</button><button type="button" class="link" id="g-no">לא עכשיו</button></div></div>`;
   $('#g-no').onclick = () => dlg.close();
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
   $('#g-go').onclick = async (e) => {
@@ -2970,8 +3048,9 @@ function bcConnectSheet(reason = '', resume = false) {
   };
   dlg.showModal();
 }
+const mailOn = () => !!S.data.mailAccount && S.data.mailAccount.mail !== false;
 function bcMailStart() {
-  if (!S.data.mailAccount) return bcConnectSheet('', true);
+  if (!mailOn()) return bcConnectSheet('', true);
   const to = bcChosen(), n = to.filter(bcHasMail).length; if (!n) return;
   const dlg = $('#dlg'); dlg.oninput = null;
   dlg.innerHTML = `<div class="td-sheet"><h2>לשלוח ${n} מיילים?</h2>
@@ -3001,7 +3080,7 @@ async function bcMailRun(bid, onStep) {
     try { c = await DB.mailSendBatch(bid); }
     catch (ex) {
       console.error(ex);
-      if (ex.code === 'NO_MAIL') { S.data.mailAccount = null; return { ok: false, msg: 'החיבור ל־Gmail פג. חברי אותו שוב בהגדרות, ואז "המשך שליחה" ב"שליחות קודמות".' }; }
+      if (ex.code === 'NO_MAIL') { await bcReload(); return { ok: false, msg: 'החיבור ל־Gmail פג. חברי אותו שוב בהגדרות, ואז "המשך שליחה" ב"שליחות קודמות".' }; }
       return { ok: false, msg: `השליחה נעצרה${c ? ` אחרי ${c.sent}` : ''}. אפשר להמשיך מ"שליחות קודמות".` };
     }
     onStep?.(c);
@@ -3039,7 +3118,7 @@ function bcLogDetail(bid) {
     <div class="stack">${b.channel === 'mail' && wait ? `<button type="button" class="btn primary" id="lg-go">המשך שליחה (${wait})</button>` : ''}<button type="button" class="link" id="lg-back">חזרה לרשימה</button></div></div>`;
   $('#lg-back').onclick = () => bcLogSheet();
   $('#lg-go')?.addEventListener('click', async (e) => {
-    if (!S.data.mailAccount) { dlg.close(); return bcConnectSheet(); }
+    if (!mailOn()) { dlg.close(); return bcConnectSheet(); }
     e.target.disabled = true; e.target.textContent = 'שולחת…';
     const r = await bcMailRun(bid); await bcReload(); dlg.close(); render(); toast(r.msg);
   });
@@ -3054,15 +3133,18 @@ if (MAIL_BACK.v) history.replaceState(null, '', location.pathname + location.has
 async function mailBack() {
   const v = MAIL_BACK.v; MAIL_BACK.v = null;
   let draft = null; try { draft = JSON.parse(sessionStorage.getItem('pl-bc-draft') || 'null'); sessionStorage.removeItem('pl-bc-draft'); } catch {}
-  if (v === 'ok') {
+  if (['ok', 'nocal', 'nomail'].includes(v)) {
     await bcReload();
-    if (draft && Date.now() - draft.at < 30 * 60e3) {   // back to the message she was writing
+    if (gcalOn()) { Object.assign(GEV, { from: '', to: '', list: [] }); GEV.started = true; gSync(); render(); }   // copies the future meetings to Google
+    if (v !== 'nomail' && draft && Date.now() - draft.at < 30 * 60e3) {   // back to the message she was writing
       BC = { ...BC_FRESH(draft.from), ...draft, off: new Set(draft.off || []), wa: null, sending: false };
       location.hash = '#/send';
     }
-    return toast(`המייל חובר${S.data.mailAccount ? ': ' + S.data.mailAccount.email : ''}. אפשר לשלוח.`);
+    const who = S.data.mailAccount ? ': ' + S.data.mailAccount.email : '';
+    return toast(v === 'ok' ? `גוגל חובר${who}. מיילים יוצאים ממנו, והפגישות נכנסות ליומן.`
+      : v === 'nocal' ? `המייל חובר${who}. היומן לא אושר: אפשר לחבר אותו בהגדרות.` : `היומן חובר${who}. המייל לא אושר: אפשר לחבר אותו בהגדרות.`);
   }
-  toast({ cancelled: 'החיבור בוטל. אפשר לנסות שוב.', noscope: 'צריך לסמן בגוגל את ההרשאה "שליחת אימייל". נסי שוב.', expired: 'עבר יותר מדי זמן. נסי שוב.' }[v] || 'החיבור ל־Gmail נכשל. נסי שוב.');
+  toast({ cancelled: 'החיבור בוטל. אפשר לנסות שוב.', noscope: 'צריך לסמן בגוגל את ההרשאות (מייל ויומן). נסי שוב.', expired: 'עבר יותר מדי זמן. נסי שוב.' }[v] || 'החיבור לגוגל נכשל. נסי שוב.');
 }
 
 /* ════════════ loading clients from a file (023): Excel / CSV → map columns → check → load as drafts ════════════ */
@@ -3206,9 +3288,14 @@ function settingsExtrasHTML() {
       <div class="im-drop" id="im-drop">${icon('file')}<span>גוררים קובץ לכאן, או</span>
         <label class="btn primary">בחירת קובץ<input type="file" id="im-file" accept=".xlsx,.xls,.csv,.ods,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label></div>
       <button type="button" class="link" id="im-sample">הורדת קובץ לדוגמה</button></section>
-    <section class="form-section" id="mail-sec"><h2>מייל לשליחה לרשימה</h2>
-      ${acc ? `<p class="hint">מיילים לרשימה יוצאים מ־${fmt.ltr(acc.email, '')}.</p><button type="button" class="link danger" id="mail-off">ניתוק</button>`
-        : `<p class="hint">עוד לא מחובר. מחברים פעם אחת את ה־Gmail שלך, ואז אפשר לשלוח מייל אישי לכל לקוח.</p><button type="button" class="btn" id="mail-on">${icon('mail')}חיבור Gmail</button>`}</section>`;
+    <section class="form-section" id="mail-sec"><h2>חיבור גוגל (מייל + יומן)</h2>
+      ${!acc ? `<p class="hint">עוד לא מחובר. מחברים פעם אחת את חשבון הגוגל שלך: מיילים אישיים ללקוחות יוצאים ממנו, והפגישות מהאפליקציה נכנסות ליומן גוגל שלך.</p>
+          <button type="button" class="btn" id="mail-on">${icon('mail')}חיבור גוגל</button>`
+        : `<p class="hint">מחובר: ${fmt.ltr(acc.email, '')}</p>
+          <ul class="g-st"><li>${acc.mail !== false ? '✓ מיילים לרשימה יוצאים מהחשבון הזה' : '✗ מיילים: לא אושר בגוגל'}</li>
+            <li>${acc.calendar ? '✓ הפגישות נכנסות ליומן גוגל, והאירועים שלך מוצגים ב"יומן" באפור' : '✗ יומן גוגל: עוד לא מחובר'}</li></ul>
+          ${acc.calendar && acc.mail !== false ? '' : `<button type="button" class="btn" id="mail-on">${icon('mail')}${acc.calendar ? 'חיבור המייל' : 'חיבור היומן'}</button>`}
+          <button type="button" class="link danger" id="mail-off">ניתוק</button>`}</section>`;
 }
 function mountSettingsExtras() {
   if (!S.data.bcOk) return;
@@ -3220,8 +3307,8 @@ function mountSettingsExtras() {
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('on'); startImport(e.dataTransfer.files[0]); });
   $('#mail-on')?.addEventListener('click', () => { BC.mailId = null; bcConnectSheet(); });
   $('#mail-off')?.addEventListener('click', async () => {
-    if (!confirm('לנתק את המייל? אחר כך אי אפשר לשלוח מיילים לרשימה עד שמחברים שוב.')) return;
-    try { await DB.mailDisconnect(); S.data.mailAccount = null; render(); toast('המייל נותק'); } catch (ex) { console.error(ex); toast('הניתוק נכשל. נסי שוב.'); }
+    if (!confirm('לנתק את גוגל? אחר כך אי אפשר לשלוח מיילים לרשימה, ופגישות חדשות לא ייכנסו ליומן גוגל, עד שמחברים שוב.')) return;
+    try { await DB.mailDisconnect(); S.data.mailAccount = null; render(); toast('גוגל נותק'); } catch (ex) { console.error(ex); toast('הניתוק נכשל. נסי שוב.'); }
   });
 }
 

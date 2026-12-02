@@ -164,8 +164,8 @@ try {
   await page.goto(BASE + '?mail=ok#/settings'); await page.waitForSelector('#bc-subj');
   assert.equal(await page.inputValue('#bc-subj'), '{שם}, נכסים חדשים');
   assert.ok(!/mail=ok/.test(page.url()));
-  await waitToast(/המייל חובר: leah@example.com/);
-  ok('back from Google: "המייל חובר", back to the same message');
+  await waitToast(/גוגל חובר: leah@example.com/);
+  ok('back from Google: "גוגל חובר", back to the same message');
 
   // ── personal emails, then Google's daily limit and "המשך שליחה" ──
   await page.click('#bc-send'); await page.waitForSelector('#mp-go');

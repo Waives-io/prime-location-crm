@@ -190,7 +190,7 @@ try {
   ok('settings: shows the connected Gmail, disconnect');
 
   // ── import: CSV ──
-  const csv = ['שם,טלפון נייד,מייל,קטגוריית נכס,מאיפה הגיע,חברה,טלפון נוסף',
+  const csv = ['שם,טלפון נייד,מייל,קטגוריית נכס,מאיפה הגיע,חברה,טלפון נוסף,הערות',
     'אבי בדיקה,050-2220001,AVI@Example.com,  רכב ,פייסבוק,אבי בע"מ,08-6812345',
     'יוסי כפול,054-1110001,y@example.com,רכב,פייסבוק,,',
     'בלי מייל,050-2220002,,רכב,פייסבוק,,',
@@ -200,7 +200,7 @@ try {
     'בלי מקור,050-2220004,,רכב,,,'].join('\r\n');
   await page.setInputFiles('#im-file', fileOf('לקוחות.csv', csv)); await page.waitForSelector('[data-map]', { timeout: 20000 });
   const map = await page.$$eval('[data-map]', s => s.map(x => x.value));
-  assert.deepEqual(map, ['name', 'phone', 'email', 'cat', 'src', 'company', 'phone2']);
+  assert.deepEqual(map, ['name', 'phone', 'email', 'cat', 'src', 'company', 'phone2', '']);   // an unknown column → the matching screen shows
   assert.match(await page.textContent('.im-file'), /לקוחות\.csv/);
   assert.ok(await noHScroll());
   await shot('im-1-map', true);
@@ -270,10 +270,9 @@ try {
     ['גיל אקסל', '0541239999', 'gil@example.com', 'רכב', 'פייסבוק', 'בעלים'], ['נוי אקסל', '0541238888', 'noy@example.com', 'רכב', 'פייסבוק', 'זר']]);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'א'); return Array.from(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))); });
   await page.setInputFiles('#im-file', { name: 'בעלים.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(xlsx) });
-  await page.waitForSelector('[data-map]');
-  assert.deepEqual(await page.$$eval('[data-map]', s => s.map(x => x.value)), ['name', 'phone', 'email', 'cat', 'src', 'type']);
-  assert.equal(await page.locator('[data-ty]').count(), 0);
-  await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  await page.waitForSelector('.im-sum');   // every column known: no matching step
+  assert.equal(await page.locator('[data-map], .bc-steps').count(), 0);
+  assert.equal(await page.getAttribute('.topbar a.back', 'href'), '#/settings');
   assert.match(await page.textContent('.im-rows'), /גיל אקסל[\s\S]*בעלים[\s\S]*נוי אקסל[\s\S]*מתעניין/);
   await page.click('#im-load'); await page.waitForSelector('#im-list');
   assert.equal(await page.evaluate(() => PL_TEST_DB._db.owner.filter(d => d.is_draft).length), 1);
@@ -293,10 +292,7 @@ try {
     ['מייל שבור', '', '058-3330005', '', ' אופנה ', 'not-an-email']]);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'לקוחות אופנה'); return Array.from(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))); });
   await page.setInputFiles('#im-file', { name: 'fashion.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(fx) });
-  await page.waitForSelector('[data-map]');
-  assert.deepEqual(await page.$$eval('[data-map]', s => s.map(x => x.value)), ['name', 'company', 'phone', 'phone2', 'cat', 'email']);
-  assert.equal(await page.getAttribute('[data-ty="lead"]', 'aria-pressed'), 'true');
-  await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  await page.waitForSelector('.im-sum');   // Leah's format (שם, שם חברה, טלפון 1, טלפון 2, קטגוריה, מייל): straight to the check
   assert.match(await page.textContent('.im-sum'), /7\s*ייטענו[\s\S]*3[\s\S]*בלי נייד/);
   assert.equal(await page.locator('.im-new').count(), 0);   // אופנה is already a category, נטען מאקסל already a source (the CSV above)
   const rowsTxt = await page.$$eval('.im-rows li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
@@ -321,7 +317,7 @@ try {
   ok('loaded as מתעניינים: mobile + other number, first email, company as the name, a typo flagged (not changed), the existing "אופנה" reused (also with spaces)');
   await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
   await page.setInputFiles('#im-file', { name: 'fashion.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(fx) });
-  await page.waitForSelector('[data-map]'); await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  await page.waitForSelector('.im-sum');
   assert.match(await page.textContent('.im-sum'), /0\s*ייטענו[\s\S]*7[\s\S]*כבר באפליקציה/);
   ok('the same file again: all 7 are recognised (with and without a mobile), nothing loads twice');
 

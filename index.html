@@ -3186,7 +3186,9 @@ async function readClientFile(file) {
   if (!rows.length) throw new Error('בקובץ אין שורות של לקוחות.');
   if (rows.length > 2000) throw new Error(`בקובץ ${rows.length} שורות. אפשר עד 2,000 בפעם אחת: מחלקים לשני קבצים.`);
   const used = new Set(), map = cols.map(h => { const g = IMP_GUESS.find(([k, re]) => !used.has(k) && re.test(h)); if (g) used.add(g[0]); return g ? g[0] : ''; });
-  return { name: file.name, cols, rows, map, type: 'lead', step: 0, id: uuid(), done: null };
+  // every column recognised (a file in the agreed format): straight to the check, no column matching (Galli 2026-12-04)
+  const auto = map.every(Boolean);
+  return { name: file.name, cols, rows, map, type: 'lead', step: auto ? 1 : 0, auto, id: uuid(), done: null };
 }
 async function startImport(file) {
   if (!file) return;
@@ -3252,7 +3254,7 @@ function importView() {
       mount: () => { $('#im-list').onclick = () => { const t = I.done.type; S.list[t].tab = 'drafts'; IMP = null; go(`#/m/${t}`); }; } };
   }
   const top = `<div class="im-file">${icon('file')}<span><bdi dir="ltr">${esc(I.name)}</bdi></span><small><bdi class="num">${I.rows.length}</bdi> שורות</small></div>
-    <div class="bc-steps">${['התאמת עמודות', 'בדיקה וטעינה'].map((t, i) => `<span class="${i === I.step ? 'on' : i < I.step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`;
+    ${I.auto ? '' : `<div class="bc-steps">${['התאמת עמודות', 'בדיקה וטעינה'].map((t, i) => `<span class="${i === I.step ? 'on' : i < I.step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`}`;
   if (I.step === 0) {
     const missing = !IMP_ANY.some(k => I.map.includes(k)), hasType = I.map.includes('type');
     const sample = (i) => I.rows.find(r => r[i])?.[i] || '—';
@@ -3272,7 +3274,7 @@ function importView() {
       } };
   }
   const A = impAnalyse();
-  return { html: `${topbar('טעינת לקוחות', '#/import', 'חזרה להתאמה')}<div class="content bc-body">${top}
+  return { html: `${I.auto ? topbar('טעינת לקוחות', '#/settings', 'חזרה להגדרות') : topbar('טעינת לקוחות', '#/import', 'חזרה להתאמה')}<div class="content bc-body">${top}
     <div class="im-sum"><div class="g"><b class="num">${A.ok.length}</b> ייטענו</div>
       ${A.dups.length ? `<div class="s"><b class="num">${A.dups.length}</b> כבר באפליקציה או כפולים בקובץ (אותו טלפון): ידלגו, שום דבר לא נדרס</div>` : ''}
       ${A.nomob.length ? `<div class="o"><b class="num">${A.nomob.length}</b> מהם בלי נייד: ייטענו עם תגית "חסר נייד" (בלי וואטסאפ עד שמוסיפים נייד). הם ראשונים ברשימה למטה</div>` : ''}</div>
@@ -3302,8 +3304,9 @@ function importView() {
 }
 // "הורדת קובץ לדוגמה": a CSV with the columns, opens in Excel (UTF-8 with BOM so Hebrew shows)
 function sampleCsv() {
-  const rows = [['שם', 'טלפון נייד', 'מייל', 'קטגוריית נכס', 'מאיפה הגיע', 'מתעניין / בעלים', 'חברה', 'טלפון נוסף'],
-    ['ישראל ישראלי', '050-1234567', 'israel@example.com', opts(LISTS.category)[0]?.value || 'משרדים', opts(LISTS.lead_source)[0]?.value || 'פייסבוק', 'מתעניין', '', '']];
+  // the same columns as Leah's first file (Galli 2026-12-04); every column is recognised, so the check opens at once
+  const rows = [['שם', 'שם חברה', 'טלפון 1', 'טלפון 2', 'קטגוריה', 'מייל', 'מאיפה הגיע', 'מתעניין / בעלים'],
+    ['ישראל ישראלי', 'ישראלי בע"מ', '03-1234567', '050-1234567', opts(LISTS.category)[0]?.value || 'משרדים', 'israel@example.com', '', 'מתעניין']];
   const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'לקוחות-לדוגמה.csv';
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -3313,8 +3316,8 @@ function settingsExtrasHTML() {
   if (!S.data.bcOk) return '';
   const acc = S.data.mailAccount;
   return `<section class="form-section" id="import-sec"><h2>טעינת לקוחות מקובץ</h2>
-      <p class="hint">קובץ אקסל או CSV, שורה לכל לקוח. אחרי הבחירה מתאימים את העמודות ורואים מה ייטען, לפני שמשהו נשמר.</p>
-      <p class="hint"><b>חובה:</b> שם, טלפון נייד, מייל, קטגוריית נכס, מאיפה הגיע. <b>לא חובה:</b> טלפון נוסף, חברה, מתעניין / בעלים.</p>
+      <p class="hint">קובץ אקסל או CSV, שורה לכל לקוח, בעמודות של קובץ הדוגמה. אחרי הבחירה רואים מה ייטען, לפני שמשהו נשמר.</p>
+      <p class="hint">כל שורה נטענת. בלי נייד: נטען עם תגית <b>חסר נייד</b> (בלי וואטסאפ עד שמוסיפים). בלי עמודת מתעניין / בעלים: כולם מתעניינים. בלי מקור: <b>נטען מאקסל</b>. קטגוריה חדשה נוספת לבד.</p>
       <div class="im-drop" id="im-drop">${icon('file')}<span>גוררים קובץ לכאן, או</span>
         <label class="btn primary">בחירת קובץ<input type="file" id="im-file" accept=".xlsx,.xls,.csv,.ods,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label></div>
       <button type="button" class="link" id="im-sample">הורדת קובץ לדוגמה</button></section>

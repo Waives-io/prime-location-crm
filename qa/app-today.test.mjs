@@ -22,6 +22,8 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', hasTouch: true });
+// the screen moves Friday / Saturday tasks to Sunday: run on a weekday (starts the next Tuesday, 10:00 Israel time, and keeps running) so the test does not depend on the day it runs
+{ const d = new Date(); d.setUTCDate(d.getUTCDate() + ((9 - d.getUTCDay()) % 7 || 7)); d.setUTCHours(8, 0, 0, 0); await ctx.clock.install({ time: d }); }
 await ctx.addInitScript(() => { window.PL_APP = { govmapToken: '', features: { signing: true } }; });
 await ctx.addInitScript({ path: fileURLToPath(new URL('./local-db.js', import.meta.url)) });
 // seed: a late follow-up (יוסי), Mirav's birthday today, a deadline in 7 days, an exclusivity ending in 10 days

@@ -364,6 +364,9 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto}
 .sg-chosen .meta{font-size:.88rem;color:var(--charcoal)}
 #sg-new label{display:block;font-weight:700;margin:8px 0 4px}
 .chip.draft{background:#fff;border:1.5px dashed #9a7b00;color:#5c4900;font-size:.75rem;padding:1px 8px}
+.chip.file{background:var(--surface);border:1.5px solid #c9c9c4;color:var(--charcoal);font-size:.75rem;padding:1px 8px}
+.chip.nomob{background:#FFE9D6;border:1.5px solid #D9822B;color:#7A3E00;font-size:.75rem;padding:1px 8px}
+.card-phone .add-mob{font-weight:700;color:#7A3E00;text-decoration:underline}
 .deal-row.draft>a{border:2px dashed #c9a400;border-radius:12px;margin:6px 0;padding-inline:10px;background:#FFFDF2}
 .draft-note{display:flex;gap:8px;align-items:flex-start;background:#FFFDF2;border:2px dashed #c9a400;border-radius:12px;padding:10px 12px;margin:8px 0 14px;font-size:.95rem}
 .bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--tap);height:var(--tap);border-radius:50%;color:var(--ink);text-decoration:none;flex:0 0 auto}
@@ -968,14 +971,14 @@ body[data-screen=card] .content{padding-top:12px}
 .im-type{margin-top:12px}
 .im-sum{display:grid;gap:6px;margin:10px 0}
 .im-sum div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:.92rem}
-.im-sum .g{background:#E3F3E8;color:var(--band-green)}.im-sum .s{background:var(--surface);color:var(--charcoal)}.im-sum .r{background:#FDE6E3;color:#8F1D1D}
+.im-sum .g{background:#E3F3E8;color:var(--band-green)}.im-sum .s{background:var(--surface);color:var(--charcoal)}.im-sum .r{background:#FDE6E3;color:#8F1D1D}.im-sum .o{background:#FFE9D6;color:#7A3E00}
 .im-sum b{font-size:1.1rem}
 .im-new{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
-.im-new h3{margin:0 0 4px;font-size:1rem}
+.im-new h3{margin:0 0 4px;font-size:1rem}.im-new p{margin:4px 0}.im-rows li b{flex:0 0 34%}.im-rows li small{flex:1}
 .im-rows{list-style:none;margin:0 0 8px;padding:0;font-size:.88rem}
 .im-rows li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
 .im-rows li b{flex:1;min-width:0}.im-rows li small{color:var(--charcoal);text-align:end}
-.im-rows li.bad b,.im-rows li.bad small{color:#8F1D1D}.im-rows li.dup b,.im-rows li.dup small{color:#6b6b68}
+.im-rows li.nomob b{color:#7A3E00}.im-rows li.dup b,.im-rows li.dup small{color:#6b6b68}
 .im-drop{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0 6px;border:2px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center;color:var(--charcoal);font-size:.9rem}
 .im-drop.on{border-color:var(--ink);background:#FFF8C9}.im-drop>svg.ico{width:26px;height:26px}
 #mail-sec .btn svg.ico{width:18px;height:18px}
@@ -1024,7 +1027,7 @@ const Email = {
     'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gnail.com': 'gmail.com',
     'hotmial.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'hotmail.con': 'hotmail.com',
     'walla.com': 'walla.co.il', 'wala.co.il': 'walla.co.il', 'walla.co': 'walla.co.il', 'walla.co.l': 'walla.co.il',
-    'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'outlok.com': 'outlook.com', 'outlook.co': 'outlook.com', 'iclod.com': 'icloud.com' },
+    'gamail.com': 'gmail.com', 'gmail.co.il': 'gmail.com', 'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'outlok.com': 'outlook.com', 'outlook.co': 'outlook.com', 'iclod.com': 'icloud.com' },
   suggest(s) { const i = s.lastIndexOf('@'); const fix = i > 0 && this.typos[s.slice(i + 1)]; return fix ? s.slice(0, i + 1) + fix : null; },
   // '' = fine (or empty); otherwise a Hebrew warning
   problem(s) {
@@ -2533,7 +2536,7 @@ function listView(module) {
       ul.innerHTML = hits.map(signingHitHTML).join('') + rows.map(d => { const m = modOf.get(d.id);
         return `<li class="deal-row${d.is_draft ? ' draft' : ''}${m === 'owner' && projectKey(d) ? ' has-project' : ''}" data-id="${d.id}"><a href="#/m/${m}/${d.id}">
         ${d.photos?.length ? `<img class="row-thumb" data-photo="${esc(d.photos[0].thumb)}" alt="">` : ''}
-        <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${q ? ` <span class="chip row-chip mod-chip">${m === 'owner' ? 'בעלים' : 'מתעניין'}</span>` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}</span>
+        <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${q ? ` <span class="chip row-chip mod-chip">${m === 'owner' ? 'בעלים' : 'מתעניין'}</span>` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}${d.contact?.import_id ? ' <span class="chip file row-chip">מקובץ</span>' : ''}${d.contact && !d.contact.phone ? ' <span class="chip nomob row-chip">חסר נייד</span>' : ''}</span>
         <span class="meta">${fmt.ltr(fmt.date(dealDate(m, d)))}</span></div>
         ${m === 'owner' && projectKey(d) ? `<div class="row-project"><span>פרויקט</span> ${esc(d.project_name)}</div>` : ''}
         <div class="meta">${rowSummary(m, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}</a></li>`; }).join('');
@@ -2609,7 +2612,7 @@ function matchRowHTML(m, { show = 'both' } = {}) {
       ${show !== 'lead' ? `<a class="match-what" href="#/m/owner/${o.id}"><span class="name">${esc(o.contact?.name || 'בעלים')}</span>${o.address ? ` <span class="addr">${esc(o.address)}</span>` : ''} <span class="meta">${esc(ownerShort(o))}</span></a>` : ''}
       <ul class="match-reasons">${m.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       <div class="match-acts">
-        <button type="button" class="ico-btn wa" data-a="wa" aria-label="וואטסאפ ל${esc(firstName(l.contact?.name))}" title="וואטסאפ ל${esc(firstName(l.contact?.name))}">${icon('wa')}</button>
+        ${l.contact?.phone ? `<button type="button" class="ico-btn wa" data-a="wa" aria-label="וואטסאפ ל${esc(firstName(l.contact?.name))}" title="וואטסאפ ל${esc(firstName(l.contact?.name))}">${icon('wa')}</button>` : '<span class="chip nomob">חסר נייד</span>'}
         ${m.dismissed ? '<button type="button" class="link" data-a="restore">החזרה להתאמות</button>'
           : `${m.inProgress ? '<button type="button" class="link m-prog-off" data-a="unprogress">ביטול במו״מ</button>' : '<button type="button" class="btn m-prog-on" data-a="progress">במו״מ</button>'}<button type="button" class="link" data-a="dismiss">לא מתאים</button>`}
       </div></div></li>`;
@@ -2909,13 +2912,14 @@ function sendView() {
       <ul class="bc-st">${w.list.map((x, i) => `<li class="${i === w.i ? 'cur' : ''}"><span>${esc(x.name)}</span>${w.st[i] === 'ok' ? '<b class="s-ok">✓ נשלח</b>' : w.st[i] === 'skip' ? '<b class="s-skip">דולג</b>' : '<span class="s-wait">ממתין</span>'}</li>`).join('')}</ul>
       <div class="bc-foot"><button type="button" class="btn ${c ? '' : 'primary'} block" id="wa-fin">${c ? 'עצירה ורישום מה שנשלח' : 'סיום ורישום'}</button></div></div>`;
   } else if (BC.step === 1) {   // step 2: the message
-    const to = bcChosen(), noMail = to.filter(c => !bcHasMail(c)), mailTo = to.filter(bcHasMail);
-    const ex = BC.ch === 'mail' ? mailTo[0] : to[0], n = BC.ch === 'mail' ? mailTo.length : to.length;
+    const to = bcChosen(), noMail = to.filter(c => !bcHasMail(c)), mailTo = to.filter(bcHasMail), noMob = to.filter(c => !c.phone), waTo = to.filter(c => c.phone);
+    const ex = BC.ch === 'mail' ? mailTo[0] : waTo[0], n = BC.ch === 'mail' ? mailTo.length : waTo.length;
     html = `${back('חזרה לנמענים')}<div class="content bc-body">${bcSteps(1)}
       <div class="field"><span class="lbl">איך לשלוח?</span><div class="td-chips bc-ch">
         <button type="button" class="btn" data-ch="wa" aria-pressed="${BC.ch === 'wa'}">וואטסאפ</button><button type="button" class="btn" data-ch="mail" aria-pressed="${BC.ch === 'mail'}">מייל</button></div></div>
       ${BC.ch === 'mail' && noMail.length ? `<div class="bc-warn"><b>ל־${noMail.length} מהנבחרים אין מייל, הם לא יקבלו את ההודעה:</b>${noMail.map(c => esc(c.name)).join(', ')}.
         <br><button type="button" class="link" data-ch="wa">לשלוח לכולם בוואטסאפ במקום</button></div>` : ''}
+      ${BC.ch === 'wa' && noMob.length ? `<div class="bc-warn"><b>ל־${noMob.length} מהנבחרים אין נייד, הם לא יקבלו בוואטסאפ:</b>${noMob.map(c => esc(c.name)).join(', ')}.</div>` : ''}
       ${BC.ch === 'mail' ? `<div class="field"><label for="bc-subj">נושא</label><input class="input" id="bc-subj" maxlength="300" value="${esc(BC.subj)}" placeholder="למשל: {שם}, נכסים חדשים באזור"></div>` : ''}
       <div class="field"><label for="bc-txt">ההודעה</label><textarea class="input" id="bc-txt" rows="6" maxlength="10000" placeholder="${BC.ch === 'wa' ? 'למשל: היי {שם}, חג שמח! 🌼' : 'למשל: שלום {שם}, ...'}">${esc(BC.text)}</textarea>
         <div class="bc-ins"><button type="button" class="btn" data-ins="{שם}">+ שם פרטי</button><button type="button" class="btn" data-ins="${esc(BC_SIG)}">+ חתימה</button></div>
@@ -2937,7 +2941,7 @@ function sendView() {
         ${list.length ? `<button type="button" class="link" id="bc-all">${on === list.length ? 'ניקוי' : 'סימון הכול'}</button>` : ''}
         ${(S.data.broadcasts || []).length ? '<button type="button" class="link" id="bc-log">שליחות קודמות</button>' : ''}</div>
       <ul class="bc-rows">${list.length ? list.map(c => `<li class="${BC.off.has(c.id) ? 'off' : ''}"><label class="bc-tick"><input type="checkbox" data-pk="${c.id}" ${BC.off.has(c.id) ? '' : 'checked'} aria-label="${esc(c.name)}"></label>
-        <div class="tx"><b>${esc(c.name)}<span class="bc-tag">${c.mods.map(m => m === 'owner' ? 'בעלים' : 'מתעניין').join(' + ')}${c.cat ? ' · ' + esc(c.cat) : ''}</span></b><small>${fmt.ltr(c.phone)}</small>
+        <div class="tx"><b>${esc(c.name)}<span class="bc-tag">${c.mods.map(m => m === 'owner' ? 'בעלים' : 'מתעניין').join(' + ')}${c.cat ? ' · ' + esc(c.cat) : ''}</span></b>${c.phone ? `<small>${fmt.ltr(c.phone)}</small>` : '<small class="miss">אין נייד</small>'}
           ${bcHasMail(c) ? `<small>${fmt.ltr(c.email, '')}</small>` : `<small class="miss">${bcNoMailTxt(c)}</small>`}</div></li>`).join('')
         : '<li class="state">אין לקוחות שמתאימים לסינון.</li>'}</ul>
       <div class="bc-foot"><button type="button" class="btn primary block" id="bc-next" ${on ? '' : 'disabled'}>המשך: כתיבת הודעה (${on})</button></div></div>`;
@@ -3009,7 +3013,7 @@ function bcSourceSheet() {
 }
 
 function bcWaStart() {
-  const list = bcChosen(); if (!list.length) return;
+  const list = bcChosen().filter(c => c.phone); if (!list.length) return;   // no mobile (loaded from a file): no WhatsApp
   BC.wa = { id: uuid(), list, i: 0, st: list.map(() => null), opened: false }; render();
 }
 // stop / finish: log who got it (the "שליחות קודמות" list and each client's card); leaving the screen logs too
@@ -3148,12 +3152,15 @@ async function mailBack() {
 }
 
 /* ════════════ loading clients from a file (023): Excel / CSV → map columns → check → load as drafts ════════════ */
-const IMP_FIELDS = [['name', 'שם *'], ['phone', 'טלפון נייד *'], ['email', 'מייל *'], ['cat', 'קטגוריית נכס *'], ['src', 'מאיפה הגיע *'],
-  ['type', 'מתעניין / בעלים'], ['company', 'חברה'], ['phone2', 'טלפון נוסף'], ['', 'לא לטעון']];
-const IMP_NEED = ['name', 'phone', 'email', 'cat', 'src'];
+// required (026): a mobile (from either phone column) and a category; a name, or else the company's name. Email and source are optional.
+// every row loads (026): a row without a mobile gets "חסר נייד", its other number goes to "טלפון נוסף"; nothing is required
+const IMP_FIELDS = [['name', 'שם'], ['phone', 'טלפון'], ['phone2', 'טלפון נוסף'], ['cat', 'קטגוריה'], ['email', 'מייל'], ['src', 'מאיפה הגיע'],
+  ['type', 'מתעניין / בעלים'], ['company', 'חברה'], ['', 'לא לטעון']];
+const IMP_ANY = ['name', 'company', 'phone', 'phone2'];   // at least one of these must be matched to a column
+const IMP_SRC = 'נטען מאקסל';   // the source of a row without one
 const IMP_GUESS = [['company', /חברה|company|עסק/i], ['email', /מייל|דוא|e-?mail/i], ['phone2', /נוסף|קווי|משרד|phone ?2|טלפון 2/i], ['phone', /נייד|טלפון|פלאפון|phone|mobile|סלולרי/i],
   ['cat', /קטגור|סוג נכס|category|נכס/i], ['src', /מקור|הגיע|source|ערוץ/i], ['type', /מתעניין|בעלים|סוג לקוח|type/i], ['name', /שם|name|לקוח/i]];
-let IMP = null;   // { name, cols, rows, map, type, addCat, addSrc, step, id, done }
+let IMP = null;   // { name, cols, rows, map, type, step, id, done }
 const SHEETJS = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
 function loadSheetJS() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -3169,14 +3176,17 @@ async function readClientFile(file) {
     wb = X.read(text.replace(/^﻿/, ''), { type: 'string', raw: true });
   } else wb = X.read(buf, { type: 'array' });
   const ws = wb.Sheets[wb.SheetNames[0]];
-  const all = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false }).map(r => r.map(v => String(v ?? '').trim()));
+  // n = the row's number in Excel, so a row that does not load can be found and fixed in the file
+  const top = ws['!ref'] ? X.utils.decode_range(ws['!ref']).s.r : 0;
+  const all = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true })
+    .map((r, i) => Object.assign(r.map(v => String(v ?? '').trim()), { n: top + i + 1 })).filter(r => r.some(Boolean));
   const hi = all.findIndex(r => r.filter(Boolean).length >= 2);
   if (hi < 0) throw new Error('לא מצאתי בקובץ שורת כותרות (שם, טלפון…).');
   const cols = all[hi].map((h, i) => h || `עמודה ${i + 1}`), rows = all.slice(hi + 1).filter(r => r.some(Boolean));
   if (!rows.length) throw new Error('בקובץ אין שורות של לקוחות.');
   if (rows.length > 2000) throw new Error(`בקובץ ${rows.length} שורות. אפשר עד 2,000 בפעם אחת: מחלקים לשני קבצים.`);
   const used = new Set(), map = cols.map(h => { const g = IMP_GUESS.find(([k, re]) => !used.has(k) && re.test(h)); if (g) used.add(g[0]); return g ? g[0] : ''; });
-  return { name: file.name, cols, rows, map, type: S.lastModule || 'lead', addCat: true, addSrc: true, step: 0, id: uuid(), done: null };
+  return { name: file.name, cols, rows, map, type: 'lead', step: 0, id: uuid(), done: null };
 }
 async function startImport(file) {
   if (!file) return;
@@ -3193,22 +3203,42 @@ function impAnalyse() {
   const I = IMP, col = (k) => I.map.indexOf(k), get = (r, k) => col(k) < 0 ? '' : String(r[col(k)] ?? '').trim();
   const known = (key) => new Map((S.data.options || []).filter(o => o.list_key === key).map(o => [impKey(o.value), o.value]));
   const cats = known(LISTS.category), srcs = known(LISTS.lead_source);
-  const phones = new Set(bcPeople().map(x => x.c.phone)), seen = new Set(), newCats = new Map(), newSrcs = new Map();
+  // who is already in the app, the same way the database checks (026): by mobile; without one, by the other phone; with no phone, by name + email
+  const keyOf = (x) => x.phone ? 'm:' + x.phone : x.phone2 ? 'p:' + x.phone2 : 'n:' + impKey(x.name) + '|' + (x.email || '');
+  const inApp = new Set(bcPeople().flatMap(({ c }) => [c.phone && 'm:' + c.phone, c.phone2 && 'p:' + c.phone2,
+    !c.phone && !c.phone2 && 'n:' + impKey(c.name) + '|' + (c.email || '')].filter(Boolean)));
+  const seen = new Set(), newCats = new Map(), newSrcs = new Map();
+  // a cell may hold several numbers / addresses (one per line, or separated by , ;)
+  const parts = (s) => String(s || '').split(/[\n,;]+/).map(v => v.trim()).filter(Boolean);
   const rows = I.rows.map(r => {
-    const raw = get(r, 'phone'), email = Email.clean(get(r, 'email')), t = get(r, 'type');
-    const x = { name: get(r, 'name').replace(/\s+/g, ' '), phone: Phone.normalize(raw), email, cat: get(r, 'cat').replace(/\s+/g, ' '), src: get(r, 'src').replace(/\s+/g, ' '),
-      company: get(r, 'company'), phone2: Phone.normalizeAny(get(r, 'phone2')) || '', type: col('type') < 0 ? I.type : impType(t) };
+    const t = get(r, 'type'), company = get(r, 'company').replace(/\s+/g, ' ');
+    // the main phone is the first MOBILE in either phone column (WhatsApp goes to it); the first other number is "טלפון נוסף"
+    const nums = [...parts(get(r, 'phone')), ...parts(get(r, 'phone2'))];
+    const phone = nums.map(Phone.normalize).find(Boolean) || '';
+    const phone2 = nums.map(v => Phone.normalizeAny(v)).find(v => v && v !== phone) || '';
+    const mails = parts(get(r, 'email')).map(Email.clean), warn = [];
+    let email = mails.find(m => !Email.problem(m)) || '';
+    const fix = email && Email.suggest(email) || '';   // a hint shown on the row, never a silent change
+    if (mails.length && !email) warn.push('נטען בלי מייל: המייל בקובץ לא תקין');
+    const name = get(r, 'name').replace(/\s+/g, ' ');
+    if (!name) warn.push(company ? 'בלי שם: נשמר בשם החברה' : 'בלי שם: נשמר "ללא שם"');
+    const cat = get(r, 'cat').replace(/\s+/g, ' ');
+    if (!cat) warn.push('בלי קטגוריה');
+    const x = { line: r.n || 0, name: name || company || 'ללא שם', phone, email, cat, src: get(r, 'src').replace(/\s+/g, ' ') || IMP_SRC,
+      company, phone2, type: (col('type') < 0 ? I.type : impType(t)) || 'lead', warn: warn.join(' · '), fix };
+    // no mobile: still loads, marked. A number that is not a valid phone at all is shown so it can be fixed in the file
+    const broken = nums.filter(v => !Phone.normalizeAny(v));
+    x.nomob = phone ? '' : nums.length ? 'חסר נייד' : 'אין טלפון';
+    x.nums = phone || !broken.length ? '' : broken.join(', ');
     if (x.cat && cats.has(impKey(x.cat))) x.cat = cats.get(impKey(x.cat)); else if (x.cat) newCats.set(impKey(x.cat), x.cat);
-    if (x.src && srcs.has(impKey(x.src))) x.src = srcs.get(impKey(x.src)); else if (x.src) newSrcs.set(impKey(x.src), x.src);
-    const miss = [!x.name && 'שם', !x.phone && (raw ? 'טלפון שאינו נייד תקין' : 'טלפון'), !email ? 'מייל' : Email.problem(email) && 'מייל לא תקין',
-      !x.cat && 'קטגוריה', !x.src && 'מקור', !x.type && (t ? `סוג "${t}" לא מוכר` : 'מתעניין / בעלים')].filter(Boolean);
-    x.why = miss.length ? 'חסר / לא תקין: ' + miss.join(', ') : '';
-    x.dup = !x.why && (phones.has(x.phone) ? 'כבר באפליקציה' : seen.has(x.phone) ? 'מופיע פעמיים בקובץ' : '');
-    if (x.phone) seen.add(x.phone);
+    if (srcs.has(impKey(x.src))) x.src = srcs.get(impKey(x.src)); else newSrcs.set(impKey(x.src), x.src);
+    const k = keyOf(x);
+    x.dup = inApp.has(k) ? 'כבר באפליקציה' : seen.has(k) ? 'מופיע פעמיים בקובץ' : '';
+    seen.add(k);
     return x;
   });
-  for (const x of rows) if (!x.why && !x.dup && ((newCats.has(impKey(x.cat)) && !I.addCat) || (newSrcs.has(impKey(x.src)) && !I.addSrc))) x.why = 'קטגוריה או מקור שלא סימנת להוסיף';
-  return { rows, newCats: [...newCats.values()], newSrcs: [...newSrcs.values()], ok: rows.filter(x => !x.why && !x.dup), dups: rows.filter(x => x.dup), bad: rows.filter(x => x.why) };
+  const ok = rows.filter(x => !x.dup), used = (set, k) => [...set.entries()].filter(([key]) => ok.some(x => impKey(x[k]) === key)).map(([, v]) => v);
+  return { rows, newCats: used(newCats, 'cat'), newSrcs: used(newSrcs, 'src'), ok, dups: rows.filter(x => x.dup), nomob: ok.filter(x => x.nomob) };
 }
 function importView() {
   const I = IMP;
@@ -3224,16 +3254,16 @@ function importView() {
   const top = `<div class="im-file">${icon('file')}<span><bdi dir="ltr">${esc(I.name)}</bdi></span><small><bdi class="num">${I.rows.length}</bdi> שורות</small></div>
     <div class="bc-steps">${['התאמת עמודות', 'בדיקה וטעינה'].map((t, i) => `<span class="${i === I.step ? 'on' : i < I.step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`;
   if (I.step === 0) {
-    const missing = IMP_NEED.filter(k => !I.map.includes(k)), hasType = I.map.includes('type');
+    const missing = !IMP_ANY.some(k => I.map.includes(k)), hasType = I.map.includes('type');
     const sample = (i) => I.rows.find(r => r[i])?.[i] || '—';
     return { html: `${topbar('טעינת לקוחות', '#/settings')}<div class="content bc-body">${top}
       <p class="hint">לכל עמודה בקובץ: לאיזה שדה באפליקציה היא נכנסת? ניחשתי לפי השמות, אפשר לשנות.</p>
       ${I.cols.map((h, i) => `<div class="im-map"><div class="src"><b>${esc(h)}</b><small>${esc(sample(i))}</small></div><span class="arr" aria-hidden="true">←</span>
-        <select class="input ${IMP_NEED.includes(I.map[i]) ? 'need' : ''}" data-map="${i}" aria-label="${esc(h)}">${IMP_FIELDS.map(([k, l]) => `<option value="${k}" ${I.map[i] === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
+        <select class="input" data-map="${i}" aria-label="${esc(h)}">${IMP_FIELDS.map(([k, l]) => `<option value="${k}" ${I.map[i] === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
       ${hasType ? '' : `<div class="field im-type"><span class="lbl">אין בקובץ עמודה של מתעניין / בעלים. כל הקובץ הוא:</span>
         <div class="td-chips"><button type="button" class="btn" data-ty="lead" aria-pressed="${I.type === 'lead'}">מתעניינים</button><button type="button" class="btn" data-ty="owner" aria-pressed="${I.type === 'owner'}">בעלים</button></div></div>`}
-      ${missing.length ? `<div class="bc-warn"><b>חסרה התאמה לשדה חובה:</b>${missing.map(k => IMP_FIELDS.find(f => f[0] === k)[1].replace(' *', '')).join(', ')}</div>` : ''}
-      <div class="bc-foot"><button type="button" class="btn primary block" id="im-next" ${missing.length ? 'disabled' : ''}>המשך: בדיקה</button></div></div>`,
+      ${missing ? '<div class="bc-warn"><b>צריך לפחות עמודה אחת של שם, חברה או טלפון.</b></div>' : ''}
+      <div class="bc-foot"><button type="button" class="btn primary block" id="im-next" ${missing ? 'disabled' : ''}>המשך: בדיקה</button></div></div>`,
       mount: () => {
         $('.main').addEventListener('change', (e) => { const i = e.target.dataset?.map; if (i == null) return;
           const v = e.target.value; if (v) I.map = I.map.map((x, j) => j !== +i && x === v ? '' : x); I.map[+i] = v; render(); });
@@ -3245,17 +3275,17 @@ function importView() {
   return { html: `${topbar('טעינת לקוחות', '#/import', 'חזרה להתאמה')}<div class="content bc-body">${top}
     <div class="im-sum"><div class="g"><b class="num">${A.ok.length}</b> ייטענו</div>
       ${A.dups.length ? `<div class="s"><b class="num">${A.dups.length}</b> כבר באפליקציה או כפולים בקובץ (אותו טלפון): ידלגו, שום דבר לא נדרס</div>` : ''}
-      ${A.bad.length ? `<div class="r"><b class="num">${A.bad.length}</b> לא ייטענו: חסר בהם שדה חובה או שהוא לא תקין</div>` : ''}</div>
-    ${A.newCats.length || A.newSrcs.length ? `<div class="im-new"><h3>ערכים חדשים בקובץ</h3><p class="hint">הם עוד לא קיימים באפליקציה. לסמן כדי להוסיף אותם לרשימות:</p>
-      ${A.newCats.length ? `<label class="td-check"><input type="checkbox" data-add="addCat" ${I.addCat ? 'checked' : ''}><span>קטגוריה חדשה: <b>${A.newCats.map(esc).join(', ')}</b></span></label>` : ''}
-      ${A.newSrcs.length ? `<label class="td-check"><input type="checkbox" data-add="addSrc" ${I.addSrc ? 'checked' : ''}><span>מקור חדש: <b>${A.newSrcs.map(esc).join(', ')}</b></span></label>` : ''}</div>` : ''}
-    <ul class="im-rows">${A.rows.map(x => `<li class="${x.why ? 'bad' : x.dup ? 'dup' : ''}"><b>${esc(x.name || '(בלי שם)')}</b>
-      <small>${x.why ? esc(x.why) : x.dup ? x.dup : `${x.type === 'owner' ? 'בעלים' : 'מתעניין'} · ${x.company ? 'חברה' : 'פרטי'} · ${esc(x.cat)}`}</small></li>`).join('')}</ul>
+      ${A.nomob.length ? `<div class="o"><b class="num">${A.nomob.length}</b> מהם בלי נייד: ייטענו עם תגית "חסר נייד" (בלי וואטסאפ עד שמוסיפים נייד). הם ראשונים ברשימה למטה</div>` : ''}</div>
+    ${A.newCats.length || A.newSrcs.length ? `<div class="im-new"><h3>יתווספו לאפליקציה</h3>
+      ${A.newCats.length ? `<p>קטגוריה חדשה: <b>${A.newCats.map(esc).join(', ')}</b></p>` : ''}
+      ${A.newSrcs.length ? `<p>מקור חדש: <b>${A.newSrcs.map(esc).join(', ')}</b></p>` : ''}</div>` : ''}
+    <ul class="im-rows">${[...A.nomob, ...A.dups, ...A.ok.filter(x => !x.nomob)].map(x => `<li class="${x.dup ? 'dup' : x.nomob ? 'nomob' : ''}"><b>${esc(x.name)}</b>
+      <small>${x.line ? `שורה <bdi class="num">${x.line}</bdi> · ` : ''}${x.dup ? x.dup
+        : `${x.nomob ? `<span class="chip nomob">${x.nomob}</span> ` : ''}${x.nums ? `מספר לא תקין <bdi dir="ltr">(${esc(x.nums)})</bdi> · ` : ''}${x.type === 'owner' ? 'בעלים' : 'מתעניין'} · ${x.company ? 'חברה' : 'פרטי'}${x.cat ? ' · ' + esc(x.cat) : ''}${x.warn ? ` · ${esc(x.warn)}` : ''}${x.fix ? ` · לבדוק את המייל: אולי <bdi dir="ltr">${esc(x.fix)}</bdi>?` : ''}`}</small></li>`).join('')}</ul>
     <p class="hint">${I.map.includes('type') ? '' : `כולם ייכנסו כ${I.type === 'lead' ? 'מתעניינים' : 'בעלים'}. `}מי שיש לו שם חברה נשמר כ"חברה", השאר כ"פרטי". טלפונים נשמרים בפורמט אחיד (054-1234567).</p>
     <div class="bc-foot"><button type="button" class="btn primary block" id="im-load" ${A.ok.length ? '' : 'disabled'}>טעינת <bdi class="num">${A.ok.length}</bdi> לקוחות</button></div></div>`,
     mount: () => {
       $('.topbar a.back[href="#/import"]')?.addEventListener('click', (e) => { e.preventDefault(); I.step = 0; render(); });
-      $('.main').addEventListener('change', (e) => { const k = e.target.dataset?.add; if (k) { I[k] = e.target.checked; render(); } });
       $('#im-load').onclick = async (e) => {
         const ok = impAnalyse().ok; if (!ok.length) return;
         e.target.disabled = true; e.target.textContent = 'טוענת…';
@@ -3471,8 +3501,9 @@ function cardView(module, id) {
       ${c.company_name ? `<p class="card-company">${esc(c.company_name)}</p>` : ''}
       <div class="card-phone" id="card-actions">${c.phone ? `${fmt.ltr(c.phone)}
         <a class="ico-btn" href="${Phone.tel(c.phone)}" data-ret="call" aria-label="חיוג">${icon('phone')}</a>
-        <a class="ico-btn wa" href="${Phone.wa(c.phone)}" target="_blank" rel="noopener" data-ret="wa" aria-label="וואטסאפ">${icon('wa')}</a>` : ''}</div>
-      <div class="card-meta"><span class="chip ${active ? 'active' : 'archived'}">${statusText}</span>${d.is_draft ? '<span class="chip draft">טיוטה</span>' : ''}
+        <a class="ico-btn wa" href="${Phone.wa(c.phone)}" target="_blank" rel="noopener" data-ret="wa" aria-label="וואטסאפ">${icon('wa')}</a>`
+        : `<span class="chip nomob">חסר נייד</span><a class="add-mob" href="#/m/${module}/${d.id}/edit">הוספת נייד</a>`}</div>
+      <div class="card-meta"><span class="chip ${active ? 'active' : 'archived'}">${statusText}</span>${d.is_draft ? '<span class="chip draft">טיוטה</span>' : ''}${c.import_id ? `<span class="chip file">מקובץ · <bdi class="num">${dm(String(c.imported_at || c.created_at || '').slice(0, 10))}</bdi></span>` : ''}
         <span>${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</span>
         ${fu ? `<button type="button" class="td-fu-pill" data-ctab="comm">פולואפ <span class="td-when ${fu.fu_date < todayISO() ? 'r' : ''} num">${dm(fu.fu_date)}</span></button>` : ''}</div>
     </div>
@@ -3712,7 +3743,8 @@ function mountSigningSection(module, d) {
 // who can be picked: a client from the leads list (drafts too), or a broker Leah already worked with
 function signingCandidates(kind) {
   const seen = new Set(), out = [];
-  const push = (x) => { const k = x.lead_id || x.contact_id; if (k && !seen.has(k)) { seen.add(k); out.push(x); } };
+  // a client without a mobile (loaded from a file) cannot get a link: not offered until a mobile is added
+  const push = (x) => { const k = x.lead_id || x.contact_id; if (k && x.phone && !seen.has(k)) { seen.add(k); out.push(x); } };
   if (kind === 'broker_coop') {
     signings().filter(isCoopReq).forEach(r => push({ contact_id: r.contact_id, name: r.contact?.name, phone: r.contact?.phone, sub: 'מתווך' }));
     [...deals('lead'), ...deals('owner')].filter(d => d.contact?.entity_type === 'broker')
@@ -3844,6 +3876,7 @@ function signingDialog(d, kind = 'client_order') {
 // Leah fills the fee and checks the asking price; the owner fills ת.ז. / ח.פ. and his address, and signs once.
 const ownerFeeUnit = (sale) => sale ? '% מהמחיר הכולל של הנכס' : 'חודשי שכירות';
 function ownerSigningDialog(d) {
+  if (!d.contact?.phone) return toast('צריך מספר נייד כדי לשלוח קישור לחתימה. מוסיפים אותו בעריכה (✏️).');
   const dlg = $('#dlg'); dlg.oninput = null;
   const c = d.contact || {}, sale = d.deal_kind === 'sale';
   const O = { excl: true, months: 3, start: todayISO() };
@@ -4232,6 +4265,8 @@ function formView(r) {
   const dealId = mode === 'edit' ? src.id : uuid();     // created once → retry-safe
   if (mode === 'dup') { if (isLead) d.lead_date = todayISO(); d.status = 'active'; }
   const c = d.contact || {};
+  // a client loaded from a file without a mobile (026): can be saved without one, by its id; a mobile can be added later
+  const noMob = mode !== 'new' && !!c.id && !c.phone;
   const title = mode === 'edit' ? 'עריכת עסקה' : mode === 'dup' ? 'שכפול עסקה' : (isLead ? 'מתעניין חדש' : 'בעלים / נכס חדש');
   const back = mode === 'new' ? `#/m/${module}` : `#/m/${module}/${r.id}`;
   const lat = d.lat ?? null, lng = d.lng ?? null;
@@ -4293,7 +4328,8 @@ function formView(r) {
   <form class="content" id="deal-form" novalidate>
     <section class="form-section"><h2>פרטי לקוח</h2>
       ${field('phone', 'טלפון נייד', `<div class="add-inline phone-box" style="margin:0"><input class="input num" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-0000000" value="${esc(c.phone)}">
-        <button type="button" class="btn" id="pick-contact" hidden>מאנשי הקשר</button></div>`, { required: true, hint: 'אפשר להדביק מספר שהועתק מאנשי הקשר' })}
+        <button type="button" class="btn" id="pick-contact" hidden>מאנשי הקשר</button></div>`, { required: !noMob, hint: noMob ? '' : 'אפשר להדביק מספר שהועתק מאנשי הקשר' })}
+      ${noMob ? '<p class="warn" id="nomob-note">חסר נייד: אפשר לשמור גם בלי, אבל בלי נייד אין וואטסאפ, החתמה ושליחה לרשימה בוואטסאפ.</p>' : ''}
       <p class="note" id="existing-note" hidden aria-live="polite">לקוח קיים – אין צורך למלא שוב פרטים</p>
       ${field('name', 'שם', textInput('name', c.name, 'autocomplete="name"'), { required: true })}
       ${field('phone2', 'טלפון נוסף', `<input class="input num" id="phone2" name="phone2" type="tel" inputmode="tel" autocomplete="off" dir="ltr" placeholder="03-1234567" value="${esc(c.phone2)}">`, { hint: 'לא חובה: נייד, עבודה או בית' })}
@@ -4335,6 +4371,7 @@ function formView(r) {
 
 function mountForm({ module, mode, dealId, src, lat, lng }) {
   const form = $('#deal-form'), isLead = module === 'lead';
+  const own = src?.contact || {}, noMob = mode !== 'new' && !!own.id && !own.phone;   // saved without a mobile, by its id (026)
   Dirty.on = false; Dirty.hash = location.hash;
   form.addEventListener('input', () => { Dirty.on = true; });
   form.addEventListener('change', () => { Dirty.on = true; });
@@ -4366,7 +4403,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   /* validation */
   // Only phone + name are required. Other fields are optional, but a number that was typed must be > 0.
   const rules = {
-    phone: () => Phone.normalize(val('phone')) ? '' : Phone.error,
+    phone: () => (noMob && !val('phone').trim()) || Phone.normalize(val('phone')) ? '' : Phone.error,
     phone2: () => !val('phone2').trim() || Phone.normalizeAny(val('phone2')) ? '' : Phone.errorAny,
     name: () => val('name').trim() ? '' : 'יש למלא שם',
     company_name: () => radio('entity_type') !== 'company' || val('company_name').trim() ? '' : 'יש למלא שם חברה',
@@ -4810,7 +4847,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
       if (v !== '' && v != null) custom[f.key] = f.type === 'number' ? parseNum(v) : v;
     }
     const et = radio('entity_type') || 'private';
-    const contact = { v: 2, phone: Phone.normalize(val('phone')), name: val('name').trim(), entity_type: et,
+    const contact = { v: 2, ...(noMob ? { id: own.id } : {}), phone: Phone.normalize(val('phone')), name: val('name').trim(), entity_type: et,
       company_name: et === 'company' ? val('company_name').trim() : null,
       company_number: et === 'company' ? val('company_number').trim() || null : null,
       broker_license: et === 'broker' ? val('broker_license').trim() || null : null };

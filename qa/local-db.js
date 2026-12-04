@@ -40,10 +40,13 @@
   try { if (sessionStorage.getItem('pl-qa-session')) session = { user: { id: 'qa' } }; } catch {}
   const join = (rows) => rows.map(r => ({ ...clone(r), contact: clone(db.contacts.find(c => c.id === r.contact_id)) }));
   const upsertContact = (c) => {
-    const phone = norm(c.phone);
+    // 026: a contact without a mobile is saved by its id; it may get a mobile later (same contact)
+    const own = c.id && db.contacts.find(x => x.id === c.id && !x.phone);
+    if (!String(c.phone || '').trim() && !own) norm('');
+    const phone = String(c.phone || '').trim() ? norm(c.phone) : null;
     if (!c.name?.trim()) throw new Error('name required');
     if (c.entity_type === 'company' && !c.company_name?.trim()) throw new Error('company required');
-    let row = db.contacts.find(x => x.phone === phone);
+    let row = own && (!phone || !db.contacts.some(x => x.phone === phone)) ? Object.assign(own, phone ? { phone } : {}) : db.contacts.find(x => x.phone === phone);
     if (!row) { row = { id: id(), phone, created_at: now() }; db.contacts.push(row); }
     const t = c.entity_type || 'private';
     Object.assign(row, { name: c.name.trim(), entity_type: t, company_name: t === 'company' ? c.company_name.trim() : null,
@@ -333,12 +336,15 @@
       const optOf = (key, v) => db.options.find(o => o.list_key === key && o.value.trim().toLowerCase() === v.trim().toLowerCase())
         || (db.options.push({ id: id(), list_key: key, value: v.trim(), sort: 999, created_at: now() }), db.options[db.options.length - 1]);
       for (const x of p.rows) {
-        const phone = norm(x.phone); if (db.contacts.some(c => c.phone === phone)) { skipped++; continue; }
-        const cat = optOf('category', x.cat), src = optOf('lead_source', x.src);
-        const c = { id: id(), phone, name: x.name, entity_type: x.company ? 'company' : 'private', company_name: x.company || null, email: x.email, phone2: x.phone2 || null,
-          lead_source_id: src.id, import_id: p.id, created_at: now() };
+        // 026: every row loads; duplicates by mobile, else by the other phone, else by name + email
+        const phone = x.phone ? norm(x.phone) : null, p2 = x.phone2 || null, mail = x.email || null, name = x.name || x.company || 'ללא שם';
+        if (phone ? db.contacts.some(c => c.phone === phone) : p2 ? db.contacts.some(c => c.phone2 === p2)
+          : db.contacts.some(c => !c.phone && !c.phone2 && c.name.toLowerCase() === name.toLowerCase() && (c.email || null) === mail)) { skipped++; continue; }
+        const cat = x.cat ? optOf('category', x.cat) : null, src = x.src ? optOf('lead_source', x.src) : null;
+        const c = { id: id(), phone, name, entity_type: x.company ? 'company' : 'private', company_name: x.company || null, email: x.email || null, phone2: x.phone2 || null,
+          lead_source_id: src?.id || null, import_id: p.id, imported_at: now(), created_at: now() };
         db.contacts.push(c);
-        db[x.type || p.type].push({ id: id(), contact_id: c.id, is_draft: true, category_ids: [cat.id], status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal() });
+        db[x.type || p.type].push({ id: id(), contact_id: c.id, is_draft: true, category_ids: cat ? [cat.id] : [], status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal() });
         added++;
       }
       return { added, skipped }; },

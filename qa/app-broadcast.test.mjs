@@ -195,7 +195,9 @@ try {
     'יוסי כפול,054-1110001,y@example.com,רכב,פייסבוק,,',
     'בלי מייל,050-2220002,,רכב,פייסבוק,,',
     'שרה חדשה,+972 52 2220003,sara@example.com,חניון,שלט,,',
-    'כפולה בקובץ,050-2220001,x@example.com,רכב,פייסבוק,,'].join('\r\n');
+    'כפולה בקובץ,050-2220001,x@example.com,רכב,פייסבוק,,',
+    'קווי בלבד,03-5551234,,רכב,,,',
+    'בלי מקור,050-2220004,,רכב,,,'].join('\r\n');
   await page.setInputFiles('#im-file', fileOf('לקוחות.csv', csv)); await page.waitForSelector('[data-map]', { timeout: 20000 });
   const map = await page.$$eval('[data-map]', s => s.map(x => x.value));
   assert.deepEqual(map, ['name', 'phone', 'email', 'cat', 'src', 'company', 'phone2']);
@@ -203,35 +205,64 @@ try {
   assert.ok(await noHScroll());
   await shot('im-1-map', true);
   ok('CSV: columns guessed (name, phone, email, category, source, company, phone 2)');
-  await page.selectOption('[data-map="2"]', ''); await page.waitForSelector('#im-next[disabled]');
-  assert.match(await page.textContent('.bc-warn'), /מייל/);
-  await page.selectOption('[data-map="2"]', 'email'); await page.click('[data-ty="lead"]');
+  await page.selectOption('[data-map="2"]', ''); await page.waitForSelector('#im-next:not([disabled])');
+  await page.selectOption('[data-map="1"]', ''); await page.waitForSelector('#im-next:not([disabled])');
+  ok('email and phone are not required (every row loads)');
+  for (const i of [0, 5, 6]) await page.selectOption(`[data-map="${i}"]`, '');
+  await page.waitForSelector('#im-next[disabled]');
+  assert.match(await page.textContent('.bc-warn'), /שם, חברה או טלפון/);
+  for (const [i, v] of [[0, 'name'], [1, 'phone'], [2, 'email'], [5, 'company'], [6, 'phone2']]) await page.selectOption(`[data-map="${i}"]`, v);
+  assert.equal(await page.getAttribute('[data-ty="lead"]', 'aria-pressed'), 'true');
+  ok('only a name, company or phone column is needed; without a type column the default is מתעניינים');
   await page.click('#im-next'); await page.waitForSelector('.im-sum');
-  assert.match(await page.textContent('.im-sum'), /2\s*ייטענו[\s\S]*2[\s\S]*כבר באפליקציה[\s\S]*1[\s\S]*לא ייטענו/);
-  assert.match(await page.textContent('.im-new'), /חניון[\s\S]*שלט/);
-  ok('check: 2 to load, 2 duplicates skipped, 1 missing the email, new category + source listed');
-  await page.locator('[data-add="addCat"]').uncheck(); await page.waitForFunction(() => /1\s*ייטענו/.test(document.querySelector('.im-sum').textContent));
-  await page.locator('[data-add="addCat"]').check(); await page.waitForFunction(() => /2\s*ייטענו/.test(document.querySelector('.im-sum').textContent));
+  assert.match(await page.textContent('.im-sum'), /5\s*ייטענו[\s\S]*2[\s\S]*כבר באפליקציה[\s\S]*1[\s\S]*בלי נייד/);
+  assert.match(await page.textContent('.im-new'), /חניון[\s\S]*שלט[\s\S]*נטען מאקסל/);
+  assert.equal(await page.locator('[data-add]').count(), 0);
+  const firstRow = await page.textContent('.im-rows li:first-child');
+  assert.match(firstRow, /קווי בלבד[\s\S]*שורה\s*7[\s\S]*חסר נייד/);
   await shot('im-2-check', true);
-  ok('unticking a new category holds back its rows');
-  await page.click('#im-load'); await page.waitForSelector('.bc-ok'); await waitToast(/נטענו 2 לקוחות/);
+  ok('check: 5 to load (no email / no source / no mobile are fine), 2 duplicates, the landline-only row first marked "חסר נייד"; new category + sources are created');
+  await page.click('#im-load'); await page.waitForSelector('.bc-ok'); await waitToast(/נטענו 5 לקוחות/);
   const imp = (await calls()).find(c => c.import).import;
-  assert.equal(imp.rows.length, 2);
-  const avi = imp.rows.find(r => r.name === 'אבי בדיקה'), sara = imp.rows.find(r => r.name === 'שרה חדשה');
+  assert.equal(imp.rows.length, 5);
+  const avi = imp.rows.find(r => r.name === 'אבי בדיקה'), sara = imp.rows.find(r => r.name === 'שרה חדשה'), nosrc = imp.rows.find(r => r.name === 'בלי מקור'), land = imp.rows.find(r => r.name === 'קווי בלבד');
   assert.equal(avi.email, 'avi@example.com'); assert.equal(avi.company, 'אבי בע"מ'); assert.equal(sara.phone, '052-2220003'); assert.equal(sara.cat, 'חניון');
+  assert.equal(nosrc.src, 'נטען מאקסל'); assert.equal(nosrc.email, '');
+  assert.deepEqual([land.phone, land.phone2], ['', '03-5551234']);
   const db1 = await page.evaluate(() => ({ c: PL_TEST_DB._db.contacts.filter(c => c.import_id).map(c => c.entity_type), cat: PL_TEST_DB._db.options.some(o => o.value === 'חניון'),
     drafts: PL_TEST_DB._db.lead.filter(d => d.is_draft).length }));
-  assert.deepEqual(db1.c.sort(), ['company', 'private']); assert.ok(db1.cat); assert.equal(db1.drafts, 2);
+  assert.deepEqual(db1.c.sort(), ['company', 'private', 'private', 'private', 'private']); assert.ok(db1.cat); assert.equal(db1.drafts, 5);
   await shot('im-3-done');
-  ok('load: 2 drafts (company / private), email lower-cased, +972 normalised, "חניון" added');
-  await page.click('#toast .toast-act'); await waitToast(/הטעינה בוטלה: 2 לקוחות הוסרו/);
+  ok('load: 5 drafts (company / private), email lower-cased, +972 normalised, "חניון" added, no source → "נטען מאקסל", landline → טלפון נוסף');
+  await page.click('#toast .toast-act'); await waitToast(/הטעינה בוטלה: 5 לקוחות הוסרו/);
   assert.equal(await page.evaluate(() => PL_TEST_DB._db.contacts.filter(c => c.import_id).length), 0);
-  await page.waitForFunction(() => /2\s*ייטענו/.test(document.querySelector('.im-sum')?.textContent || ''));
+  await page.waitForFunction(() => /5\s*ייטענו/.test(document.querySelector('.im-sum')?.textContent || ''));
   ok('undo removes them and goes back to the check of the same file');
   await page.click('#im-load'); await page.waitForSelector('#im-list');
   await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead' && /אבי בדיקה/.test(document.querySelector('.main')?.textContent || ''));
   assert.match(await page.textContent('.tabs, .main'), /טיוטות/);
   ok('"לרשימת הלקוחות" opens the drafts with the new clients');
+  const landRow = page.locator('.deal-row', { hasText: 'קווי בלבד' });
+  assert.match(await landRow.textContent(), /מקובץ[\s\S]*חסר נייד/);
+  assert.doesNotMatch(await page.locator('.deal-row', { hasText: 'אבי בדיקה' }).textContent(), /חסר נייד/);
+  await shot('im-5-list', true);
+  ok('list: imported rows carry "מקובץ", the one without a mobile also "חסר נייד"');
+  await landRow.locator('a').click(); await page.waitForSelector('.card-head');
+  assert.match(await page.textContent('.card-head'), /חסר נייד[\s\S]*הוספת נייד[\s\S]*מקובץ ·/);
+  assert.equal(await page.locator('.card-head .ico-btn.wa').count(), 0);
+  await shot('im-6-card');
+  await page.click('.card-head .add-mob'); await page.waitForSelector('#nomob-note');
+  await page.fill('#name', 'קווי בלבד בע"פ'); await page.click('#save'); await waitToast(/השינויים נשמרו/);
+  const c1 = await page.evaluate(() => PL_TEST_DB._db.contacts.find(c => c.phone2 === '03-5551234'));
+  assert.equal(c1.name, 'קווי בלבד בע"פ'); assert.equal(c1.phone ?? null, null);
+  ok('card: "חסר נייד" + "הוספת נייד", no WhatsApp; the edit saves without a mobile (warning shown)');
+  await page.waitForSelector('.card-head .add-mob'); await page.click('.card-head .add-mob'); await page.waitForSelector('#nomob-note');
+  await page.fill('#phone', '050-2220009'); await page.click('#save');
+  await page.waitForFunction((id) => PL_TEST_DB._db.contacts.find(c => c.id === id)?.phone, c1.id);   // the toast of the first save may still show
+  const c2 = await page.evaluate((id) => PL_TEST_DB._db.contacts.find(c => c.id === id), c1.id);
+  assert.equal(c2.phone, '050-2220009'); assert.equal(c2.phone2, '03-5551234');
+  await page.waitForSelector('.card-head .ico-btn.wa');
+  ok('adding a mobile later keeps the same client (no duplicate) and brings back WhatsApp');
 
   // ── import: Excel with a type column (owners) ──
   await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
@@ -243,11 +274,56 @@ try {
   assert.deepEqual(await page.$$eval('[data-map]', s => s.map(x => x.value)), ['name', 'phone', 'email', 'cat', 'src', 'type']);
   assert.equal(await page.locator('[data-ty]').count(), 0);
   await page.click('#im-next'); await page.waitForSelector('.im-sum');
-  assert.match(await page.textContent('.im-rows'), /גיל אקסל[\s\S]*בעלים[\s\S]*נוי אקסל[\s\S]*סוג "זר" לא מוכר/);
+  assert.match(await page.textContent('.im-rows'), /גיל אקסל[\s\S]*בעלים[\s\S]*נוי אקסל[\s\S]*מתעניין/);
   await page.click('#im-load'); await page.waitForSelector('#im-list');
   assert.equal(await page.evaluate(() => PL_TEST_DB._db.owner.filter(d => d.is_draft).length), 1);
-  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/owner');
-  ok('Excel: title rows skipped, a type column (בעלים → owner draft, unknown type held back)');
+  assert.ok(await page.evaluate(() => { const c = PL_TEST_DB._db.contacts.find(x => x.name === 'נוי אקסל'); return PL_TEST_DB._db.lead.some(d => d.contact_id === c.id); }));
+  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead');
+  ok('Excel: title rows skipped, a type column (בעלים → owner draft, an unknown type → מתעניין)');
+
+  // ── import: a file like Leah's first one (two phone columns, no source, a new category) ──
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
+  const fx = await page.evaluate(() => { const ws = XLSX.utils.aoa_to_sheet([['שם', 'שם חברה', 'טלפון 1', 'טלפון 2', 'קטגוריה', 'מייל'],
+    ['קווי בלבד', 'חנות א', '03-6001111', '', 'אופנה', ''],
+    ['נייד בשני', 'חנות ב', '03-6002222', '+972 54-3330001', 'אופנה', 'b@example.com'],
+    ['שני מספרים', 'חנות ג', '050-3330002\n052-3330003', '', 'אופנה', 'c1@example.com\nc2@example.com'],
+    ['', 'חנות בלי שם', '054-3330004', '', 'אופנה', 'shop@gamail.com'],
+    ['נייד שבור', 'חנות ה', '+972 054646848', '', 'אופנה', ''],
+    ['בלי טלפון', 'חנות ו', '', '', 'אופנה', 'f@example.com'],
+    ['מייל שבור', '', '058-3330005', '', ' אופנה ', 'not-an-email']]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'לקוחות אופנה'); return Array.from(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))); });
+  await page.setInputFiles('#im-file', { name: 'fashion.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(fx) });
+  await page.waitForSelector('[data-map]');
+  assert.deepEqual(await page.$$eval('[data-map]', s => s.map(x => x.value)), ['name', 'company', 'phone', 'phone2', 'cat', 'email']);
+  assert.equal(await page.getAttribute('[data-ty="lead"]', 'aria-pressed'), 'true');
+  await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  assert.match(await page.textContent('.im-sum'), /7\s*ייטענו[\s\S]*3[\s\S]*בלי נייד/);
+  assert.equal(await page.locator('.im-new').count(), 0);   // אופנה is already a category, נטען מאקסל already a source (the CSV above)
+  const rowsTxt = await page.$$eval('.im-rows li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
+  assert.match(rowsTxt[0], /קווי בלבד.*שורה 2.*חסר נייד/);
+  assert.match(rowsTxt[1], /נייד שבור.*שורה 6.*חסר נייד.*מספר לא תקין \(\+972 054646848\)/);
+  assert.match(rowsTxt[2], /בלי טלפון.*שורה 7.*אין טלפון/);
+  assert.match(rowsTxt.join('|'), /חנות בלי שם.*בלי שם: נשמר בשם החברה.*לבדוק את המייל: אולי shop@gmail\.com\?/);
+  assert.match(rowsTxt.join('|'), /מייל שבור.*נטען בלי מייל/);
+  assert.ok(await noHScroll());
+  await shot('im-4-fashion', true);
+  ok('two phone columns: the first mobile wins; landline-only / broken / no phone still load, first, marked with the row number');
+  await page.click('#im-load'); await page.waitForSelector('#im-list');
+  const fr = (await calls()).filter(c => c.import).pop().import.rows;
+  const by = (n) => fr.find(r => r.name === n);
+  assert.deepEqual([by('נייד בשני').phone, by('נייד בשני').phone2], ['054-3330001', '03-6002222']);
+  assert.deepEqual([by('שני מספרים').phone, by('שני מספרים').phone2, by('שני מספרים').email], ['050-3330002', '052-3330003', 'c1@example.com']);
+  assert.deepEqual([by('חנות בלי שם').company, by('חנות בלי שם').email], ['חנות בלי שם', 'shop@gamail.com']);
+  assert.deepEqual([by('קווי בלבד').phone, by('קווי בלבד').phone2], ['', '03-6001111']);
+  assert.deepEqual([by('נייד שבור').phone, by('נייד שבור').phone2], ['', '']);
+  assert.equal(by('מייל שבור').email, ''); assert.ok(fr.every(r => r.type === 'lead' && r.src === 'נטען מאקסל'));
+  assert.equal(await page.evaluate(() => PL_TEST_DB._db.options.filter(o => o.list_key === 'category' && o.value === 'אופנה').length), 1);
+  ok('loaded as מתעניינים: mobile + other number, first email, company as the name, a typo flagged (not changed), the existing "אופנה" reused (also with spaces)');
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
+  await page.setInputFiles('#im-file', { name: 'fashion.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(fx) });
+  await page.waitForSelector('[data-map]'); await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  assert.match(await page.textContent('.im-sum'), /0\s*ייטענו[\s\S]*7[\s\S]*כבר באפליקציה/);
+  ok('the same file again: all 7 are recognised (with and without a mobile), nothing loads twice');
 
   // a bad file
   await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');

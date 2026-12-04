@@ -215,11 +215,14 @@ try {
   assert.equal(await page.getAttribute('[data-ty="lead"]', 'aria-pressed'), 'true');
   ok('only a name, company or phone column is needed; without a type column the default is מתעניינים');
   await page.click('#im-next'); await page.waitForSelector('.im-sum');
-  assert.match(await page.textContent('.im-sum'), /5\s*ייטענו[\s\S]*2[\s\S]*כבר באפליקציה[\s\S]*1[\s\S]*בלי נייד/);
+  assert.match(await page.textContent('.im-sum'), /5\s*ייטענו[\s\S]*1[\s\S]*עם חוסרים[\s\S]*ידלגו/);
   assert.match(await page.textContent('.im-new'), /חניון[\s\S]*שלט[\s\S]*נטען מאקסל/);
   assert.equal(await page.locator('[data-add]').count(), 0);
-  const firstRow = await page.textContent('.im-rows li:first-child');
-  assert.match(firstRow, /קווי בלבד[\s\S]*שורה\s*7[\s\S]*חסר נייד/);
+  const trs = () => page.$$eval('.im-table tbody tr', rs => rs.map(r => [...r.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim())));
+  const issues = await page.$$eval('.im-h + .im-table tbody tr', rs => rs.map(r => [...r.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim())));
+  assert.deepEqual(issues.map(r => r[0]), ['7']);   // the row number in the file is the key; no email / no source is not a gap
+  assert.deepEqual(issues.find(r => r[0] === '7').slice(1, 4), ['קווי בלבד', 'חסר', '03-5551234']);
+  assert.match(await page.textContent('.im-sum'), /שורות 3, 6/);   // skipped: יוסי (in the app) + the twin in the file
   await shot('im-2-check', true);
   ok('check: 5 to load (no email / no source / no mobile are fine), 2 duplicates, the landline-only row first marked "חסר נייד"; new category + sources are created');
   await page.click('#im-load'); await page.waitForSelector('.bc-ok'); await waitToast(/נטענו 5 לקוחות/);
@@ -273,7 +276,8 @@ try {
   await page.waitForSelector('.im-sum');   // every column known: no matching step
   assert.equal(await page.locator('[data-map], .bc-steps').count(), 0);
   assert.equal(await page.getAttribute('.topbar a.back', 'href'), '#/settings');
-  assert.match(await page.textContent('.im-rows'), /גיל אקסל[\s\S]*בעלים[\s\S]*נוי אקסל[\s\S]*מתעניין/);
+  assert.equal(await page.locator('.im-table').count(), 0);   // nothing missing: no table, only the count
+  assert.match(await page.textContent('.im-sum'), /2\s*ייטענו/);
   await page.click('#im-load'); await page.waitForSelector('#im-list');
   assert.equal(await page.evaluate(() => PL_TEST_DB._db.owner.filter(d => d.is_draft).length), 1);
   assert.ok(await page.evaluate(() => { const c = PL_TEST_DB._db.contacts.find(x => x.name === 'נוי אקסל'); return PL_TEST_DB._db.lead.some(d => d.contact_id === c.id); }));
@@ -293,14 +297,16 @@ try {
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'לקוחות אופנה'); return Array.from(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))); });
   await page.setInputFiles('#im-file', { name: 'fashion.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(fx) });
   await page.waitForSelector('.im-sum');   // Leah's format (שם, שם חברה, טלפון 1, טלפון 2, קטגוריה, מייל): straight to the check
-  assert.match(await page.textContent('.im-sum'), /7\s*ייטענו[\s\S]*3[\s\S]*בלי נייד/);
+  assert.match(await page.textContent('.im-sum'), /7\s*ייטענו[\s\S]*5[\s\S]*עם חוסרים/);
   assert.equal(await page.locator('.im-new').count(), 0);   // אופנה is already a category, נטען מאקסל already a source (the CSV above)
-  const rowsTxt = await page.$$eval('.im-rows li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
-  assert.match(rowsTxt[0], /קווי בלבד.*שורה 2.*חסר נייד/);
-  assert.match(rowsTxt[1], /נייד שבור.*שורה 6.*חסר נייד.*מספר לא תקין \(\+972 054646848\)/);
-  assert.match(rowsTxt[2], /בלי טלפון.*שורה 7.*אין טלפון/);
-  assert.match(rowsTxt.join('|'), /חנות בלי שם.*בלי שם: נשמר בשם החברה.*לבדוק את המייל: אולי shop@gmail\.com\?/);
-  assert.match(rowsTxt.join('|'), /מייל שבור.*נטען בלי מייל/);
+  const fi = Object.fromEntries((await page.$$eval('.im-h + .im-table tbody tr', rs => rs.map(r => [...r.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim())))).map(r => [r[0], r.slice(1)]));
+  assert.deepEqual(Object.keys(fi).map(Number).sort((a, b) => a - b), [2, 5, 6, 7, 8]);
+  assert.deepEqual(fi[2].slice(0, 3), ['קווי בלבד', 'חסר', '03-6001111']);
+  assert.match(fi[6][1], /^לא תקין\s*\+972 054646848$/);
+  assert.deepEqual(fi[7].slice(1, 4), ['חסר', '—', 'f@example.com']);
+  assert.match(fi[5][0], /^חסר\s*יישמר: חנות בלי שם$/); assert.match(fi[5][3], /^shop@gamail\.com\s*אולי shop@gmail\.com\?$/);
+  assert.match(fi[8][3], /^לא תקין\s*not-an-email$/);
+  assert.equal(await page.locator('.im-table tbody tr').count(), 5);   // only the rows with gaps (Galli): rows 3 and 4 are fine, not listed
   assert.ok(await noHScroll());
   await shot('im-4-fashion', true);
   ok('two phone columns: the first mobile wins; landline-only / broken / no phone still load, first, marked with the row number');
@@ -318,7 +324,7 @@ try {
   await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
   await page.setInputFiles('#im-file', { name: 'fashion.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(fx) });
   await page.waitForSelector('.im-sum');
-  assert.match(await page.textContent('.im-sum'), /0\s*ייטענו[\s\S]*7[\s\S]*כבר באפליקציה/);
+  assert.match(await page.textContent('.im-sum'), /0\s*ייטענו[\s\S]*ידלגו[\s\S]*שורות 2, 3, 4, 5, 6, 7, 8/);
   ok('the same file again: all 7 are recognised (with and without a mobile), nothing loads twice');
 
   // a bad file

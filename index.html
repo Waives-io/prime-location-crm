@@ -974,11 +974,7 @@ body[data-screen=card] .content{padding-top:12px}
 .im-sum .g{background:#E3F3E8;color:var(--band-green)}.im-sum .s{background:var(--surface);color:var(--charcoal)}.im-sum .r{background:#FDE6E3;color:#8F1D1D}.im-sum .o{background:#FFE9D6;color:#7A3E00}
 .im-sum b{font-size:1.1rem}
 .im-new{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
-.im-new h3{margin:0 0 4px;font-size:1rem}.im-new p{margin:4px 0}.im-rows li b{flex:0 0 34%}.im-rows li small{flex:1}
-.im-rows{list-style:none;margin:0 0 8px;padding:0;font-size:.88rem}
-.im-rows li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
-.im-rows li b{flex:1;min-width:0}.im-rows li small{color:var(--charcoal);text-align:end}
-.im-rows li.nomob b{color:#7A3E00}.im-rows li.dup b,.im-rows li.dup small{color:#6b6b68}
+.im-new h3{margin:0 0 4px;font-size:1rem}.im-new p{margin:4px 0}.im-h{margin:14px 0 6px;font-size:1rem}.im-table{overflow-x:auto;margin:0 0 10px;border:1.5px solid var(--line);border-radius:12px}.im-table table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:620px}.im-table th{position:sticky;top:0;background:var(--surface);text-align:start;padding:8px;font-weight:700;white-space:nowrap}.im-table td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}.im-table td:first-child,.im-table th:first-child{text-align:center;width:3.5em;font-weight:700}.im-table td small{display:block;color:var(--charcoal);font-size:.8rem}.im-miss{display:inline-block;padding:0 8px;border-radius:999px;background:#FFE9D6;border:1.5px solid #D9822B;color:#7A3E00;font-weight:700;font-size:.78rem}.im-table .im-warn{color:#7A3E00}.im-table bdi[dir=ltr]{white-space:nowrap}
 .im-drop{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0 6px;border:2px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center;color:var(--charcoal);font-size:.9rem}
 .im-drop.on{border-color:var(--ink);background:#FFF8C9}.im-drop>svg.ico{width:26px;height:26px}
 #mail-sec .btn svg.ico{width:18px;height:18px}
@@ -3227,7 +3223,8 @@ function impAnalyse() {
     const cat = get(r, 'cat').replace(/\s+/g, ' ');
     if (!cat) warn.push('בלי קטגוריה');
     const x = { line: r.n || 0, name: name || company || 'ללא שם', phone, email, cat, src: get(r, 'src').replace(/\s+/g, ' ') || IMP_SRC,
-      company, phone2, type: (col('type') < 0 ? I.type : impType(t)) || 'lead', warn: warn.join(' · '), fix };
+      company, phone2, type: (col('type') < 0 ? I.type : impType(t)) || 'lead', warn: warn.join(' · '), fix,
+      noName: !name, mailBad: mails.length && !email ? mails.join(', ') : '' };
     // no mobile: still loads, marked. A number that is not a valid phone at all is shown so it can be fixed in the file
     const broken = nums.filter(v => !Phone.normalizeAny(v));
     x.nomob = phone ? '' : nums.length ? 'חסר נייד' : 'אין טלפון';
@@ -3240,9 +3237,22 @@ function impAnalyse() {
     return x;
   });
   const ok = rows.filter(x => !x.dup), used = (set, k) => [...set.entries()].filter(([key]) => ok.some(x => impKey(x[k]) === key)).map(([, v]) => v);
-  return { rows, newCats: used(newCats, 'cat'), newSrcs: used(newSrcs, 'src'), ok, dups: rows.filter(x => x.dup), nomob: ok.filter(x => x.nomob) };
+  return { rows, newCats: used(newCats, 'cat'), newSrcs: used(newSrcs, 'src'), ok, dups: rows.filter(x => x.dup), nomob: ok.filter(x => x.nomob),
+    // a row with something to fix in the file: no name, no (valid) mobile, a bad / doubtful email, no category
+    issues: ok.filter(x => x.noName || x.nomob || x.mailBad || x.fix || !x.cat) };
 }
-function importView() {
+// the check, as a table: the row number in the file is the key (Galli fixes the file and picks it again); a gap is marked in its own column
+function impTable(rows, withType = false) {
+  const miss = (t, sub = '') => `<span class="im-miss">${t}</span>${sub ? `<small>${sub}</small>` : ''}`;
+  const ltr = (v) => `<bdi dir="ltr">${esc(v)}</bdi>`;
+  return `<div class="im-table"><table><thead><tr><th>שורה</th><th>שם</th><th>נייד</th><th>טלפון נוסף</th><th>מייל</th><th>קטגוריה</th>${withType ? '<th>סוג</th>' : ''}</tr></thead><tbody>
+    ${rows.map(x => `<tr><td class="num">${x.line || ''}</td>
+      <td>${x.noName ? miss('חסר', x.company ? `יישמר: ${esc(x.name)}` : '') : esc(x.name)}</td>
+      <td>${x.phone ? ltr(x.phone) : x.nums ? miss('לא תקין', ltr(x.nums)) : miss('חסר')}</td>
+      <td>${x.phone2 ? ltr(x.phone2) : '—'}</td>
+      <td>${x.mailBad ? miss('לא תקין', ltr(x.mailBad)) : x.fix ? `${ltr(x.email)}<small class="im-warn">אולי ${ltr(x.fix)}?</small>` : x.email ? ltr(x.email) : '—'}</td>
+      <td>${x.cat ? esc(x.cat) : miss('חסר')}</td>${withType ? `<td>${x.type === 'owner' ? 'בעלים' : 'מתעניין'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}function importView() {
   const I = IMP;
   if (!I) return { html: `${topbar('טעינת לקוחות', '#/settings')}<div class="content"><p class="state">בוחרים קובץ בהגדרות, בחלק "טעינת לקוחות מקובץ".</p></div>` };
   if (I.done) {
@@ -3276,14 +3286,12 @@ function importView() {
   const A = impAnalyse();
   return { html: `${I.auto ? topbar('טעינת לקוחות', '#/settings', 'חזרה להגדרות') : topbar('טעינת לקוחות', '#/import', 'חזרה להתאמה')}<div class="content bc-body">${top}
     <div class="im-sum"><div class="g"><b class="num">${A.ok.length}</b> ייטענו</div>
-      ${A.dups.length ? `<div class="s"><b class="num">${A.dups.length}</b> כבר באפליקציה או כפולים בקובץ (אותו טלפון): ידלגו, שום דבר לא נדרס</div>` : ''}
-      ${A.nomob.length ? `<div class="o"><b class="num">${A.nomob.length}</b> מהם בלי נייד: ייטענו עם תגית "חסר נייד" (בלי וואטסאפ עד שמוסיפים נייד). הם ראשונים ברשימה למטה</div>` : ''}</div>
+      ${A.issues.length ? `<div class="o"><b class="num">${A.issues.length}</b> מהן עם חוסרים: בטבלה למטה, לפי מספר השורה בקובץ. אפשר לתקן בקובץ ולבחור אותו שוב, או לטעון כך. השאר תקינות</div>` : ''}
+      ${A.dups.length ? `<div class="s"><span>ידלגו (כבר באפליקציה או פעמיים בקובץ), שורות <bdi class="num">${A.dups.map(x => x.line).join(', ')}</bdi></span></div>` : ''}</div>
     ${A.newCats.length || A.newSrcs.length ? `<div class="im-new"><h3>יתווספו לאפליקציה</h3>
       ${A.newCats.length ? `<p>קטגוריה חדשה: <b>${A.newCats.map(esc).join(', ')}</b></p>` : ''}
       ${A.newSrcs.length ? `<p>מקור חדש: <b>${A.newSrcs.map(esc).join(', ')}</b></p>` : ''}</div>` : ''}
-    <ul class="im-rows">${[...A.nomob, ...A.dups, ...A.ok.filter(x => !x.nomob)].map(x => `<li class="${x.dup ? 'dup' : x.nomob ? 'nomob' : ''}"><b>${esc(x.name)}</b>
-      <small>${x.line ? `שורה <bdi class="num">${x.line}</bdi> · ` : ''}${x.dup ? x.dup
-        : `${x.nomob ? `<span class="chip nomob">${x.nomob}</span> ` : ''}${x.nums ? `מספר לא תקין <bdi dir="ltr">(${esc(x.nums)})</bdi> · ` : ''}${x.type === 'owner' ? 'בעלים' : 'מתעניין'} · ${x.company ? 'חברה' : 'פרטי'}${x.cat ? ' · ' + esc(x.cat) : ''}${x.warn ? ` · ${esc(x.warn)}` : ''}${x.fix ? ` · לבדוק את המייל: אולי <bdi dir="ltr">${esc(x.fix)}</bdi>?` : ''}`}</small></li>`).join('')}</ul>
+    ${A.issues.length ? `<h3 class="im-h">שורות עם חוסרים</h3>${impTable(A.issues, I.map.includes('type'))}` : ''}
     <p class="hint">${I.map.includes('type') ? '' : `כולם ייכנסו כ${I.type === 'lead' ? 'מתעניינים' : 'בעלים'}. `}מי שיש לו שם חברה נשמר כ"חברה", השאר כ"פרטי". טלפונים נשמרים בפורמט אחיד (054-1234567).</p>
     <div class="bc-foot"><button type="button" class="btn primary block" id="im-load" ${A.ok.length ? '' : 'disabled'}>טעינת <bdi class="num">${A.ok.length}</bdi> לקוחות</button></div></div>`,
     mount: () => {

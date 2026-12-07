@@ -79,7 +79,8 @@ try {
   ok('a must that fails hides the pair; missing data for a must → "חסרים פרטים"; under half the weight known → "חסרים פרטים"');
 
   // settings
-  assert.deepEqual(Match.settingsOf(null), { version: 1, weights: S.weights, must: S.must, colors: { green: 75, yellow: 50 } });
+  assert.deepEqual(Match.settingsOf(null), { version: 1, weights: S.weights, must: S.must, colors: { green: 75, yellow: 50 }, dismiss_days: 60 });
+  assert.deepEqual([Match.settingsOf({ dismiss_days: 30 }).dismiss_days, Match.settingsOf({ dismiss_days: 0 }).dismiss_days, Match.settingsOf({ dismiss_days: 1.5 }).dismiss_days], [30, 60, 60]);
   assert.deepEqual(Match.settingsOf({ colors: { green: 50, yellow: 60 } }).colors, { green: 75, yellow: 50 });   // green must be above yellow
   assert.deepEqual([Match.band(75, S), Match.band(74, S), Match.band(50, S), Match.band(49, S), Match.band(null, S)], ['green', 'yellow', 'yellow', 'orange', null]);
   assert.equal(Match.band(80, { ...S, colors: { green: 85, yellow: 60 } }), 'yellow');
@@ -129,6 +130,24 @@ try {
   pl = Match.all([lead()], owners, S, text, { progress: new Map([['L|B', '2026-11-01T10:00:00Z']]) });
   assert.deepEqual(pl.map(x => x.owner.id), ['B', 'A'], 'in progress before a better score');
   ok('"במו״מ": always listed and first (even when it no longer passes); dismissed wins; נדחו keeps the mark');
+
+  // 027: more than twice the size (or less than half) is no match; built and plot alike
+  const blk = (x, o) => Match.score(lead(x), owner(o), S, text);
+  assert.deepEqual([blk({}, { built_sqm: 1201 }).status, blk({}, { built_sqm: 1201 }).reason], ['blocked', 'גודל']);   // > 2 × 600
+  assert.equal(blk({}, { built_sqm: 1200 }).status, 'ok');                                                        // exactly 2×: still scored
+  assert.equal(blk({}, { built_sqm: 199 }).status, 'blocked');                                                    // < 400 / 2
+  assert.equal(blk({ size_unit: 'dunam', size_min: 1, size_max: 2 }, { plot_sqm: 4500 }).status, 'blocked');      // plot: 4.5 dunam > 2 × 2
+  assert.equal(blk({ size_unit: 'dunam', size_min: 1, size_max: 2 }, { plot_sqm: 400 }).status, 'blocked');       // plot: 0.4 dunam < 1 / 2
+  assert.equal(blk({ size_min: null, size_max: null }, { built_sqm: 5000 }).status, 'ok', 'no size asked: nothing to block');
+  ok('size / plot more than 2× off → no match (blocked "גודל")');
+
+  // 027: below the yellow line is not a match; a pair "במו״מ" stays
+  const low = [owner({ id: 'X', category_ids: ['c2'], purpose_id: 'op3', built_sqm: 300 })];   // category 0, purpose 0, size 0.25 → low
+  assert.ok(Match.score(lead(), low[0], S, text).score < 50);
+  assert.deepEqual(Match.all([lead()], low, S, text), []);
+  assert.deepEqual(Match.all([lead()], low, S, text, { progress: new Map([['L|X', '2026-12-01T10:00:00Z']]) }).map(x => x.owner.id), ['X']);
+  assert.deepEqual(Match.all([lead()], low, { ...S, colors: { green: 75, yellow: 20 } }, text).map(x => x.owner.id), ['X'], 'the line follows the yellow setting');
+  ok('score below the yellow line (50) → not listed, unless "במו״מ"');
 
   console.log(`\nMatch engine passed: ${pass}`);
 } catch (e) { console.error('\n✗ FAILED:', e.message); process.exitCode = 1; }

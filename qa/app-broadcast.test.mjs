@@ -234,20 +234,23 @@ try {
   assert.deepEqual([land.phone, land.phone2], ['', '03-5551234']);
   const db1 = await page.evaluate(() => ({ c: PL_TEST_DB._db.contacts.filter(c => c.import_id).map(c => c.entity_type), cat: PL_TEST_DB._db.options.some(o => o.value === 'חניון'),
     drafts: PL_TEST_DB._db.lead.filter(d => d.is_draft).length }));
-  assert.deepEqual(db1.c.sort(), ['company', 'private', 'private', 'private', 'private']); assert.ok(db1.cat); assert.equal(db1.drafts, 5);
+  const full = imp.rows.filter(r => r.name && /^05/.test(r.phone) && r.email).length;   // name + mobile + email → a regular client (027)
+  assert.ok(full >= 1 && full < 5, String(full));
+  assert.deepEqual(db1.c.sort(), ['company', 'private', 'private', 'private', 'private']); assert.ok(db1.cat); assert.equal(db1.drafts, 5 - full);
+  assert.match(await page.locator('.bc-body .hint').innerText(), new RegExp(`${full} עם שם, נייד ומייל נכנסו כלקוחות רגילים[\\s\\S]*${5 - full} שחסר בהם`));
   await shot('im-3-done');
-  ok('load: 5 drafts (company / private), email lower-cased, +972 normalised, "חניון" added, no source → "נטען מאקסל", landline → טלפון נוסף');
+  ok('load: name + mobile + email → regular clients, the rest drafts (company / private), email lower-cased, +972 normalised, "חניון" added, no source → "נטען מאקסל", landline → טלפון נוסף');
   await page.click('#toast .toast-act'); await waitToast(/הטעינה בוטלה: 5 לקוחות הוסרו/);
   assert.equal(await page.evaluate(() => PL_TEST_DB._db.contacts.filter(c => c.import_id).length), 0);
   await page.waitForFunction(() => /5\s*ייטענו/.test(document.querySelector('.im-sum')?.textContent || ''));
   ok('undo removes them and goes back to the check of the same file');
   await page.click('#im-load'); await page.waitForSelector('#im-list');
-  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead' && /אבי בדיקה/.test(document.querySelector('.main')?.textContent || ''));
+  await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead' && /קווי בלבד/.test(document.querySelector('.main')?.textContent || ''));
   assert.match(await page.textContent('.tabs, .main'), /טיוטות/);
   ok('"לרשימת הלקוחות" opens the drafts with the new clients');
   const landRow = page.locator('.deal-row', { hasText: 'קווי בלבד' });
   assert.match(await landRow.textContent(), /מקובץ[\s\S]*חסר נייד/);
-  assert.doesNotMatch(await page.locator('.deal-row', { hasText: 'אבי בדיקה' }).textContent(), /חסר נייד/);
+  assert.equal(await page.locator('.deal-row', { hasText: 'אבי בדיקה' }).count(), 0, 'name + mobile + email: not a draft');
   await shot('im-5-list', true);
   ok('list: imported rows carry "מקובץ", the one without a mobile also "חסר נייד"');
   await landRow.locator('a').click(); await page.waitForSelector('.card-head');
@@ -279,10 +282,11 @@ try {
   assert.equal(await page.locator('.im-table').count(), 0);   // nothing missing: no table, only the count
   assert.match(await page.textContent('.im-sum'), /2\s*ייטענו/);
   await page.click('#im-load'); await page.waitForSelector('#im-list');
-  assert.equal(await page.evaluate(() => PL_TEST_DB._db.owner.filter(d => d.is_draft).length), 1);
+  const gil = await page.evaluate(() => { const c = PL_TEST_DB._db.contacts.find(x => x.name === 'גיל אקסל'); return PL_TEST_DB._db.owner.find(d => d.contact_id === c.id); });
+  assert.ok(gil && gil.is_draft === false, 'name + mobile + email: a regular owner');
   assert.ok(await page.evaluate(() => { const c = PL_TEST_DB._db.contacts.find(x => x.name === 'נוי אקסל'); return PL_TEST_DB._db.lead.some(d => d.contact_id === c.id); }));
   await page.click('#im-list'); await page.waitForFunction(() => location.hash === '#/m/lead');
-  ok('Excel: title rows skipped, a type column (בעלים → owner draft, an unknown type → מתעניין)');
+  ok('Excel: title rows skipped, a type column (בעלים → owner, an unknown type → מתעניין)');
 
   // ── import: a file like Leah's first one (two phone columns, no source, a new category) ──
   await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');

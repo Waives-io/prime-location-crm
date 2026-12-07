@@ -101,7 +101,7 @@ try {
   await page.click(`.td-after[data-key="m:${M(1)}"] [data-msum]`);
   assert.equal(await page.textContent('#dlg h2'), 'סיכום הפגישה עם יוסי אברהם');
   assert.equal(await page.locator('#dlg input[name=sum-type]').count(), 0, 'no type to choose: it is a meeting');
-  await page.fill('#sum-text', 'ראה את המחסן, רוצה הצעה'); await page.check('#sum-fu'); await page.click('[data-fud="1"]'); await page.fill('#sum-what', 'לשלוח הצעה');
+  await page.fill('#sum-text', 'ראה את המחסן, רוצה הצעה'); await page.check('#sum-fu'); await page.fill('#sum-date', await page.evaluate(() => Today.addDays(todayISO(), 1))); await page.fill('#sum-what', 'לשלוח הצעה');
   await page.click('#sum-form button[type=submit]'); await waitToast(/הסיכום נשמר. פולואפ נוסף ל"היום" של יום חמישי, 3 בדצמבר/);
   const done = (await calls('meetingDone')).at(-1);
   assert.deepEqual([done.id, done.call.type, done.call.text, done.call.fu_date, done.call.fu_what], [M(1), 'פגישה', 'ראה את המחסן, רוצה הצעה', '2026-12-03', 'לשלוח הצעה']);

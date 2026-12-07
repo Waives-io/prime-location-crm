@@ -166,7 +166,9 @@
     for (const [cid, p] of people) {
       if (openFu.has(cid)) continue;   // a follow-up is already planned
       const last = lastCall.get(cid);
-      const due = last ? addDays(last, p.cadence) : p.start > goLive ? addDays(p.start, p.cadence) : addDays(goLive, spread(cid, p.cadence));
+      // loaded from a file (many at once): spread over the second half of the first cycle and a bit beyond, not all on one day
+      const due = last ? addDays(last, p.cadence) : p.contact?.import_id ? addDays(p.start, Math.ceil(p.cadence / 2) + spread(cid, p.cadence))
+        : p.start > goLive ? addDays(p.start, p.cadence) : addDays(goLive, spread(cid, p.cadence));
       add({ kind: 'nocontact', key: `nocontact:${cid}:${due}`, contactId: cid, contact: p.contact, module: p.module, deal: p.deal, due, date: null, last: last || null, cadence: p.cadence });
     }
     return out.sort((a, b) => a.pri - b.pri || String(a.date || '9').localeCompare(String(b.date || '9')) || String(a.contact?.name || '').localeCompare(String(b.contact?.name || ''), 'he'));

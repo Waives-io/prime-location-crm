@@ -133,10 +133,10 @@ try {
   await page.click('#toast .toast-act');
   await page.waitForSelector('#m-rows .match-row');
   ok('dashboard: min-score filter; "לא מתאים" with a reason hides the pair; "ביטול" in the toast brings it back');
-  await page.click('#m-rows [data-a=dismiss]'); await page.click('.dismiss [data-r=""]');
+  await page.click('#m-rows [data-a=dismiss]'); await page.click('.dismiss [data-r="אחר"]');
   await page.waitForFunction(() => !document.querySelector('#m-rows .match-row'));
   await page.click('label:has-text("נדחו")'); await page.waitForSelector('#m-rows [data-a=restore]');
-  assert.match(await page.textContent('#m-rows .m-dis'), /^נדחתה ב־\d+\/\d+ · בלי סיבה$/, 'when, and why (none here)');
+  assert.match(await page.textContent('#m-rows .m-dis'), /^נדחתה ב־\d+\/\d+ · אחר$/, 'when, and why');
   assert.equal(await page.locator('.m-bar #cat-btn').count(), 1, 'the category on the tabs bar'); assert.equal(await page.locator('.m-head #m-min').count(), 1, 'the score filter by the count');
   await page.click('#m-rows [data-a=restore]'); await page.waitForFunction(() => !document.querySelector('#m-rows .match-row'));
   await page.click('label:has-text("מומלצות")'); await page.waitForSelector('#m-rows .match-row');

@@ -92,7 +92,7 @@ try {
 
   // אחר כך → tomorrow
   await page.click('.td-row:has(.td-tag:text-is("יום הולדת")) [data-later]');
-  await page.click('#dlg [data-n="1"]'); await waitToast(/מירב כהן: יחזור ב־/);
+  assert.equal(await page.inputValue('#later-date'), await page.evaluate(() => Today.workday(Today.addDays(todayISO(), 1)))); await page.click('#later-form button[type=submit]'); await waitToast(/מירב כהן: יחזור ב־/);
   assert.ok(!(await rowsText()).some(r => /יום הולדת/.test(r)));
   await page.click('[data-day="1"]');
   assert.equal(await page.textContent('.topbar h1'), 'למי לפנות מחר');
@@ -136,7 +136,7 @@ try {
   await page.check('#sum-fu'); await page.click('#sum-form button[type=submit]');
   assert.equal(await page.textContent('#sum-err'), 'בחרי מתי לחזור');
   assert.match(await page.textContent('#sum-form .hint'), /יסגור את הפולואפ הפתוח/);
-  await page.fill('#sum-text', 'דיברנו, שולח מסמכים'); await page.click('[data-fud="7"]'); await page.fill('#sum-what', 'לבדוק שהמסמכים הגיעו');
+  await page.fill('#sum-text', 'דיברנו, שולח מסמכים'); await page.fill('#sum-date', await page.evaluate(() => Today.addDays(todayISO(), 7))); await page.fill('#sum-what', 'לבדוק שהמסמכים הגיעו');
   await page.click('#sum-form button[type=submit]'); await waitToast(/נשמר. פולואפ עם יוסי/);
   assert.match(await page.textContent('.td-fu-open'), /לבדוק שהמסמכים הגיעו/, 'the new follow-up replaced the old one');
   assert.equal(await page.$$eval('.td-log li', l => l.length), 3, 'seeded call + the call after the deadline + this summary');
@@ -157,10 +157,10 @@ try {
 
   await page.click('[data-ctab="info"]');
   assert.ok(await page.$('.dl'), 'פרטים shows the existing card');
-  assert.match(await page.textContent('.dl'), /קצב קשר.*כל 30 יום/);
+  assert.match(await page.textContent('.dl'), /תדירות הקשר.*כל 30 יום/);
   await page.click('.topbar a.back'); await page.waitForSelector('.td-body');
   assert.equal(await page.evaluate(() => scrollY), scrollBefore);
-  ok('פרטים = the existing card (+ "קצב קשר"); "חזרה" returns to היום');
+  ok('פרטים = the existing card (+ "תדירות הקשר"); "חזרה" returns to היום');
 
   // bottom bar + "+ חדש" + lists
   const nav = await page.$$eval('.bottom-nav a', as => as.map(a => a.textContent.trim()));

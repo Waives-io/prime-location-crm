@@ -30,8 +30,8 @@
   const c2 = contact('052-1110002', 'מירב כהן', 'private');
   const c3 = contact('050-1110003', 'דוד לוי', 'company', 'לוי מתכות');
   db.lead.push(
-    { id: id(), contact_id: c1, lead_date: '2026-09-14', need_id: opt('lead_need', 'לשכור'), purpose_id: opt('lead_purpose', 'מרלוג'), size_value: 1200, size_unit: 'sqm', lat: 31.61, lng: 34.7642, radius_m: 5000, height_m: 9, notes: 'רמפת פריקה', budget_value: 45, budget_kind: 'per_sqm', needed_by: '2026-12-01', status: 'active', closed_at: null, custom: {}, created_at: '2026-09-14T08:00:00Z' },
-    { id: id(), contact_id: c1, lead_date: '2026-10-02', need_id: opt('lead_need', 'להשקעה'), purpose_id: opt('lead_purpose', 'מסחר / חנות'), size_value: 300, size_unit: 'sqm', lat: 31.668, lng: 34.574, radius_m: 8000, height_m: 4, notes: null, budget_value: 4500000, budget_kind: 'total', needed_by: '2027-03-01', status: 'active', closed_at: null, custom: {}, created_at: '2026-10-02T08:00:00Z' },
+    { id: id(), contact_id: c1, lead_date: '2026-09-14', need_id: opt('lead_need', 'לשכור'), purpose_id: opt('lead_purpose', 'מרלוג'), size_value: 150, size_unit: 'sqm', lat: 31.61, lng: 34.7642, radius_m: 5000, height_m: 9, notes: 'רמפת פריקה', budget_value: 45, budget_kind: 'per_sqm', needed_by: '2026-12-01', status: 'active', closed_at: null, custom: {}, created_at: '2026-09-14T08:00:00Z' },
+    { id: id(), contact_id: c1, lead_date: '2026-10-02', need_id: opt('lead_need', 'להשקעה'), purpose_id: opt('lead_purpose', 'מסחר / חנות'), size_value: 450, size_unit: 'sqm', lat: 31.668, lng: 34.574, radius_m: 8000, height_m: 4, notes: null, budget_value: 4500000, budget_kind: 'total', needed_by: '2027-03-01', status: 'active', closed_at: null, custom: {}, created_at: '2026-10-02T08:00:00Z' },
     { id: id(), contact_id: c3, lead_date: '2026-07-12', need_id: opt('lead_need', 'לשכור'), purpose_id: opt('lead_purpose', 'משרדים'), size_value: 60, size_unit: 'sqm', lat: 31.665, lng: 34.578, radius_m: 3000, height_m: 3, notes: null, budget_value: 3500, budget_kind: 'total', needed_by: '2026-09-01', status: 'closed', closed_at: '2026-08-28T07:00:00Z', custom: {}, created_at: '2026-07-12T08:00:00Z' });
   db.owner.push(
     { id: id(), contact_id: c2, purpose_id: opt('owner_purpose', 'חנות'), built_sqm: 120, plot_sqm: 150, lat: 31.609, lng: 34.771, address: 'שדרות לכיש 40, קריית גת', description: 'חנות ברחוב ראשי', deal_kind: 'rent', asking_price: 2400000, is_rented: true, monthly_rent: 13000, yield_pct: 6.5, ai_price_per_sqm: null, status: 'active', closed_at: null, custom: {}, created_at: '2026-09-01T08:00:00Z' });
@@ -233,8 +233,9 @@
     async saveMatchSettings(v) { await delay(); this.calls.push({ matchSettings: clone(v) });
       const sum = Object.values(v.weights).reduce((a, b) => a + b, 0); if (sum !== 100) throw new Error('סכום המשקלים חייב להיות 100');
       if (v.colors && !(v.colors.green > v.colors.yellow)) throw new Error('ירוק חייב להיות מעל צהוב');
-      db.matchSettings = clone(v); return clone(v); },
-    async dismissMatch(l, o, reason) { await delay(); db.dismissals = db.dismissals.filter(x => !(x.lead_deal_id === l && x.owner_deal_id === o)); db.dismissals.push({ lead_deal_id: l, owner_deal_id: o, reason }); },
+      if ('dismiss_days' in v && !(Number.isInteger(v.dismiss_days) && v.dismiss_days >= 1 && v.dismiss_days <= 365)) throw new Error('מספר ימים לא תקין (1–365)');
+      db.matchSettings = { ...clone(v), dismiss_days: v.dismiss_days ?? db.matchSettings?.dismiss_days ?? 60 }; return clone(db.matchSettings); },
+    async dismissMatch(l, o, reason) { await delay(); db.dismissals = db.dismissals.filter(x => !(x.lead_deal_id === l && x.owner_deal_id === o)); db.dismissals.push({ lead_deal_id: l, owner_deal_id: o, reason, created_at: now() }); },
     async restoreMatch(l, o) { await delay(); db.dismissals = db.dismissals.filter(x => !(x.lead_deal_id === l && x.owner_deal_id === o)); },
     async cancelSigning(rid) { await delay(); const r = db.signing.find(x => x.id === rid); if (r && r.status !== 'signed') r.status = 'cancelled'; },
     async markNotificationsRead() { await delay(); db.notifications.forEach(n => { n.read_at ||= now(); }); },
@@ -344,7 +345,8 @@
         const c = { id: id(), phone, name, entity_type: x.company ? 'company' : 'private', company_name: x.company || null, email: x.email || null, phone2: x.phone2 || null,
           lead_source_id: src?.id || null, import_id: p.id, imported_at: now(), created_at: now() };
         db.contacts.push(c);
-        db[x.type || p.type].push({ id: id(), contact_id: c.id, is_draft: true, category_ids: cat ? [cat.id] : [], status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal() });
+        // 027: a name (or company), a mobile and an email → a regular client, not a draft
+        db[x.type || p.type].push({ id: id(), contact_id: c.id, is_draft: !(name !== 'ללא שם' && phone && mail), category_ids: cat ? [cat.id] : [], status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal() });
         added++;
       }
       return { added, skipped }; },

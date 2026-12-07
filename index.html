@@ -846,6 +846,11 @@ body[data-screen=card] .content{padding-top:12px}
 .mt-res{list-style:none;margin:6px 0 0;padding:0;border:1.5px solid var(--line);border-radius:12px;max-height:220px;overflow-y:auto}
 .mt-res button{width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:var(--bg);padding:10px 12px;min-height:44px;color:var(--ink);cursor:pointer}
 .mt-res button:hover{background:#FFF8C9}.mt-res small{color:var(--charcoal)}
+/* the results float as their own box (2026-12-07): ink frame + the app's offset shadow, name on its own line */
+.mt-res:not([hidden]){border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:var(--bg);margin-inline-end:4px}
+.mt-res button b{display:block;font-weight:700}.mt-res button small{display:block;font-size:.84rem;margin-top:1px}
+.mt-res mark{background:var(--yellow);color:var(--ink);border-radius:3px;padding:0 1px}
+.mt-res li:last-child button{border-bottom:0}
 .mt-newc{font-weight:700;display:flex!important;align-items:center;gap:6px}.mt-newc svg.ico{width:14px;height:14px}
 .mt-picked{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border:2px solid var(--ink);border-radius:12px;background:#FFF8C9}
 .mt-picked>span{flex:1;min-width:0}.mt-picked b{display:block}.mt-picked small{color:var(--charcoal)}
@@ -862,6 +867,8 @@ body[data-screen=card] .content{padding-top:12px}
 @media (max-width:899px){.cal-head{margin:0 -16px}}
 /* round 7: the "+" of a screen sits in the middle of the top bar; "היום"'s date bar stays put; a meeting from–to */
 .topbar .top-act{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0}
+/* the button's hover / press lift must keep the centring, or the button jumps from under the pointer (Leah, 2026-12-07) */
+.topbar .top-act:hover{transform:translate(calc(-50% - 1px),calc(-50% - 1px))}.topbar .top-act:active{transform:translate(-50%,-50%)}
 .td-daybar{position:sticky;z-index:14}
 .td-meets time{flex:0 0 52px;display:flex;flex-direction:column;line-height:1.2}.td-meets time small{font-weight:400;font-size:.8rem}
 /* calendar: the hint of a half hour only with a mouse; a tapped hour shows a one-hour block until the sheet closes; a long press drags */
@@ -921,6 +928,9 @@ body[data-screen=card] .content{padding-top:12px}
 .bc-flt .fchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .bc-sel{display:flex;align-items:center;gap:12px;padding:8px 2px;border-block:1px solid var(--line);font-size:.92rem}
 .bc-sel b{flex:1}
+.bc-q{display:flex;align-items:center;gap:8px;min-height:44px;margin:2px 0 6px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.bc-q:focus-within{border-color:var(--ink)}.bc-q svg{width:18px;height:18px;flex:none;color:var(--charcoal)}
+.bc-q input{flex:1;min-width:0;border:0;outline:0;background:none;min-height:40px;font:inherit;font-size:16px}
 .bc-rows{list-style:none;margin:0;padding:0}
 .bc-rows li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .bc-rows li.off .tx{opacity:.5}
@@ -940,6 +950,9 @@ body[data-screen=card] .content{padding-top:12px}
 .bc-ch .btn[aria-pressed=true],.im-type .btn[aria-pressed=true]{background:var(--yellow);border-color:var(--ink)}
 .bc-ins{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .bc-ins .btn{min-height:36px;padding:0 12px;font-size:.86rem}
+.bc-emo:not([hidden]){display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;padding:6px;border:2px solid var(--ink);border-radius:10px;background:#fff}
+.bc-emo .btn{min-height:44px;padding:0;font-size:1.35rem;border:0;box-shadow:none;background:transparent}
+.bc-emo .btn:hover,.bc-emo .btn:focus-visible{background:var(--yellow)}
 .bc-prev{margin-top:6px;padding:10px 12px;border-radius:14px 14px 4px 14px;background:#E7F7DC;white-space:pre-wrap;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
 .bc-prev.mail{background:var(--surface);border-radius:12px}
 .bc-prev .unsub{color:#6b6b68;font-size:.8rem;text-decoration:underline}
@@ -1413,6 +1426,7 @@ const ICON_PATHS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   // compact round: edit (pencil), ⋮, and the card menu's items
   pen: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   more: '<circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/>',
@@ -1652,7 +1666,6 @@ const TD = { day: 0, todoOpen: true, doneOpen: false, sel: new Set(), fresh: nul
 const TD_KIND = { fu: 'פולואפ', bday: 'יום הולדת', deadline: 'דדליין', excl: 'בלעדיות', sign: 'חתימה', match: 'התאמה', share: 'שיתוף', nocontact: 'בלי קשר' };
 const TD_CONTACT = new Set(['fu', 'nocontact', 'deadline']);   // ✓ on these also writes a line in the call log ("קשר אחרון" moves)
 const CALL_TYPES = ['שיחה', 'וואטסאפ', 'פגישה'];
-const QUICK_DAYS = [['מחר', 1], ['בעוד שבוע', 7], ['בעוד חודש', 30]];   // snooze and follow-up presets
 const SIG = '\n\nליאה ארז, פריים לוקיישן';
 const todayOn = () => S.data?.todayOk === true;
 const todaySet = () => Today.settingsOf(S.data?.todaySettings);
@@ -2016,7 +2029,9 @@ function meetingSheet(m0, preset = {}) {
       // nothing typed: no list (only "+ לקוח חדש"); the search box is enough to find someone
       const hits = v ? clientList().filter(x => x.c.name.includes(v) || (digits.length >= 3 && (x.c.phone || '').replace(/\D/g, '').includes(digits))).slice(0, 30) : [];
       res.hidden = false; $('#mt-new').innerHTML = '';
-      res.innerHTML = hits.map(x => `<li><button type="button" data-c="${x.c.id}"><b>${esc(x.c.name)}</b> <small>· ${x.module === 'owner' ? 'בעלים' : 'מתעניין'}${(x.module === 'owner' ? x.d.address : leadShort(x.d)) ? ' · ' + esc(x.module === 'owner' ? x.d.address : leadShort(x.d)) : ''}</small></button></li>`).join('')
+      // the typed part is marked in each name, so the results read as results and not as more text on the sheet (Leah, 2026-12-07)
+      const hl = (s) => { const i = v && !digits ? s.indexOf(v) : -1; return i < 0 ? esc(s) : esc(s.slice(0, i)) + `<mark>${esc(v)}</mark>` + esc(s.slice(i + v.length)); };
+      res.innerHTML = hits.map(x => `<li><button type="button" data-c="${x.c.id}"><b>${hl(x.c.name)}</b><small>${x.c.phone ? `<bdi dir="ltr" class="num">${esc(x.c.phone)}</bdi> · ` : ''}${x.module === 'owner' ? 'בעלים' : 'מתעניין'}${(x.module === 'owner' ? x.d.address : leadShort(x.d)) ? ' · ' + esc(x.module === 'owner' ? x.d.address : leadShort(x.d)) : ''}</small></button></li>`).join('')
         + (v && !hits.length ? '<li class="none">לא נמצא לקוח כזה</li>' : '')
         + `<li><button type="button" class="mt-newc" data-newc>${icon('plus')}לקוח חדש${v && !/\d/.test(v) ? `: ${esc(v)}` : ''}</button></li>`;
     };
@@ -2279,13 +2294,20 @@ setInterval(() => {
 
 function laterSheet(r) {
   const dlg = $('#dlg'); dlg.oninput = null;
-  dlg.innerHTML = `<div class="td-sheet"><h2>מתי להזכיר שוב?</h2><div class="td-chips">${QUICK_DAYS.map(([t, n]) => `<button type="button" class="btn" data-n="${n}">${t}</button>`).join('')}</div>
-    <div class="stack"><button type="button" class="link" data-n="">ביטול</button></div></div>`;
-  dlg.onclick = async (e) => {
-    if (e.target === dlg) return dlg.close();
-    const b = e.target.closest('[data-n]'); if (!b) return;
-    dlg.close(); if (!b.dataset.n) return;
-    const until = Today.addDays(todayISO(), +b.dataset.n), keys = r.keys || [r.key];
+  // a date only (Leah, 2026-12-07: no "מחר / שבוע / חודש" chips). Suggested: "בלי קשר" → the client's contact frequency; the rest → the next workday
+  const t0 = todayISO(), sug = Today.workday(Today.addDays(t0, r.kind === 'nocontact' && r.cadence ? r.cadence : 1));
+  dlg.innerHTML = `<form class="td-sheet" id="later-form" novalidate><h2>מתי להזכיר שוב?</h2>
+    <div class="field"><label for="later-date">תאריך</label><input class="input num" type="date" id="later-date" min="${Today.addDays(t0, 1)}" value="${sug}" required></div>
+    <p class="err" id="later-err" aria-live="polite"></p>
+    <div class="stack"><button type="submit" class="btn primary">שמירה</button><button type="button" class="link" id="later-cancel">ביטול</button></div></form>`;
+  $('#later-cancel').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  $('#later-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const v = $('#later-date').value;
+    if (!v || v <= t0) { $('#later-err').textContent = 'בחרי תאריך מחר והלאה'; $('#later-date').focus(); return; }
+    dlg.close();
+    const until = v, keys = r.keys || [r.key];
     try { await Promise.all(keys.map(key => DB.markSet({ key, status: 'snoozed', until, label: TD_KIND[r.kind], contact_id: r.contactId }))); }
     catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); return; }
     await reloadToday(); render();
@@ -2342,18 +2364,14 @@ function summarySheet({ contactId, module, dealId, editId = null, withFu = false
     ${prevFu ? `<p class="hint">הסיכום יסגור את הפולואפ הפתוח: ${esc(prevFu.fu_what || 'לחזור')} (<bdi class="num">${dm(prevFu.fu_date)}</bdi>)</p>` : ''}
     <label class="td-check"><input type="checkbox" id="sum-fu" ${v.fu ? 'checked' : ''}> נדרש פולואפ</label>
     <div class="td-fubox" id="sum-fubox" ${v.fu ? '' : 'hidden'}>
-      <div class="td-chips">${QUICK_DAYS.map(([t, n]) => `<button type="button" class="btn" data-fud="${n}" aria-pressed="false">${t}</button>`).join('')}</div>
-      <div class="field"><label for="sum-date">או תאריך</label><input class="input num" type="date" id="sum-date" min="${todayISO()}" value="${esc(v.date)}"></div>
+      <div class="field"><label for="sum-date">מתי לחזור?</label><input class="input num" type="date" id="sum-date" min="${todayISO()}" value="${esc(v.date)}"></div>
       <p class="err" id="sum-err" aria-live="polite"></p>
       <div class="field"><label for="sum-what">מה לעשות? <small>(לא חובה)</small></label><input class="input" id="sum-what" maxlength="300" value="${esc(v.what)}" placeholder="למשל: לשלוח מחיר"></div>
     </div>
     <div class="stack"><button class="btn primary" type="submit">שמירה</button><button class="link" type="button" id="sum-cancel">ביטול</button></div></form>`;
   const fu = $('#sum-fu'), box = $('#sum-fubox'), date = $('#sum-date'), err = $('#sum-err');
   fu.onchange = () => { box.hidden = !fu.checked; err.textContent = ''; };
-  box.onclick = (e) => { const b = e.target.closest('[data-fud]'); if (!b) return;
-    date.value = Today.addDays(todayISO(), +b.dataset.fud); err.textContent = '';
-    $$('[data-fud]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); };
-  date.oninput = () => { err.textContent = ''; $$('[data-fud]', box).forEach(x => x.setAttribute('aria-pressed', 'false')); };
+  date.oninput = () => { err.textContent = ''; };
   $('#sum-cancel').onclick = () => dlg.close();
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
   $('#sum-form').onsubmit = async (e) => {
@@ -2585,9 +2603,12 @@ const dismissedSet = () => new Set((S.data?.dismissals || []).map(pairKey));
 const progressMap = () => new Map((S.data?.progress || []).map(x => [pairKey(x), x.since]));
 const dayMonth = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getDate()}/${d.getMonth() + 1}`; };
 const activeDeals = (m) => deals(m).filter(d => d.status === 'active' && !d.is_draft);   // a draft lead has only name + phone
+// "נדחו" lists only the last N days (027); an older rejection stays hidden from the suggestions for good
+const recentDismissedSet = () => { const from = Date.now() - matchSettings().dismiss_days * 864e5;
+  return new Set((S.data?.dismissals || []).filter(x => !x.created_at || Date.parse(x.created_at) >= from).map(pairKey)); };
 function matchList({ lead, owner, showDismissed = false } = {}) {
   const leads = lead ? [lead] : activeDeals('lead'), owners = owner ? [owner] : activeDeals('owner');
-  return Match.all(leads, owners, matchSettings(), optText, { dismissed: dismissedSet(), showDismissed, progress: progressMap() });
+  return Match.all(leads, owners, matchSettings(), optText, { dismissed: showDismissed ? recentDismissedSet() : dismissedSet(), showDismissed, progress: progressMap() });
 }
 const ownerShort = (o) => [purposeText(o), o.built_sqm ? `${fmt.num(o.built_sqm)} מ״ר` : '', o.deal_kind === 'rent' ? 'השכרה' : o.deal_kind === 'sale' ? 'מכירה' : ''].filter(Boolean).join(' · ');
 const leadShort = (l) => [purposeText(l), leadSize(l)].filter(Boolean).join(' · ');
@@ -2633,7 +2654,7 @@ function dismissDialog(m, after) {
   const dlg = $('#dlg'); dlg.oninput = null;
   dlg.innerHTML = `<div class="dismiss"><h2>לא מתאים</h2><p class="hint">למה? (לא חובה. עוזר לנו לדייק את ההתאמות)</p>
     <div class="dismiss-reasons">${DISMISS_REASONS.map(r => `<button type="button" class="btn" data-r="${r}">${r}</button>`).join('')}</div>
-    <div class="stack"><button type="button" class="link" data-r="">הסתרה בלי סיבה</button><button type="button" class="link" id="dis-cancel">ביטול</button></div></div>`;
+    <div class="stack"><button type="button" class="link" id="dis-cancel">ביטול</button></div></div>`;
   $('#dis-cancel').onclick = () => dlg.close();
   dlg.onclick = async (e) => {
     if (e.target === dlg) return dlg.close();
@@ -2693,7 +2714,7 @@ function matchesView(r) {
       <label><input type="radio" name="mtab" value="dismissed" ${MS.tab === 'dismissed' ? 'checked' : ''}><span>נדחו</span></label></div>
       <div id="m-filters"></div></div>
     <div class="m-head"><p class="meta" id="m-count" aria-live="polite"></p>
-      <label class="m-min">${icon('filter')}<span>ציון</span><select id="m-min" aria-label="ציון מינימלי">${[0, 50, 70, 85].map(v => `<option value="${v}" ${MS.min === v ? 'selected' : ''}>${v ? v + '+' : 'הכול'}</option>`).join('')}</select></label></div>
+      <label class="m-min">${icon('filter')}<span>ציון</span><select id="m-min" aria-label="ציון מינימלי">${[0, 70, 85].map(v => `<option value="${v}" ${MS.min === v ? 'selected' : ''}>${v ? v + '+' : 'הכול'}</option>`).join('')}</select></label></div>
     <ul class="match-list" id="m-rows"></ul></div>`;
   let current = [];
   const mount = () => {
@@ -2770,9 +2791,15 @@ function settingsView() {
           <input class="input num" id="c-green" type="number" inputmode="numeric" min="1" max="100" step="1" value="${s.colors.green}" aria-label="ירוק מציון"><span>ומעלה</span></label>
         <label class="ms-color" data-band="yellow"><span class="ms-swatch" aria-hidden="true"></span><span>צהוב: מ־</span>
           <input class="input num" id="c-yellow" type="number" inputmode="numeric" min="0" max="99" step="1" value="${s.colors.yellow}" aria-label="צהוב מציון"><span>עד <strong class="num" id="c-yellow-to">${s.colors.green - 1}</strong></span></label>
-        <p class="ms-color" data-band="orange"><span class="ms-swatch" aria-hidden="true"></span><span>אדום: <strong class="num" id="c-orange">${s.colors.yellow - 1}</strong> ומטה</span></p>
+        <p class="hint ms-below">מתחת ל־<strong class="num" id="c-orange">${s.colors.yellow}</strong>: לא מוצג כהתאמה.</p>
       </div>
       <p class="field-error" id="c-err" hidden></p>
+    </section>
+    <section class="form-section"><h2>התאמות שנדחו</h2>
+      <div class="field"><label for="ms-dis">כמה ימים להשאיר ב"נדחו"</label>
+        <div class="affix"><input class="input num" id="ms-dis" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="${s.dismiss_days}"><span>ימים</span></div>
+        <p class="hint">אחרי זה ההתאמה יורדת מהרשימה, ולא חוזרת להצעות.</p>
+        <p class="field-error" id="dis-err" hidden></p></div>
     </section>
     <section class="form-section"><h2>הערכת שווי (מסחרי)</h2>
       <p class="hint pe-hint">מוצגת בנכסים למכירה: שטח בנוי × מחיר למ״ר, ועוד שטח מגרש בדונמים × מחיר לדונם.</p>
@@ -2807,12 +2834,14 @@ function settingsView() {
       const g = s.colors.green, y = s.colors.yellow, ok = (x) => Number.isInteger(x) && x >= 0 && x <= 100;
       return !ok(g) || !ok(y) ? 'יש להזין מספר שלם בין 0 ל־100' : g <= y ? 'הירוק צריך להתחיל מעל הצהוב' : '';
     };
+    const disErr = () => Number.isInteger(s.dismiss_days) && s.dismiss_days >= 1 && s.dismiss_days <= 365 ? '' : 'מספר ימים שלם בין 1 ל־365';
     const draw = () => {
       for (const [k] of Match.CRITERIA) $(`#w-${k}`).textContent = s.weights[k] + '%';
       const t = total(), ce = colorErr();
       $('#ms-total').textContent = t === 100 ? 'סה״כ 100% ✓' : `סה״כ ${t}%: ${t > 100 ? `צריך להוריד ${t - 100}%` : `צריך להוסיף ${100 - t}%`}`;
       $('#ms-total').classList.toggle('bad', t !== 100);
-      $('#c-orange').textContent = Number.isInteger(s.colors.yellow) && s.colors.yellow > 0 ? s.colors.yellow - 1 : '—';
+      $('#c-orange').textContent = Number.isInteger(s.colors.yellow) ? s.colors.yellow : '—';
+      const de = disErr(); $('#dis-err').textContent = de; $('#dis-err').hidden = !de;
       $('#c-yellow-to').textContent = Number.isInteger(s.colors.green) && s.colors.green > 0 ? s.colors.green - 1 : '—';
       $('#c-err').textContent = ce; $('#c-err').hidden = !ce;
       const pv = peVals(), pErr = pv ? '' : 'יש להזין מחיר בשני השדות';
@@ -2820,7 +2849,7 @@ function settingsView() {
       const ex = pv && estimateValue(500, 1000, pv);
       $('#pe-example').innerHTML = ex ? `לדוגמה: 500 מ״ר בנוי + דונם מגרש = <strong>${fmt.ltr(fmt.money(ex.total))}</strong>` : '';
       const re = remErr(); if ($('#rem-err')) { $('#rem-err').textContent = re; $('#rem-err').hidden = !re; for (const k of ['lead', 'owner']) $(`#rem-${k}`).textContent = `${rs[k]} יום`; }
-      $('#ms-save').disabled = t !== 100 || !!ce || !pv || !!re;
+      $('#ms-save').disabled = t !== 100 || !!ce || !pv || !!re || !!de;
     };
     form.addEventListener('click', (e) => {
       const st = e.target.closest('[data-rk] [data-d]');
@@ -2832,6 +2861,7 @@ function settingsView() {
     form.addEventListener('change', (e) => { if (e.target.name === 'must') { s.must[e.target.value] = e.target.checked; Dirty.on = true; } });
     form.addEventListener('input', (e) => {
       if (e.target.dataset.lv) { const v = e.target.value.trim(); rs[e.target.dataset.lv][+e.target.dataset.i] = /^\d+$/.test(v) ? +v : NaN; Dirty.on = true; draw(); return; }
+      if (e.target.id === 'ms-dis') { const v = e.target.value.trim(); s.dismiss_days = /^\d+$/.test(v) ? +v : NaN; Dirty.on = true; draw(); return; }
       const k = e.target.id === 'c-green' ? 'green' : e.target.id === 'c-yellow' ? 'yellow' : null; if (!k) return;
       const v = e.target.value.trim(); s.colors[k] = v === '' ? NaN : +v; Dirty.on = true; draw();
     });
@@ -2839,11 +2869,12 @@ function settingsView() {
       Object.assign(s.weights, Match.DEFAULTS.weights); Object.assign(s.must, Match.DEFAULTS.must); Object.assign(s.colors, Match.DEFAULTS.colors);
       $$('input[name=must]', form).forEach(i => { i.checked = s.must[i.value]; });
       $('#c-green').value = s.colors.green; $('#c-yellow').value = s.colors.yellow;
+      s.dismiss_days = Match.DEFAULTS.dismiss_days; $('#ms-dis').value = s.dismiss_days;
       Object.assign(rs, structuredClone(Today.DEFAULTS), { go_live: rs.go_live }); $$('[data-lv]', form).forEach(i => { i.value = rs[i.dataset.lv][+i.dataset.i]; });
       $('#pe-built').value = fmt.num(PRICE_DEFAULTS.built_per_sqm); $('#pe-plot').value = fmt.num(PRICE_DEFAULTS.plot_per_dunam); Dirty.on = true; draw();
     };
     form.onsubmit = async (e) => {
-      e.preventDefault(); const pv = peVals(); if (total() !== 100 || colorErr() || !pv || remErr()) return;
+      e.preventDefault(); const pv = peVals(); if (total() !== 100 || colorErr() || !pv || remErr() || disErr()) return;
       const btn = $('#ms-save'); btn.disabled = true;
       try {
         const [m, p, t] = await Promise.all([DB.saveMatchSettings(s), DB.savePriceEstimate(pv),
@@ -2859,7 +2890,8 @@ function settingsView() {
 
 /* ════════════ "שליחה לרשימה" (023): pick clients → a free text → WhatsApp one by one, or a personal email to each from Leah's Gmail ════════════ */
 const BC_SIG = '\nליאה, פריים לוקיישן';
-const BC_FRESH = (from = 'lead') => ({ step: 0, f: { types: [from], cats: [], srcs: [], arch: false }, off: new Set(), ch: 'wa', subj: '', text: '', wa: null, mailId: null, from });
+const BC_EMOJI = ['😊', '🙂', '😉', '👍', '🙏', '👋', '❤️', '💙', '🌼', '🌸', '💐', '🎉', '🥂', '🍷', '🎁', '🕯️', '✡️', '☀️', '✨', '⭐', '🔥', '🏢', '🏠', '🏗️', '🔑', '📍', '📞', '✅'];
+const BC_FRESH = (from = 'lead') => ({ step: 0, f: { types: [from], cats: [], srcs: [], arch: false }, q: '', off: new Set(), ch: 'wa', subj: '', text: '', wa: null, mailId: null, from });
 let BC = BC_FRESH();
 const bcFill = (t, c) => String(t || '').replace(/\{שם\}/g, firstName(c.name));
 const bcHasMail = (c) => !!c.email && !c.mail_optout_at;
@@ -2886,6 +2918,9 @@ function bcPool() {
 }
 // everyone the filter shows is in, unless Leah unticked them (a wider filter brings people in ticked)
 const bcChosen = () => bcPool().filter(c => !BC.off.has(c.id));
+// the search only narrows what is SHOWN (to tick / untick by hand); who is chosen still comes from the filters (2026-12-07)
+const bcShown = (list = bcPool()) => { const q = (BC.q || '').trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  return q ? list.filter(c => String(c.name || '').toLowerCase().includes(q) || String(c.email || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.phone || '').replace(/\D/g, '').includes(qd))) : list; };
 const bcSteps = (k) => `<div class="bc-steps">${['נמענים', 'הודעה', 'שליחה'].map((t, i) => `<span class="${i === k ? 'on' : i < k ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`;
 const bcSendsOf = (bid) => (S.data.bsends || []).filter(s => s.broadcast_id === bid);
 const bcById = (id) => (S.data.broadcasts || []).find(b => b.id === id);
@@ -2918,12 +2953,14 @@ function sendView() {
       ${BC.ch === 'wa' && noMob.length ? `<div class="bc-warn"><b>ל־${noMob.length} מהנבחרים אין נייד, הם לא יקבלו בוואטסאפ:</b>${noMob.map(c => esc(c.name)).join(', ')}.</div>` : ''}
       ${BC.ch === 'mail' ? `<div class="field"><label for="bc-subj">נושא</label><input class="input" id="bc-subj" maxlength="300" value="${esc(BC.subj)}" placeholder="למשל: {שם}, נכסים חדשים באזור"></div>` : ''}
       <div class="field"><label for="bc-txt">ההודעה</label><textarea class="input" id="bc-txt" rows="6" maxlength="10000" placeholder="${BC.ch === 'wa' ? 'למשל: היי {שם}, חג שמח! 🌼' : 'למשל: שלום {שם}, ...'}">${esc(BC.text)}</textarea>
-        <div class="bc-ins"><button type="button" class="btn" data-ins="{שם}">+ שם פרטי</button><button type="button" class="btn" data-ins="${esc(BC_SIG)}">+ חתימה</button></div>
+        <div class="bc-ins"><button type="button" class="btn" data-ins="{שם}">+ שם פרטי</button><button type="button" class="btn" data-ins="${esc(BC_SIG)}">+ חתימה</button><button type="button" class="btn" id="bc-emo-btn" aria-expanded="false" aria-controls="bc-emo">😊 אימוג׳י</button></div>
+        <div class="bc-emo" id="bc-emo" role="group" aria-label="אימוג׳י" hidden>${BC_EMOJI.map(x => `<button type="button" class="btn" data-ins="${x}" aria-label="${x}">${x}</button>`).join('')}</div>
         ${BC.ch === 'mail' ? `<p class="hint">כל לקוח מקבל מייל נפרד עם השם שלו, מהמייל שלך${S.data.mailAccount ? ` (${fmt.ltr(S.data.mailAccount.email, '')})` : ''}. אף אחד לא רואה למי עוד נשלח.</p>` : ''}</div>
       <div class="field" id="bc-pv-box" ${ex && BC.text.trim() ? '' : 'hidden'}><span class="lbl" id="bc-pv-l">כך זה ייראה אצל ${esc(firstName(ex?.name))}</span><div class="bc-prev ${BC.ch === 'mail' ? 'mail' : ''}" id="bc-pv"></div></div>
       <div class="bc-foot"><button type="button" class="btn primary block" id="bc-send" ${n && BC.text.trim() && (BC.ch === 'wa' || BC.subj.trim()) ? '' : 'disabled'}>${BC.ch === 'wa' ? `${icon('wa')}התחלת שליחה בוואטסאפ (${n})` : `${icon('mail')}שליחת ${n} מיילים אישיים`}</button></div></div>`;
   } else {   // step 1: who gets it
-    const list = bcPool(), on = list.filter(c => !BC.off.has(c.id)).length, f = BC.f;
+    const list = bcPool(), on = list.filter(c => !BC.off.has(c.id)).length, f = BC.f, q = (BC.q || '').trim();
+    const shown = bcShown(list), allShown = shown.length && shown.every(c => !BC.off.has(c.id));
     const many = (lbl, arr, txt) => arr.length ? `${lbl}: ${arr.length === 1 ? esc(txt(arr[0])) : arr.length}` : lbl;
     html = `${topbar('שליחה לרשימה', `#/m/${BC.from}`)}<div class="content bc-body">${bcSteps(0)}
       <div class="bc-flt" role="group" aria-label="סינון">
@@ -2933,13 +2970,14 @@ function sendView() {
         <button type="button" class="fchip" data-fs="srcs" aria-pressed="${!!f.srcs.length}">${many('מקור', f.srcs, optText)}${icon('down')}</button>
         <button type="button" class="fchip" data-fa aria-pressed="${f.arch}">${f.arch ? 'ארכיון' : 'פעילים'}${icon('down')}</button>
       </div>
-      <div class="bc-sel"><b>נבחרו <bdi class="num">${on}</bdi> מתוך <bdi class="num">${list.length}</bdi></b>
-        ${list.length ? `<button type="button" class="link" id="bc-all">${on === list.length ? 'ניקוי' : 'סימון הכול'}</button>` : ''}
+      ${list.length ? `<label class="bc-q">${icon('search')}<input type="search" id="bc-q" value="${esc(BC.q || '')}" placeholder="חיפוש ברשימה: שם, טלפון או מייל" aria-label="חיפוש ברשימה" autocomplete="off"></label>` : ''}
+      <div class="bc-sel"><b>נבחרו <bdi class="num">${on}</bdi> מתוך <bdi class="num">${list.length}</bdi>${q ? ` · מוצגים <bdi class="num">${shown.length}</bdi>` : ''}</b>
+        ${shown.length ? `<button type="button" class="link" id="bc-all">${allShown ? (q ? 'ניקוי המוצגים' : 'ניקוי') : (q ? 'סימון המוצגים' : 'סימון הכול')}</button>` : ''}
         ${(S.data.broadcasts || []).length ? '<button type="button" class="link" id="bc-log">שליחות קודמות</button>' : ''}</div>
-      <ul class="bc-rows">${list.length ? list.map(c => `<li class="${BC.off.has(c.id) ? 'off' : ''}"><label class="bc-tick"><input type="checkbox" data-pk="${c.id}" ${BC.off.has(c.id) ? '' : 'checked'} aria-label="${esc(c.name)}"></label>
+      <ul class="bc-rows">${shown.length ? shown.map(c => `<li class="${BC.off.has(c.id) ? 'off' : ''}"><label class="bc-tick"><input type="checkbox" data-pk="${c.id}" ${BC.off.has(c.id) ? '' : 'checked'} aria-label="${esc(c.name)}"></label>
         <div class="tx"><b>${esc(c.name)}<span class="bc-tag">${c.mods.map(m => m === 'owner' ? 'בעלים' : 'מתעניין').join(' + ')}${c.cat ? ' · ' + esc(c.cat) : ''}</span></b>${c.phone ? `<small>${fmt.ltr(c.phone)}</small>` : '<small class="miss">אין נייד</small>'}
           ${bcHasMail(c) ? `<small>${fmt.ltr(c.email, '')}</small>` : `<small class="miss">${bcNoMailTxt(c)}</small>`}</div></li>`).join('')
-        : '<li class="state">אין לקוחות שמתאימים לסינון.</li>'}</ul>
+        : `<li class="state">${list.length ? 'אין ברשימה לקוח בשם, בטלפון או במייל האלה.' : 'אין לקוחות שמתאימים לסינון.'}</li>`}</ul>
       <div class="bc-foot"><button type="button" class="btn primary block" id="bc-next" ${on ? '' : 'disabled'}>המשך: כתיבת הודעה (${on})</button></div></div>`;
   }
   const mount = () => {
@@ -2964,12 +3002,17 @@ function sendView() {
         $('#bc-send').disabled = !(n && BC.text.trim() && (BC.ch === 'wa' || BC.subj.trim()));
       };
       main.addEventListener('input', (e) => { if (e.target.id === 'bc-txt') BC.text = e.target.value; else if (e.target.id === 'bc-subj') BC.subj = e.target.value; else return; pvDraw(); });
+      // + שם / חתימה / an emoji go where the cursor was: the subject or the message (the message by default)
+      let into = 'bc-txt';
+      main.addEventListener('focusin', (e) => { if (e.target.id === 'bc-txt' || e.target.id === 'bc-subj') into = e.target.id; });
       main.addEventListener('click', (e) => {
         const ch = e.target.closest('[data-ch]'); if (ch) { BC.ch = ch.dataset.ch; return render(); }
+        if (e.target.closest('#bc-emo-btn')) { const g = $('#bc-emo'); g.hidden = !g.hidden; $('#bc-emo-btn').setAttribute('aria-expanded', String(!g.hidden)); return; }
         const ins = e.target.closest('[data-ins]'); if (!ins) return;
-        const ta = $('#bc-txt'), p = ta.selectionStart ?? ta.value.length, v = ins.dataset.ins;
-        ta.value = ta.value.slice(0, p) + v + ta.value.slice(ta.selectionEnd ?? p); BC.text = ta.value;
-        ta.focus(); ta.selectionStart = ta.selectionEnd = p + v.length; pvDraw();
+        const ta = (ins.dataset.ins !== BC_SIG && $('#' + into)) || $('#bc-txt'), p = ta.selectionStart ?? ta.value.length, v = ins.dataset.ins;
+        ta.value = ta.value.slice(0, p) + v + ta.value.slice(ta.selectionEnd ?? p);
+        if (ta.id === 'bc-subj') BC.subj = ta.value; else BC.text = ta.value;
+        ta.focus({ preventScroll: true }); ta.selectionStart = ta.selectionEnd = p + v.length; pvDraw();
       });
       $('#bc-send').onclick = () => BC.ch === 'wa' ? bcWaStart() : bcMailStart();
       pvDraw();
@@ -2985,12 +3028,15 @@ function sendView() {
       if (fs && fs.dataset.fs === 'cats') return categorySheet(BC.f.cats, (v) => { BC.f.cats = v; render(); },
         catCounts(bcPeople().map(x => x.deals.filter(({ mod, d }) => BC.f.types.includes(mod) && (BC.f.arch ? d.status !== 'active' : d.status === 'active')).flatMap(({ d }) => catIds(d)))));
       if (fs) return bcSourceSheet();
-      if (e.target.closest('#bc-all')) { const l = bcPool(), all = l.every(c => !BC.off.has(c.id)); l.forEach(c => all ? BC.off.add(c.id) : BC.off.delete(c.id)); return render(); }
+      if (e.target.closest('#bc-all')) { const l = bcShown(), all = l.every(c => !BC.off.has(c.id)); l.forEach(c => all ? BC.off.add(c.id) : BC.off.delete(c.id)); return render(); }
       if (e.target.closest('#bc-log')) return bcLogSheet();
       if (e.target.closest('#bc-next')) { BC.step = 1; return render(); }
     });
     main.addEventListener('change', (e) => { const pk = e.target.dataset?.pk; if (!pk) return;
       e.target.checked ? BC.off.delete(pk) : BC.off.add(pk); render(); });
+    // typing in the search redraws the list; the cursor stays in the box
+    $('#bc-q')?.addEventListener('input', (e) => { BC.q = e.target.value; const p = e.target.selectionStart; render();
+      const q = $('#bc-q'); if (q) { q.focus({ preventScroll: true }); q.selectionStart = q.selectionEnd = p; } });
   };
   return { html, mount };
 }
@@ -3257,11 +3303,13 @@ function impTable(rows, withType = false) {
   if (!I) return { html: `${topbar('טעינת לקוחות', '#/settings')}<div class="content"><p class="state">בוחרים קובץ בהגדרות, בחלק "טעינת לקוחות מקובץ".</p></div>` };
   if (I.done) {
     const n = I.done.added;
+    // 027: a row with a name, a mobile and an email is a regular client; only the others are drafts
+    const drafts = ['lead', 'owner'].reduce((k, m) => k + deals(m).filter(d => d.is_draft && d.contact?.import_id === I.id).length, 0);
     return { html: `${topbar('טעינת לקוחות', '')}<div class="content bc-body">
       <div class="bc-ok">✓ נטענו <bdi class="num">${n}</bdi> לקוחות חדשים${I.done.skipped ? ` (${I.done.skipped} כבר היו באפליקציה)` : ''}.</div>
-      <p class="hint">הם ברשימת הלקוחות תחת "טיוטות": יש להם רק פרטי קשר. אפשר כבר לשלוח להם הודעה ("שליחה לרשימה", סינון לפי מקור), ולהשלים פרטים כשמדברים איתם.</p>
+      <p class="hint">${drafts < n ? `<bdi class="num">${n - drafts}</bdi> עם שם, נייד ומייל נכנסו כלקוחות רגילים. ` : ''}${drafts ? `<bdi class="num">${drafts}</bdi> שחסר בהם שם, נייד או מייל נמצאים תחת "טיוטות", עד שמשלימים אותם. ` : ''}אפשר כבר לשלוח להם הודעה ("שליחה לרשימה").</p>
       <div class="bc-foot"><button type="button" class="btn primary block" id="im-list">לרשימת הלקוחות</button></div></div>`,
-      mount: () => { $('#im-list').onclick = () => { const t = I.done.type; S.list[t].tab = 'drafts'; IMP = null; go(`#/m/${t}`); }; } };
+      mount: () => { $('#im-list').onclick = () => { const t = I.done.type; S.list[t].tab = drafts ? 'drafts' : 'all'; IMP = null; go(`#/m/${t}`); }; } };
   }
   const top = `<div class="im-file">${icon('file')}<span><bdi dir="ltr">${esc(I.name)}</bdi></span><small><bdi class="num">${I.rows.length}</bdi> שורות</small></div>
     ${I.auto ? '' : `<div class="bc-steps">${['התאמת עמודות', 'בדיקה וטעינה'].map((t, i) => `<span class="${i === I.step ? 'on' : i < I.step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('')}</div>`}`;
@@ -3490,7 +3538,7 @@ function cardView(module, id) {
     sec = sectionOf(f);
     add(esc(f.label), v == null || v === '' ? '' : f.type === 'date' ? fmt.ltr(fmt.date(v)) : f.type === 'number' ? fmt.ltr(fmt.num(v)) : esc(v));
   }
-  if (todayOn()) { sec = 'contact'; add('קצב קשר', `כל ${todaySet()[module]} יום`); }
+  if (todayOn()) { sec = 'contact'; add('תדירות הקשר', `כל ${todaySet()[module]} יום`); }
   const rows = SECTIONS.flatMap(k => groups[k]);
   // compact round (2026-12-01): name + ✏️ + ⋮ (actions), phone with 📞 💬 under the name, then a tab strip
   const fu = todayOn() && openFuOf(d.contact_id);

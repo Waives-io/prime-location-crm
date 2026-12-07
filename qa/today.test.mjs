@@ -181,4 +181,23 @@ const kinds = (rs) => rs.map(r => r.kind).sort();
   ok('weekend: rows due on Friday / Saturday show on Sunday (keeping their own date, not late); Friday / Saturday screens are empty; snooze and birthdays follow');
 }
 
+// ── 027: a row postponed ("אחר כך") and then ✓ counts on the day it was ticked, not on the day it was postponed ──
+{
+  const c = person(), key = `fu:${uid('d')}:2026-12-08`;
+  // postponed on the 8th to the 14th, ticked today (the 10th): mark_set overwrites the same row with done_at = now()
+  const marks = [{ key, status: 'done', done_at: ts(T), contact_id: c.id, label: 'פולואפ' }];
+  assert.deepEqual([Today.doneOn({ marks }, T).length, Today.doneOn({ marks }, '2026-12-08').length, Today.doneOn({ marks }, '2026-12-14').length], [1, 0, 0]);
+  ok('a postponed row ticked ✓ counts on the day it was ticked');
+}
+
+// ── 027: clients loaded from a file come up in "בלי קשר" after half their cadence, spread out ──
+{
+  const many = Array.from({ length: 60 }, () => lead(person({ import_id: 'imp1' }), { created_at: ts(T) }));
+  const day = (i) => addDays(T, i);
+  const firstDue = many.map(l => [...Array(50).keys()].find(i => Today.rows(base({ lead: [l] }), day(i), day(i)).length));
+  assert.ok(firstDue.every(i => i !== undefined && i > 15 && i < 50), `from half the cadence (15 of 30) on: ${firstDue}`);
+  assert.ok(new Set(firstDue).size > 5, 'spread over several days, not all on one');
+  ok('imported clients: first "בלי קשר" after half the cadence, spread out');
+}
+
 console.log(`\nToday tests passed: ${pass}`);

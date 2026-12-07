@@ -6,7 +6,8 @@
     version: 1,
     weights: { category: 25, area: 25, purpose: 20, size: 15, budget: 15, height: 0, yield: 0 },
     must: { deal_type: true, category: false, area: false, purpose: false },
-    colors: { green: 75, yellow: 50 },   // ≥ green → ירוק, ≥ yellow → צהוב, below → כתום
+    colors: { green: 75, yellow: 50 },   // ≥ green → ירוק, ≥ yellow → צהוב, below → not a match (027)
+    dismiss_days: 60,                    // a rejected pair stays in "נדחו" this many days, then leaves the list (027)
   });
   const CRITERIA = [
     ['category', 'קטגוריה'], ['area', 'אזור'], ['purpose', 'ייעוד'], ['size', 'גודל'], ['budget', 'תקציב'], ['height', 'גובה'],
@@ -36,8 +37,9 @@
     for (const [k] of MUSTS) must[k] = typeof s.must?.[k] === 'boolean' ? s.must[k] : DEFAULTS.must[k];
     const c = s.colors || {}, okC = (x) => Number.isInteger(x) && x >= 0 && x <= 100;
     const colors = okC(c.green) && okC(c.yellow) && c.green > c.yellow ? { green: c.green, yellow: c.yellow } : { ...DEFAULTS.colors };
-    if (Object.values(weights).reduce((a, b) => a + b, 0) !== 100) return { version: 1, weights: { ...DEFAULTS.weights }, must, colors };
-    return { version: 1, weights, must, colors };
+    const d = s.dismiss_days, dismiss_days = Number.isInteger(d) && d >= 1 && d <= 365 ? d : DEFAULTS.dismiss_days;
+    if (Object.values(weights).reduce((a, b) => a + b, 0) !== 100) return { version: 1, weights: { ...DEFAULTS.weights }, must, colors, dismiss_days };
+    return { version: 1, weights, must, colors, dismiss_days };
   }
   // colour band of a score: 'green' | 'yellow' | 'orange' (null score → null)
   function band(score, settings) {
@@ -98,6 +100,8 @@
       const have = num(dunam ? owner.plot_sqm : owner.built_sqm);
       if ((min === null && max === null) || !(have > 0)) return { value: null, why: dunam ? 'שטח מגרש לא מולא' : 'גודל לא מולא' };
       const lo = min !== null ? min * f : null, hi = max !== null ? max * f : null;
+      // more than twice the size asked for, or less than half: no match at all (Leah, 2026-12-07)
+      if ((hi !== null && have > 2 * hi) || (lo !== null && have < lo / 2)) return { value: 0, block: true, why: `${Math.round(have).toLocaleString('he-IL')} מ״ר${dunam ? ' מגרש' : ''}, רחוק מהגודל המבוקש` };
       const dev = lo !== null && have < lo ? (lo - have) / lo : hi !== null && have > hi ? (have - hi) / hi : 0;
       const value = dev <= 0.2 ? 1 - dev * 2.5 : Math.max(0, 0.5 - (dev - 0.2) * 2.5);   // 20% off → 0.5, 40% off → 0
       const shown = `${Math.round(have).toLocaleString('he-IL')} מ״ר${dunam ? ' מגרש' : ''}`;
@@ -136,8 +140,11 @@
       if (dt === false) return { status: 'blocked', reason: 'סוג עסקה' };
       if (dt === null) missing.push('סוג עסקה');
     }
+    let blocked = null;
     const parts = CRITERIA.map(([key, label]) => { const c = crit[key](lead, owner, text);
+      if (c.block) blocked = label;
       return { key, label, weight: s.weights[key], why: c.why, value: c.value === null ? null : Math.round(c.value * 1000) / 1000 }; });
+    if (blocked) return { status: 'blocked', reason: blocked };
     for (const k of ['category', 'area', 'purpose']) {
       if (!s.must[k]) continue;
       const p = parts.find(x => x.key === k);
@@ -160,13 +167,14 @@
   // passes) and comes first. With showDismissed: only dismissed pairs that still pass (one that fails a must-have is no match
   // at all, so it is not listed as "rejected"); a "במו״מ" mark stays and returns on restore.
   function all(leads, owners, settings, text, { dismissed = new Set(), showDismissed = false, progress = new Map() } = {}) {
-    const out = [];
+    const out = [], floor = settingsOf(settings).colors.yellow;
     for (const l of leads) for (const o of owners) {
       const key = `${l.id}|${o.id}`;
       if (dismissed.has(key) !== showDismissed) continue;
       const since = progress.get(key) || null, inProgress = !!since && !showDismissed;
       const r = score(l, o, settings, text);
-      if (r.status === 'ok') out.push({ key, lead: l, owner: o, ...r, inProgress, since });
+      // below the yellow line (default 50) is not a match (027); a pair "במו״מ" stays
+      if (r.status === 'ok' && (r.score >= floor || inProgress)) out.push({ key, lead: l, owner: o, ...r, inProgress, since });
       else if (inProgress) out.push({ key, lead: l, owner: o, ...r, score: null, inProgress, since,
         reasons: r.missing ? ['חסרים פרטים: ' + r.missing.join(', ')] : ['לא עומד בתנאי חובה: ' + r.reason] });
     }

@@ -1075,6 +1075,22 @@ const Phone = {
   wa: (p) => 'https://wa.me/972' + p.replace(/\D/g, '').slice(1),
   tel: (p) => 'tel:' + p.replace(/\D/g, ''),
 };
+// WhatsApp on a phone opens straight in the app (whatsapp://send), with no browser tab in between that reloads WhatsApp
+// each time. On a computer it stays wa.me in a new tab: WhatsApp Web's security header (COOP) stops any site from reusing its tab.
+// Links keep their wa.me href; one click handler routes them on a phone.
+const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+const waApp = (url) => {
+  const u = new URL(url), t = u.searchParams.get('text');
+  return 'whatsapp://send?phone=' + u.pathname.replace(/\D/g, '') + (t ? '&text=' + encodeURIComponent(t) : '');
+};
+function openWa(url) { if (IS_PHONE) location.href = waApp(url); else window.open(url, '_blank', 'noopener'); }
+// the same, for a message whose text is only known after an await (a signing or share link)
+async function openWaLater(getUrl) { if (IS_PHONE) location.href = waApp(await getUrl()); else await openLater(getUrl); }
+document.addEventListener('click', (e) => {
+  const a = IS_PHONE && e.target.closest?.('a[href^="https://wa.me/"]');
+  if (!a || e.defaultPrevented) return;
+  e.preventDefault(); location.href = waApp(a.href);
+});
 const CURRENCY = { ILS: '₪', USD: '$' };
 const fmt = {
   money: (n, cur = 'ILS') => n == null || n === '' ? '' : (CURRENCY[cur] || '₪') + ' ' + Math.round(Number(n)).toLocaleString('en-US'),
@@ -2695,7 +2711,7 @@ function mountMatchList(ul, list, redraw) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const m = list().find(x => x.key === b.closest('[data-key]').dataset.key); if (!m) return;
     if (b.dataset.a === 'why') return m.score == null ? toast(m.reasons[0]) : whyDialog(m);
-    if (b.dataset.a === 'wa') return window.open(Phone.wa(m.lead.contact?.phone || '') + '?text=' + encodeURIComponent(matchWaText(m.lead, m.owner)), '_blank', 'noopener');
+    if (b.dataset.a === 'wa') return openWa(Phone.wa(m.lead.contact?.phone || '') + '?text=' + encodeURIComponent(matchWaText(m.lead, m.owner)));
     if (b.dataset.a === 'dismiss') return dismissDialog(m, redraw);
     if (b.dataset.a === 'restore') return restoreMatch(m.key, redraw);
     if (b.dataset.a === 'progress') return setProgress(m.key, true, redraw, b);
@@ -3785,7 +3801,7 @@ function mountSigningSection(module, d) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const r = signings().find(x => x.id === b.closest('[data-id]').dataset.id); if (!r) return;
     if (b.dataset.a === 'pdf') return openSignedPdf(r);
-    if (b.dataset.a === 'wa') return window.open(Phone.wa(r.contact?.phone || '') + '?text=' + encodeURIComponent(waTextFor(r)), '_blank', 'noopener');
+    if (b.dataset.a === 'wa') return openWa(Phone.wa(r.contact?.phone || '') + '?text=' + encodeURIComponent(waTextFor(r)));
     if (b.dataset.a === 'copy') {
       try { await navigator.clipboard.writeText(signLink(r)); toast('הקישור הועתק'); } catch { prompt('העתיקי את הקישור:', signLink(r)); }
       return;
@@ -3912,7 +3928,7 @@ function signingDialog(d, kind = 'client_order') {
       ...(coop ? { coop_type: type, coop_notes: $('#sg_notes').value.trim() || null } : {}) };
     try {
       let res;
-      await openLater(async () => {
+      await openWaLater(async () => {
         res = await DB.createSigning(p);
         const link = `${SIGN_PAGE}?t=${res.token}`;
         return Phone.wa(target.phone) + '?text=' + encodeURIComponent(coop ? coopWaText(target.name, link) : signWaText(target.name, teaser, link));
@@ -3998,7 +4014,7 @@ function ownerSigningDialog(d) {
     if (ok.includes(false)) { dlg.querySelector('.invalid input')?.focus(); return; }
     const btn = $('#os-send'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> יוצרת קישור…'; $('#os-form-err').textContent = '';
     try {
-      await openLater(async () => {
+      await openWaLater(async () => {
         const res = await DB.createSigning({ owner_deal_id: d.id, kind: 'owner_order', fee_value: fv, price: pv,
           excl_months: O.excl ? O.months : 0, excl_start: O.excl ? O.start : null });
         return Phone.wa(c.phone) + '?text=' + encodeURIComponent(ownerWaText(d.address, d.description, `${SIGN_PAGE}?t=${res.token}`));
@@ -4116,7 +4132,7 @@ function shareDialog(o) {
       ...(!isNew && chosen.lead_id ? { lead_id: chosen.lead_id } : { contact: { phone: target.phone, name: target.name } }) };
     try {
       let res;
-      await openLater(async () => {
+      await openWaLater(async () => {
         res = await DB.createShare(p);
         return Phone.wa(target.phone) + '?text=' + encodeURIComponent(shareWaText(target.name, o, `${SHARE_PAGE}?s=${res.token}`));
       });

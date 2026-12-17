@@ -44,6 +44,8 @@ page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/
 
 let pass = 0;
 const ok = (n) => { pass++; console.log('  ✓', n); };
+const tab = async (v) => { const el = page.locator(`.td-tabs input[value=${v}]`);   // the tab of "היום" that holds those rows
+  if (await el.count() && !(await el.isChecked())) { await page.click(`.td-tabs input[value=${v}] + span`); await page.waitForSelector(`.td-tabs input[value=${v}]:checked`); } };
 const shot = async (name, full = false) => { if (shots) { await mkdir(SHOTS, { recursive: true }); await page.waitForTimeout(300); await page.screenshot({ path: SHOTS + name + '.png', fullPage: full }); } };
 const noHScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const calls = (k) => page.evaluate((k) => PL_TEST_DB.calls.filter(c => c[k]).map(c => c[k]), k);
@@ -56,14 +58,19 @@ try {
   await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
 
   // ── "היום": her events between the meetings ──
+  await tab('meets');
   await page.waitForSelector('.td-meets li.gev');
+  await tab('meets');
   const rows = await page.$$eval('.td-meets li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ').trim()));
   assert.equal(rows.length, 3);
   assert.match(rows[0], /^כל היום\s*יום הולדת לאמא\s*יומן גוגל$/);
   assert.match(rows[1], /^15:00עד 16:00\s*מירב כהן/);
   assert.match(rows[2], /^15:30עד 16:30\s*רופא שיניים\s*יומן גוגל$/);
+  await tab('meets');
   assert.match(await page.textContent('.td-sec h2'), /^פגישות \(3\)$/);
+  await tab('meets');
   assert.equal(await page.locator('.td-meets li.gev button, .td-meets li.gev a').count(), 0, 'read-only');
+  await tab('meets');
   await page.click('.td-meets li.m .clash');
   assert.match(await page.textContent('#tipbox'), /חופף ל"רופא שיניים" ביומן גוגל ב־15:30/);
   await page.keyboard.press('Escape');
@@ -130,6 +137,7 @@ try {
   await shot('g4-connect');
   await page.click('#g-no');
   await page.evaluate(() => { location.hash = '#/'; }); await page.waitForSelector('.td-body');
+  await tab('meets');
   assert.equal(await page.locator('.td-meets li.gev').count(), 0);
   await page.waitForTimeout(1000);
   assert.equal((await calls('gcalEvents')).length + (await calls('gcalSync')).length, 0, 'nothing asked from Google');
@@ -137,7 +145,9 @@ try {
 
   // ── Google not answering: a short note, the rest works ──
   await page.evaluate(async () => { PL_TEST_DB._db.mailAccount.calendar = true; window.PL_TEST_GCAL_FAIL = true; GEV.from = ''; await reload(); render(); });
+  await tab('meets');
   await page.waitForSelector('.td-meets li.none:has-text("יומן גוגל לא נטען כרגע")');
+  await tab('meets');
   assert.equal(await page.locator('.td-meets li.m').count(), 1);
   ok('Google not answering: "יומן גוגל לא נטען כרגע", meetings still shown');
 

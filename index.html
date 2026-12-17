@@ -774,6 +774,8 @@ body[data-screen=card] .content{padding-top:12px}
 /* ── the calendar (022), as in the approved prototype ── */
 /* to-do rows: a tick at the start; one "בוצע (n)" at the left of the heading */
 .td-head{display:flex;align-items:center;gap:10px;margin:14px 0 4px}.td-head .td-fold{flex:1;width:auto;margin:0}
+.td-tabs{margin:12px 0 2px}.td-tabs label{flex:1;min-width:0;padding:0 4px;font-size:.9rem}.td-tabs label span{white-space:nowrap}
+.td-head-c{justify-content:flex-end}
 .td-bulk{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--font-head);font-weight:700;font-size:.95rem;cursor:pointer}
 .td-bulk:disabled{background:var(--bg);color:#8A8A85;border-color:var(--line);cursor:default}
 .td-row{grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px}
@@ -1678,7 +1680,7 @@ function renderHome(app) {
 /* ════════════ "היום": who to contact today (019 + today.js) ════════════ */
 // The rows are derived by today.js from the data; ✓ / "אחר כך" are stored as marks, conversations in the call log.
 // the day on screen (0 = today), kept while the app is open; sel = the ticked rows; fresh = a follow-up just added (highlighted)
-const TD = { day: 0, todoOpen: true, doneOpen: false, sel: new Set(), fresh: null };
+const TD = { day: 0, tab: 'tasks', todoOpen: true, doneOpen: false, c1Open: false, c2Open: false, sel: new Set(), fresh: null };
 const TD_KIND = { fu: 'פולואפ', bday: 'יום הולדת', deadline: 'דדליין', excl: 'בלעדיות', sign: 'חתימה', match: 'התאמה', share: 'שיתוף', nocontact: 'בלי קשר' };
 const TD_CONTACT = new Set(['fu', 'nocontact', 'deadline']);   // ✓ on these also writes a line in the call log ("קשר אחרון" moves)
 const CALL_TYPES = ['שיחה', 'וואטסאפ', 'פגישה'];
@@ -1795,25 +1797,42 @@ function todayView() {
     list = foldHTML('todo', 'בוצעו', done.length, TD.todoOpen) + (TD.todoOpen ? (done.length ? doneList(done) : '<p class="td-empty soft">לא נרשמו פעולות ביום הזה</p>') : '');
   } else {
     tdRows = Today.rows({ ...input, now: new Date() }, day, today);
-    const after = TD.day === 0 ? afterMeets() : [], n = after.length + tdRows.length;
+    // three tabs (Galli, 2026-12-17): משימות | ליצירת קשר | פגישות. "בלי קשר" is mostly for her information, so it
+    // leaves the task list: first those she was in touch with once ("אין קשר מאז"), then those only in the database,
+    // each a closed row that opens.
+    const after = TD.day === 0 ? afterMeets() : [], tasks = tdRows.filter(r => r.kind !== 'nocontact');
+    const since = tdRows.filter(r => r.kind === 'nocontact' && r.last), never = tdRows.filter(r => r.kind === 'nocontact' && !r.last);
+    const n = after.length + tasks.length, nc = since.length + never.length, nm = calOn() ? meetsOn(day).length + gevOn(day).length : 0;
+    if (TD.tab === 'meets' && !calOn()) TD.tab = 'tasks';
     const keys = new Set([...after.map(m => 'm:' + m.id), ...tdRows.map(r => r.key)]);
     for (const k of TD.sel) if (!keys.has(k)) TD.sel.delete(k);   // closed meanwhile
     const k = TD.sel.size;
-    list = `<div class="td-head">${foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', n, TD.todoOpen)}
-      ${n && TD.todoOpen ? `<button type="button" class="td-bulk" id="td-bulk" ${k ? '' : 'disabled'}>${k ? `בוצע (${k})` : 'בוצע'}</button>` : ''}</div>`
-      + (TD.todoOpen ? (n ? `<ul class="td-rows" id="td-rows">${after.map(afterRowHTML).join('')}${tdRows.map(tdRowHTML).join('')}</ul>`
-        : `<p class="td-empty">${Today.weekend(day) ? 'סוף שבוע: המשימות של שישי ושבת עוברות ליום ראשון' : TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל הפניות להיום'}</p>`) : '');
+    const bulk = `<button type="button" class="td-bulk" id="td-bulk" ${k ? '' : 'disabled'}>${k ? `בוצע (${k})` : 'בוצע'}</button>`;
+    const tab = (v, label, cnt) => `<label><input type="radio" name="ttab" value="${v}" ${TD.tab === v ? 'checked' : ''}><span>${label} (<bdi class="num">${cnt}</bdi>)</span></label>`;
+    list = `<div class="seg td-tabs" role="radiogroup" aria-label="מה מוצג">${tab('tasks', 'משימות', n)}${tab('contact', 'ליצירת קשר', nc)}${calOn() ? tab('meets', 'פגישות', nm) : ''}</div>`;
+    if (TD.tab === 'meets') list += meetingsHTML(day);
+    else if (TD.tab === 'contact') {
+      const group = (key, label, rows, open) => rows.length ? foldHTML(key, label, rows.length, open) + (open ? `<ul class="td-rows">${rows.map(tdRowHTML).join('')}</ul>` : '') : '';
+      list += nc ? (TD.c1Open || TD.c2Open ? `<div class="td-head td-head-c">${bulk}</div>` : '')
+          + group('c1', 'אין קשר מאז תאריך', since, TD.c1Open) + group('c2', 'עוד לא נרשם קשר', never, TD.c2Open)
+        : '<p class="td-empty">אין כרגע לקוחות שצריך ליצור איתם קשר</p>';
+    } else {
+      list += `<div class="td-head">${foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', n, TD.todoOpen)}${n && TD.todoOpen ? bulk : ''}</div>`
+        + (TD.todoOpen ? (n ? `<ul class="td-rows" id="td-rows">${after.map(afterRowHTML).join('')}${tasks.map(tdRowHTML).join('')}</ul>`
+          : `<p class="td-empty">${Today.weekend(day) ? 'סוף שבוע: המשימות של שישי ושבת עוברות ליום ראשון' : TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל המשימות להיום'}</p>`) : '');
+      const done = TD.day === 0 ? Today.doneOn(input, today) : [];
+      if (done.length) list += foldHTML('done', 'בוצע היום', done.length, TD.doneOpen) + (TD.doneOpen ? doneList(done) : '');
+    }
     TD.fresh = null;
-    const done = TD.day === 0 ? Today.doneOn(input, today) : [];
-    if (done.length) list += foldHTML('done', 'בוצע היום', done.length, TD.doneOpen) + (TD.doneOpen ? doneList(done) : '');
   }
-  const html = `${topbar(title)}${bar}<div class="content td-body" id="td-body">${partial}${meetingsHTML(day)}${list}</div>`;
+  const html = `${topbar(title)}${bar}<div class="content td-body" id="td-body">${partial}${TD.day < 0 ? meetingsHTML(day) : ''}${list}</div>`;
   const mount = () => {
     const body = $('#td-body');
     const toDay = (n) => { TD.day = n; TD.sel.clear(); render(); };
     $('.td-daybar').style.top = ($('.topbar')?.offsetHeight || 0) + 'px';   // the date stays under the top bar
     $('.td-daybar').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; toDay(+b.dataset.day ? TD.day + (+b.dataset.day) : 0); };
     body.onchange = (e) => {   // a tick: the row is marked, the heading's button counts the ticked rows
+      if (e.target.name === 'ttab') { TD.tab = e.target.value; TD.sel.clear(); return render(); }
       const x = e.target.closest('[data-sel]'); if (!x) return;
       x.checked ? TD.sel.add(x.dataset.sel) : TD.sel.delete(x.dataset.sel);
       x.closest('li').classList.toggle('sel', x.checked);
@@ -1821,7 +1840,7 @@ function todayView() {
     };
     body.onclick = (e) => {
       const f = e.target.closest('[data-fold]');
-      if (f) { const k = f.dataset.fold === 'todo' ? 'todoOpen' : 'doneOpen'; TD[k] = !TD[k]; render(); return; }
+      if (f) { const k = f.dataset.fold + 'Open'; TD[k] = !TD[k]; render(); return; }
       if (e.target.closest('#td-bulk')) return bulkDone(e.target.closest('#td-bulk'));
       const mt = e.target.closest('[data-meet],[data-msum],[data-clash]');
       if (mt) { const m = meetById(mt.dataset.meet || mt.dataset.msum || mt.dataset.clash); if (!m) return;
@@ -2410,7 +2429,7 @@ function summarySheet({ contactId, module, dealId, editId = null, withFu = false
     if (meeting && withDate) {   // the follow-up is a row of "היום" on that day (Fri / Sat → Sunday)
       const day = Today.weekend(date.value) ? Today.addDays(date.value, new Date(date.value + 'T12:00:00').getDay() === 5 ? 2 : 1) : date.value;
       return toast(`הסיכום נשמר. פולואפ נוסף ל"היום" של ${longDate(day)}`, { label: 'הצגה', run: () => {
-        TD.day = Today.diff(day, todayISO()); TD.sel.clear(); TD.fresh = saved?.id || null; TD.todoOpen = true; go('#/');
+        TD.day = Today.diff(day, todayISO()); TD.sel.clear(); TD.fresh = saved?.id || null; TD.todoOpen = true; TD.tab = 'tasks'; go('#/');
       } });
     }
     toast(meeting ? `הסיכום נשמר בשיחות של ${firstName(c.name)}` : old ? 'הסיכום עודכן' : withDate ? `נשמר. פולואפ עם ${firstName(c.name)} ב־${dm(date.value)}` : 'נשמר ביומן השיחות');
@@ -2922,13 +2941,15 @@ function bcPeople() {
   }
   return [...m.values()];
 }
-// who the filter shows: a deal of a picked type, active (or in the archive), in a picked category; the person's source
+// who the filter shows: a deal of a picked type, active (or in the archive); then the picked categories OR the picked
+// sources: everyone in either, not only those in both (Leah, 2026-12-17)
 function bcPool() {
   const f = BC.f;
   return bcPeople().filter(x => {
     const ds = x.deals.filter(({ mod, d }) => f.types.includes(mod) && (f.arch ? d.status !== 'active' : d.status === 'active'));
-    if (!ds.length || (f.cats.length && !ds.some(({ d }) => catsMatch(d, f.cats)))) return false;
-    return !f.srcs.length || f.srcs.includes(x.c.lead_source_id);
+    if (!ds.length) return false;
+    if (!f.cats.length && !f.srcs.length) return true;
+    return (f.cats.length && ds.some(({ d }) => catsMatch(d, f.cats))) || (f.srcs.length && f.srcs.includes(x.c.lead_source_id));
   }).map(x => ({ ...x.c, mods: [...new Set(x.deals.map(y => y.mod))], cat: [...new Set(x.deals.flatMap(({ d }) => catIds(d)))].map(optText).filter(Boolean)[0] || '' }))
     .sort((a, b) => String(a.name).localeCompare(String(b.name), 'he'));
 }
@@ -2986,6 +3007,7 @@ function sendView() {
         <button type="button" class="fchip" data-fs="srcs" aria-pressed="${!!f.srcs.length}">${many('מקור', f.srcs, optText)}${icon('down')}</button>
         <button type="button" class="fchip" data-fa aria-pressed="${f.arch}">${f.arch ? 'ארכיון' : 'פעילים'}${icon('down')}</button>
       </div>
+      ${f.cats.length && f.srcs.length ? '<p class="hint bc-or">ברשימה: כל מי שבקטגוריה שבחרת, וגם כל מי שמהמקור שבחרת.</p>' : ''}
       ${list.length ? `<label class="bc-q">${icon('search')}<input type="search" id="bc-q" value="${esc(BC.q || '')}" placeholder="חיפוש ברשימה: שם, טלפון או מייל" aria-label="חיפוש ברשימה" autocomplete="off"></label>` : ''}
       <div class="bc-sel"><b>נבחרו <bdi class="num">${on}</bdi> מתוך <bdi class="num">${list.length}</bdi>${q ? ` · מוצגים <bdi class="num">${shown.length}</bdi>` : ''}</b>
         ${shown.length ? `<button type="button" class="link" id="bc-all">${allShown ? (q ? 'ניקוי המוצגים' : 'ניקוי') : (q ? 'סימון המוצגים' : 'סימון הכול')}</button>` : ''}
@@ -4626,6 +4648,10 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   phoneEl.addEventListener('paste', () => setTimeout(() => {
     const p = Phone.normalize(phoneEl.value); if (p) { phoneEl.value = p; check('phone'); lookupPhone(); }
   }));
+  // the extra phone too: "+972 52-500-0616" (pasted, or typed) shows as 052-5000616 right away (Leah, 2026-12-17)
+  const phone2El = form.elements.phone2;
+  if (phone2El) { const tidy = () => { const p = Phone.normalizeAny(phone2El.value); if (p) phone2El.value = p; };
+    phone2El.addEventListener('paste', () => setTimeout(tidy)); phone2El.addEventListener('blur', tidy); }
   // Android Chrome (and Safari with the Contact Picker flag): pick from the phone's contacts
   const pickBtn = $('#pick-contact');
   if (navigator.contacts?.select) {

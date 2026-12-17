@@ -44,6 +44,8 @@ await page.route(/wa\.me|waze|tel:/, r => r.fulfill({ status: 204, body: '' }));
 
 let pass = 0;
 const ok = (n) => { pass++; console.log('  ✓', n); };
+const tab = async (v) => { const el = page.locator(`.td-tabs input[value=${v}]`);   // the tab of "היום" that holds those rows
+  if (await el.count() && !(await el.isChecked())) { await page.click(`.td-tabs input[value=${v}] + span`); await page.waitForSelector(`.td-tabs input[value=${v}]:checked`); } };
 const shot = async (name, full = false) => { if (shots) { await mkdir(SHOTS, { recursive: true }); await page.waitForTimeout(300); await page.screenshot({ path: SHOTS + name + '.png', fullPage: full }); } };
 const noHScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const toastAct = (label) => page.click(`#toast .toast-act:text-is("${label}")`);
@@ -58,22 +60,29 @@ try {
   await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
 
   // ── "היום": the day's meetings ──
+  await tab('meets');
   assert.match(await page.textContent('.td-sec h2'), /^פגישות \(3\)$/);
+  await tab('meets');
   const meets = await page.$$eval('.td-meets li.m', ls => ls.map(l => ({ t: l.querySelector('time').textContent, past: l.classList.contains('past'), txt: l.textContent.replace(/\s+/g, ' '), clash: !!l.querySelector('.clash') })));
   assert.deepEqual(meets.map(m => [m.t, m.past, m.clash]), [['09:00עד 10:00', true, false], ['15:00עד 16:00', false, true], ['15:30עד 16:00', false, true]], 'from–to');
   assert.match(meets[1].txt, /מירב כהן\s*052-1110002\s*שדרות לכיש 40/, 'name, phone, place');
+  await tab('meets');
   assert.equal(await page.locator('.td-meets li.m:nth-child(2) a[href^="tel:"]').count(), 1, 'a call button');
+  await tab('meets');
   await page.click('.td-meets li.m:nth-child(2) .clash');
   assert.match(await page.textContent('#tipbox'), /חופף לפגישה עם דוד לוי ב־15:30/);
   await page.keyboard.press('Escape'); assert.equal(await page.$('#tipbox'), null);
+  await tab('meets');
   await page.click('.td-meets li.m:nth-child(3) .clash'); await page.click('#tipbox [data-fix]');
   assert.equal(await page.textContent('#dlg h2'), 'עריכת פגישה'); assert.equal(await page.inputValue('#mt-time'), '15:30');
   await page.click('#dlg [data-x]');
   ok('היום: "פגישות (3)" with phone, place and a call button; an ended one is grey; overlapping ones get a red "!" → what it overlaps + "שינוי השעה"');
 
   // ── after the meeting: a yellow row with a tick in line with the others ──
+  await tab('tasks');
   const after = await page.$$eval('.td-after', ls => ls.map(l => l.querySelector('.td-aq b').textContent));
   assert.deepEqual(after, ['איך הייתה הפגישה עם דוד לוי?', 'איך הייתה הפגישה עם יוסי אברהם?'], 'yesterday\'s one first');
+  await tab('tasks');
   assert.match(await page.textContent('.td-after:first-child .td-aq small'), /1\.12 · 10:00/);
   const xs = await page.$$eval('.td-rows .tick input', ins => ins.map(i => Math.round(i.getBoundingClientRect().right)));
   assert.ok(xs.length >= 3 && xs.every(x => x === xs[0]), 'every tick on the same line: ' + xs);
@@ -84,9 +93,13 @@ try {
   ok('after a meeting: "איך הייתה הפגישה עם…?" (late ones with their date), ticks in one line, counted in "לביצוע היום (n)"');
 
   // ── tick two + "בוצע (2)", one undo ──
+  await tab('tasks');
   await page.click(`.td-after[data-key="m:${M(1)}"] .tick`); await page.locator('.td-row .tick').first().click();
+  await tab('tasks');
   assert.equal(await page.textContent('#td-bulk'), 'בוצע (2)');
+  await tab('tasks');
   assert.equal(await page.$eval(`.td-after[data-key="m:${M(1)}"]`, l => l.classList.contains('sel')), true);
+  await tab('tasks');
   await page.click('#td-bulk'); await waitToast(/✓ 2 סומנו כבוצעו/);
   assert.equal(await page.locator('.td-rows > li').count(), nRows - 2);
   const m1 = await meeting(M(1)); assert.ok(m1.done_at && m1.call_id, 'the meeting is closed with a "פגישה" line');
@@ -94,10 +107,12 @@ try {
   await toastAct('ביטול');
   await page.waitForFunction((n) => document.querySelectorAll('.td-rows > li').length === n, nRows);
   assert.equal((await meeting(M(1))).done_at, null, 'undo opens the meeting again');
+  await tab('tasks');
   assert.equal(await page.isDisabled('#td-bulk'), true, 'nothing ticked after it');
   ok('two ticked → "בוצע (2)" closes both at once (the meeting writes a "פגישה" line); one "ביטול" brings both back');
 
   // ── the meeting's summary with a follow-up tomorrow → a row of "היום" tomorrow, highlighted ──
+  await tab('tasks');
   await page.click(`.td-after[data-key="m:${M(1)}"] [data-msum]`);
   assert.equal(await page.textContent('#dlg h2'), 'סיכום הפגישה עם יוסי אברהם');
   assert.equal(await page.locator('#dlg input[name=sum-type]').count(), 0, 'no type to choose: it is a meeting');
@@ -105,35 +120,45 @@ try {
   await page.click('#sum-form button[type=submit]'); await waitToast(/הסיכום נשמר. פולואפ נוסף ל"היום" של יום חמישי, 3 בדצמבר/);
   const done = (await calls('meetingDone')).at(-1);
   assert.deepEqual([done.id, done.call.type, done.call.text, done.call.fu_date, done.call.fu_what], [M(1), 'פגישה', 'ראה את המחסן, רוצה הצעה', '2026-12-03', 'לשלוח הצעה']);
+  await tab('tasks');
   assert.equal(await page.locator(`.td-after[data-key="m:${M(1)}"]`).count(), 0);
   await toastAct('הצגה');
   await page.waitForFunction(() => document.querySelector('.topbar h1')?.textContent === 'למי לפנות מחר', null, { timeout: 5000 });
+  await tab('tasks');
   assert.match(await page.textContent('.td-row.fresh'), /יוסי אברהם.*לשלוח הצעה/s);
   await page.click('.td-chip-today');
   ok('meeting summary (no type chips): the follow-up becomes a row of "היום" on that day; "הצגה" opens that day with the row highlighted');
 
   // ── done without a summary, from the details; undo ──
+  await tab('tasks');
   await page.click(`.td-after[data-key="m:${M(4)}"] .td-aq`);
   assert.equal(await page.textContent('#dlg h2'), 'דוד לוי');
   assert.match(await page.textContent('#dlg .mt-big'), /יום שלישי, 1 בדצמבר · 10:00–11:00/);
   assert.equal(await page.locator('#dlg .ico-btn.wa').count(), 0, 'no reminder for a meeting that ended');
   await page.click('#md-done'); await waitToast(/הפגישה סומנה כבוצעה/);
+  await tab('tasks');
   assert.ok((await meeting(M(4))).done_at); assert.equal(await page.locator(`.td-after[data-key="m:${M(4)}"]`).count(), 0);
+  await tab('tasks');
   await toastAct('ביטול'); await page.waitForSelector(`.td-after[data-key="m:${M(4)}"]`);
   ok('"✓ בוצע בלי סיכום" from the details closes it (a line in the call log); ביטול opens it again');
 
   // ── details of a coming meeting: WhatsApp reminder, never the address to a lead; cancel + undo ──
+  await tab('meets');
   await page.click('.td-meets li.m:nth-child(3) .td-meet');
   const wa = decodeURIComponent(await page.getAttribute('#dlg .ico-btn.wa', 'href'));
   assert.match(wa, /היי דוד, מזכירה שנפגשים היום ב־15:30\./); assert.doesNotMatch(wa, /לכיש/, 'a lead: no address');
   assert.ok(await page.$('#dlg a[href*="waze.com"]'), 'Waze');
   assert.match(await page.textContent('#dlg .mt-warn'), /חופף לפגישה עם מירב כהן ב־15:00/); await shot('cal-detail');
   await page.click('#dlg [data-x]');
+  await tab('meets');
   await page.click('.td-meets li.m:nth-child(2) .td-meet');
   assert.match(decodeURIComponent(await page.getAttribute('#dlg .ico-btn.wa', 'href')), /איפה: שדרות לכיש 40/, 'an owner: with the place');
   await page.click('#md-del'); await waitToast(/הפגישה עם מירב כהן בוטלה/);
+  await tab('meets');
   assert.match(await page.textContent('.td-sec h2'), /^פגישות \(2\)$/);
+  await tab('meets');
   assert.equal(await page.locator('.td-meets .clash').count(), 0, 'no overlap left');
+  await tab('meets');
   await toastAct('ביטול'); await page.waitForFunction(() => /\(3\)/.test(document.querySelector('.td-sec h2').textContent));
   ok('details: WhatsApp reminder (a lead without the address, an owner with it), Waze, the overlap; "ביטול הפגישה" + undo');
 
@@ -259,7 +284,9 @@ try {
   await ctx.addInitScript(() => { window.PL_TEST_NO_MEET = true; });
   await page.goto(BASE + '#/'); await page.reload(); await page.waitForSelector('.td-body');
   assert.equal(await page.locator('.bottom-nav .nav-cal').count(), 0);
+  await tab('meets');
   assert.equal(await page.locator('.td-meets').count(), 0); assert.equal(await page.locator('.td-after').count(), 0);
+  await tab('tasks');
   assert.ok(await page.locator('.td-row').count() > 0);
   await page.goto(BASE + '#/cal'); await page.waitForSelector('.td-body');
   ok('without 022: no "יומן" tab and no meetings; "היום" works; #/cal goes home');

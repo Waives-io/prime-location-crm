@@ -66,10 +66,15 @@ export function teaserLines(t = {}) {
   if (size) rows.push(['שטח', size]);
   if (t.deal_kind === 'sale') rows.push(['סוג עסקה', `מכירה${t.sale_price ? ' | ' + money(t.sale_price) : ''}`]);
   if (t.deal_kind === 'rent') rows.push(['סוג עסקה', `השכרה${t.monthly_rent ? ' | ' + money(t.monthly_rent) + ' לחודש' : ''}`]);
+  if (t.deal_kind === 'both') {   // 028: for sale or for rent, each with its price
+    rows.push(['סוג עסקה', 'מכירה או השכרה']);
+    if (t.sale_price) rows.push(['מחיר מכירה', money(t.sale_price)]);
+    if (t.monthly_rent) rows.push(['שכירות', money(t.monthly_rent) + ' לחודש']);
+  }
   return rows;
 }
 
-export async function buildAgreementPdf({ pdfLib, fontkit, fonts, signaturePng, office, agreementNo, title, body, teaser, address, signer, audit, kind }) {
+export async function buildAgreementPdf({ pdfLib, fontkit, fonts, signaturePng, office, agreementNo, title, body, teaser, address, signer, audit, kind, items }) {
   const coop = kind === 'broker_coop';
   const { PDFDocument, rgb } = pdfLib;
   const doc = await PDFDocument.create();
@@ -109,10 +114,20 @@ export async function buildAgreementPdf({ pdfLib, fontkit, fonts, signaturePng, 
   right(title, { font: head, size: 16 }); y -= 20;
   right(`מספר הסכם: ${agreementNo}`, { size: 11.5 }); y -= 18;
 
-  heading('פרטי הנכס');
-  for (const [k, v] of teaserLines(teaser)) kv(k, v);
-  if (teaser?.teaser_text) kv('תיאור', teaser.teaser_text);
-  kv('כתובת הנכס', address || '—');
+  const list = Array.isArray(items) && items.length > 1 ? items : null;
+  if (list) {   // a lead's order on several properties (028): each one numbered, with its address
+    heading(`פרטי הנכסים (${list.length})`);
+    list.forEach((x, i) => {
+      need(30); y -= 2; right(`נכס ${i + 1}`, { font: bold, size: 11 }); y -= 16;
+      for (const [k, v] of teaserLines(x.teaser)) kv(k, v);
+      kv('כתובת הנכס', x.address || '—'); y -= 6;
+    });
+  } else {
+    heading('פרטי הנכס');
+    for (const [k, v] of teaserLines(teaser)) kv(k, v);
+    if (teaser?.teaser_text) kv('תיאור', teaser.teaser_text);
+    kv('כתובת הנכס', address || '—');
+  }
 
   heading(coop ? 'נוסח ההסכם' : 'נוסח ההזמנה');
   String(body || '').split(/\n+/).forEach(p => para(p, { size: 10, gap: 5 }));
@@ -243,8 +258,9 @@ export async function buildOwnerPdf({ pdfLib, fontkit, fonts, signaturePng, offi
   const details = () => {
     box('פרטי לקוח', [['שם לקוח', signer.full_name, 0.25], ['ת.ז. / ח.פ.', signer.id_number, 0.2], ['כתובת', signer.home_address, 0.35], ['טלפון', signer.phone, 0.2]]);
     const money = (n) => n == null || n === '' ? '-' : '₪ ' + Math.round(Number(n)).toLocaleString('en-US');
-    box('פרטי הנכס', [['כתובת', address, 0.5], ['מחיר מכירה מבוקש', teaser?.deal_kind === 'sale' ? money(teaser.sale_price) : '-', 0.25],
-      ['מחיר שכירות מבוקש', teaser?.deal_kind === 'rent' ? money(teaser.monthly_rent) : '-', 0.25]]);
+    const k = teaser?.deal_kind;   // 'both' (028): both prices
+    box('פרטי הנכס', [['כתובת', address, 0.5], ['מחיר מכירה מבוקש', k === 'sale' || k === 'both' ? money(teaser.sale_price) : '-', 0.25],
+      ['מחיר שכירות מבוקש', k === 'rent' || k === 'both' ? money(teaser.monthly_rent) : '-', 0.25]]);
   };
   const SIG_H = 92, FOOT = 50;
   const paragraphs = (lines, pageTitle) => {

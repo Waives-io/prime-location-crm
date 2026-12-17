@@ -149,5 +149,16 @@ try {
   assert.deepEqual(Match.all([lead()], low, { ...S, colors: { green: 75, yellow: 20 } }, text).map(x => x.owner.id), ['X'], 'the line follows the yellow setting');
   ok('score below the yellow line (50) → not listed, unless "במו״מ"');
 
+  // 028: a property for sale AND rent
+  const both = (x = {}) => owner({ deal_kind: 'both', asking_price: 3000000, asking_rent: 25000, ...x });
+  assert.equal(Match.score(lead(), both(), S, text).status, 'ok', 'a renter sees it');
+  assert.equal(Match.score(lead({ need_ids: ['n2'] }), both(), S, text).status, 'ok', 'a buyer sees it');
+  const bud = (need) => Match.score(lead({ need_ids: need }), both(), S, text).parts.find(p => p.key === 'budget');
+  assert.equal(bud(['n2']).value, 1, 'a buyer: the budget against the sale price');
+  assert.equal(bud(['n1']).value, null, 'a renter only: as a rent (not compared yet)');
+  const yl = Match.score(lead({ need_ids: ['n3'] }), both({ is_rented: true, yield_pct: 6 }), S, text).parts.find(p => p.key === 'yield');
+  assert.equal(yl.value, 1, 'an investor: a rented "both" property counts');
+  ok('028 "both": seen by renters and buyers; budget against the sale price for a buyer, left out for a renter; yield counts');
+
   console.log(`\nMatch engine passed: ${pass}`);
 } catch (e) { console.error('\n✗ FAILED:', e.message); process.exitCode = 1; }

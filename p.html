@@ -85,15 +85,16 @@ function message(text, office) {
 }
 
 function show(d) {
-  const p = d.property || {}, rent = p.deal_kind === 'rent';
+  const p = d.property || {}, rent = p.deal_kind === 'rent', both = p.deal_kind === 'both';   // both (028): sale and rent
   const size = [p.built_sqm ? `<bdi class="num">${num(p.built_sqm)}</bdi> מ״ר בנוי` : '', p.plot_sqm ? `<bdi class="num">${num(p.plot_sqm)}</bdi> מ״ר מגרש` : ''].filter(Boolean).join(' · ');
-  const deal = rent ? 'להשכרה' : p.deal_kind === 'sale' ? 'למכירה' : '';
+  const deal = both ? 'למכירה או להשכרה' : rent ? 'להשכרה' : p.deal_kind === 'sale' ? 'למכירה' : '';
   document.title = `פריים לוקיישן · ${[p.purpose, deal].filter(Boolean).join(' ')}`;
   app.innerHTML = `${d.photos?.length ? `<div class="gallery" id="gallery">${d.photos.map((u, i) => `<img src="${esc(u)}" alt="תמונה ${i + 1} של הנכס" loading="${i ? 'lazy' : 'eager'}">`).join('')}</div>
       ${d.photos.length > 1 ? `<div class="dots" aria-hidden="true">${d.photos.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}` : ''}
     <h1>${esc([p.purpose, deal].filter(Boolean).join(' '))}</h1>
     ${p.price ? `<p class="price"><bdi class="num" dir="ltr">${money(p.price)}</bdi>${rent ? ' לחודש' : ''}</p>` : ''}
-    <dl class="facts">${p.purpose ? `<dt>ייעוד</dt><dd>${esc(p.purpose)}</dd>` : ''}${size ? `<dt>שטח</dt><dd>${size}</dd>` : ''}${deal ? `<dt>סוג עסקה</dt><dd>${rent ? 'השכרה' : 'מכירה'}</dd>` : ''}</dl>
+    ${both && p.rent_price ? `<p class="price"><bdi class="num" dir="ltr">${money(p.rent_price)}</bdi> לחודש</p>` : ''}
+    <dl class="facts">${p.purpose ? `<dt>ייעוד</dt><dd>${esc(p.purpose)}</dd>` : ''}${size ? `<dt>שטח</dt><dd>${size}</dd>` : ''}${deal ? `<dt>סוג עסקה</dt><dd>${both ? 'מכירה או השכרה' : rent ? 'השכרה' : 'מכירה'}</dd>` : ''}</dl>
     <p class="more">לפרטים נוספים ולתיאום ביקור, דברו איתנו</p>`;
   contact(d.office);
   const g = $('#gallery'), dots = [...document.querySelectorAll('.dots span')];

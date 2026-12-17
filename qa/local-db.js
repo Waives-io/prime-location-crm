@@ -80,8 +80,20 @@
       return { signing: db.signing.map(r => ({ ...clone(r), contact: clone(db.contacts.find(c => c.id === r.contact_id)) })),
         notifications: clone([...db.notifications].sort((a, b) => b.created_at.localeCompare(a.created_at))) }; },
     async createSigning(p) { await delay(); this.calls.push({ signing: clone(p) });
-      const deal = db.owner.find(d => d.id === p.owner_deal_id); if (!deal) throw new Error('deal not found');
+      // 028: a lead's order on several properties (owner_deal_ids), a property for sale AND rent ('both': two fees)
+      const ids = Array.isArray(p.owner_deal_ids) ? p.owner_deal_ids : null;
+      if (ids && (!ids.length || ids.length > 20 || new Set(ids).size !== ids.length || !p.lead_id)) throw new Error('owner_deal_ids');
+      const deal = db.owner.find(d => d.id === (ids ? ids[0] : p.owner_deal_id)); if (!deal) throw new Error('deal not found');
       const kind = p.kind || 'client_order', coop = kind === 'broker_coop', own = kind === 'owner_order';
+      const both = (d) => d.deal_kind === 'both';
+      const sale = (d) => d.deal_kind === 'sale' || both(d) ? d.asking_price : null, rent = (d) => d.deal_kind === 'rent' ? d.asking_price : both(d) ? d.asking_rent : null;
+      if (own && both(deal)) { if (!(p.fee_sale > 0 && p.fee_sale <= 100 && p.fee_rent > 0 && p.fee_rent <= 12)) throw new Error('יש למלא דמי תיווך למכירה ולהשכרה'); p = { ...p, fee_value: p.fee_sale }; }
+      const props = ids ? ids.map(x => db.owner.find(d => d.id === x)) : [deal];
+      if (props.some(d => !d || (ids && ids.length > 1 && d.status !== 'active'))) throw new Error('אחד הנכסים כבר לא פעיל');
+      const hasS = props.some(d => d.deal_kind !== 'rent'), hasR = props.some(d => d.deal_kind !== 'sale');
+      if (ids && ((hasS && !(p.fee_sale > 0)) || (hasR && !(p.fee_rent > 0)))) throw new Error('יש למלא דמי תיווך');
+      const optVal = (oid) => db.options.find(o => o.id === oid)?.value || null;
+      const teaserOf = (d) => ({ purpose: optVal(d.purpose_id), built_sqm: d.built_sqm, plot_sqm: d.plot_sqm, deal_kind: d.deal_kind, sale_price: sale(d), monthly_rent: rent(d) });
       if (coop && !['shared', 'each_side', 'referral'].includes(p.coop_type)) throw new Error('coop_type required');
       if (own && !(p.fee_value > 0 && p.fee_value <= 100)) throw new Error('יש למלא דמי תיווך');
       if (own && deal.deal_kind === 'rent' && p.fee_value > 12) throw new Error('דמי תיווך בהשכרה: עד 12 חודשי שכירות');
@@ -118,11 +130,14 @@
         status: 'sent', sent_at: now(), first_opened_at: null, signed_at: null, expires_at: new Date(Date.now() + 14 * 864e5).toISOString(),
         signer_full_name: null, signer_id_number: null, signer_license: null, pdf_path: null, fee_value: own ? p.fee_value : null, address_snapshot: deal.address,
         excl_months: em, excl_start: em > 0 ? p.excl_start : null,
-        teaser_snapshot: { purpose, built_sqm: deal.built_sqm, plot_sqm: deal.plot_sqm, deal_kind: deal.deal_kind, teaser_text: own ? null : p.teaser_text,
-          sale_price: deal.deal_kind === 'sale' ? (own ? p.price : deal.asking_price) : null, monthly_rent: deal.deal_kind === 'rent' ? (own ? p.price : deal.asking_price) : null } };
+        teaser_snapshot: { ...teaserOf(deal), teaser_text: own ? null : p.teaser_text,
+          ...(own ? { sale_price: ['sale', 'both'].includes(deal.deal_kind) ? p.price : null, monthly_rent: both(deal) ? p.rent_price || rent(deal) : deal.deal_kind === 'rent' ? p.price : null } : {}) },
+        fee_sale: own ? (both(deal) ? p.fee_sale : null) : kind === 'client_order' && hasS ? p.fee_sale ?? null : null,
+        fee_rent: own ? (both(deal) ? p.fee_rent : null) : kind === 'client_order' && hasR ? p.fee_rent ?? null : null,
+        items: ids && ids.length > 1 ? props.map(d => ({ owner_deal_id: d.id, address: d.address, teaser: teaserOf(d) })) : null };
       db.signing.push(r);
-      db.notifications.push({ id: id(), type: 'signing_sent', title: `נוצר קישור להחתמה עבור ${c.name}`, body: null,
-        link: `#/m/owner/${deal.id}`, signing_request_id: r.id, read_at: null, created_at: now() });
+      db.notifications.push({ id: id(), type: 'signing_sent', title: `נוצר קישור להחתמה עבור ${c.name}`, body: r.items ? `${r.items.length} נכסים` : null,
+        link: r.items ? `#/m/lead/${lead.id}` : `#/m/owner/${deal.id}`, signing_request_id: r.id, read_at: null, created_at: now() });
       return { id: r.id, token: r.token, agreement_no: r.agreement_no, contact_id: c.id, lead_id: lead?.id || null, draft_created: draft }; },
     // shares (014_owner_share.sql semantics: photos must belong to the property; a new phone → a draft lead)
     async loadShares() { await delay(); return clone([...db.shares].sort((a, b) => b.created_at.localeCompare(a.created_at))); },

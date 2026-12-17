@@ -34,6 +34,12 @@ function decodeSignature(dataUrl, b64decode) {
 }
 
 const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+// only these teaser fields ever leave the server (never an address, an owner or Leah's notes)
+const pickTeaser = (t) => { const { purpose, built_sqm, plot_sqm, deal_kind, sale_price, monthly_rent, teaser_text } = t || {};
+  return { purpose, built_sqm, plot_sqm, deal_kind, sale_price, monthly_rent, teaser_text }; };
+// a lead's order on several properties (028): the list, with each address only once signed
+const pickItems = (items, withAddress) => Array.isArray(items) && items.length > 1
+  ? { items: items.map(x => ({ teaser: pickTeaser(x?.teaser), ...(withAddress ? { address: x?.address || null } : {}) })) } : {};
 
 /**
  * deps: {
@@ -67,10 +73,10 @@ export async function handle(req, deps) {
         if (!/^[A-Za-z0-9_-]{40,60}$/.test(s)) return json({ state: 'not_found' }, 404);
         const r = await deps.rpc('share_public_get', { p_token: s });
         if (r.state !== 'open') return json({ state: r.state, office: r.office }, r.state === 'not_found' ? 404 : 410);
-        const { purpose, built_sqm, plot_sqm, deal_kind, price } = r.property || {};
+        const { purpose, built_sqm, plot_sqm, deal_kind, price, rent_price } = r.property || {};
         const photos = [];
         for (const p of (r.photos || []).slice(0, 5)) { try { photos.push(await deps.signedUrl(PHOTOS, p, 3600, { download: false })); } catch (e) { console.error(e); } }
-        return json({ state: 'open', office: r.office, property: { purpose, built_sqm, plot_sqm, deal_kind, price }, photos });
+        return json({ state: 'open', office: r.office, property: { purpose, built_sqm, plot_sqm, deal_kind, price, rent_price }, photos });
       }
       const t = params.get('t') || '';
       if (!/^[A-Za-z0-9_-]{40,60}$/.test(t)) return json({ state: 'not_found' }, 404);
@@ -78,10 +84,9 @@ export async function handle(req, deps) {
       if (r.state === 'signed') return json(await signedBody(r, deps));
       if (r.state !== 'open') return json({ state: r.state, office: r.office }, r.state === 'not_found' ? 404 : 410);
       // only these fields leave the server before a signature
-      const { purpose, built_sqm, plot_sqm, deal_kind, sale_price, monthly_rent, teaser_text } = r.teaser || {};
       const owner = r.kind === 'owner_order';   // the owner signs on his own property: address and his own details are his
       return json({ state: 'open', kind: r.kind, office: r.office, agreement_no: r.agreement_no, title: r.title, body: r.body,
-        teaser: { purpose, built_sqm, plot_sqm, deal_kind, sale_price, monthly_rent, teaser_text },
+        teaser: pickTeaser(r.teaser), ...(owner ? {} : pickItems(r.items, false)),
         ...(owner ? { address: r.address, signer: r.signer } : {}) });
     }
 
@@ -121,6 +126,7 @@ export async function handle(req, deps) {
         pdfLib: deps.pdfLib, fontkit: deps.fontkit, fonts: deps.fonts, signaturePng: sig,
         office: { office_name: t.office_name, broker_name: t.broker_name, broker_license: t.broker_license, phone: begin.office_phone || null },
         agreementNo: r.agreement_no, title: begin.title ?? t.title, body: begin.body ?? t.body, teaser: r.teaser_snapshot, address: r.address_snapshot, kind: r.kind,
+        items: Array.isArray(r.items) && r.items.length > 1 ? r.items : null,
         signer: { full_name, id_number: id_number.padStart(9, '0'), home_address, license: coop ? license : null, phone: begin.contact?.phone || null },
         audit: { sent_at: r.sent_at, opened_at: r.first_opened_at || begin.now, signed_at: signedAt.toISOString(), ip, ua,
                  template_version: r.template_version, request_id: r.id },
@@ -148,7 +154,7 @@ export async function handle(req, deps) {
       // tell Leah (email with the PDF + WhatsApp); never delays or breaks the client's answer
       const job = notifyLeah({ requestId: r.id, pdf, deps }).catch(e => console.error('notify', e));
       if (deps.background) deps.background(job); else await job;
-      return json({ state: 'signed', agreement_no: r.agreement_no, address: done.address, kind: r.kind,
+      return json({ state: 'signed', agreement_no: r.agreement_no, address: done.address, kind: r.kind, ...pickItems(done.items, true),
         pdf_url: await deps.signedUrl(BUCKET, done.pdf_path, 600), office: begin.template && { broker_name: t.broker_name } });
     }
     return json({ state: 'method' }, 405);
@@ -159,6 +165,6 @@ export async function handle(req, deps) {
 }
 
 async function signedBody(r, deps) {
-  return { state: 'signed', kind: r.kind, agreement_no: r.agreement_no, address: r.address, office: r.office,
+  return { state: 'signed', kind: r.kind, agreement_no: r.agreement_no, address: r.address, office: r.office, ...pickItems(r.items, true),
     pdf_url: r.pdf_path ? await deps.signedUrl(BUCKET, r.pdf_path, 600) : null };
 }

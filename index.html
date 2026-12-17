@@ -542,7 +542,21 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 .os-fee{display:grid;grid-template-columns:minmax(96px,140px) minmax(0,1fr);align-items:center;gap:10px}
 .os-fee .input{width:100%;min-width:0}
 .os-fee span{font-weight:700;line-height:1.3}
-.os-line{margin:0 0 16px;border-inline-start:4px solid var(--yellow);background:#FFFBE0;font-weight:700;line-height:1.5}
+.os-line{margin:0 0 16px;border-inline-start:4px solid var(--yellow);background:#FFFBE0;font-weight:700;line-height:1.5;white-space:pre-line}
+.m-side{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0}
+.m-tick{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-weight:700;font-size:.88rem;cursor:pointer}
+.m-tick input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.m-tick:has(input:checked){background:var(--yellow)}
+.m-tick:has(input:disabled){opacity:.45;cursor:default}
+.m-tick:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.match-row.picked{outline:3px solid var(--yellow);outline-offset:2px}
+.m-signed{background:var(--ink);color:#fff;margin-inline-end:6px}
+.m-pick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.m-pick-head .hint{margin:0}
+.m-pick-head .link{flex:none;min-height:44px}
+.m-section.picking{padding-bottom:84px}
+.mss-props{margin:0 0 16px;padding-inline-start:22px;display:grid;gap:8px}.mss-props li{line-height:1.4}.mss-props .meta{display:block}
+.os-kb{border:2px solid var(--ink);border-radius:14px;padding:4px 12px 0;margin:0 0 14px;min-width:0}
+.os-kb legend{font:700 1rem var(--font-head);padding:0 6px}
 .sh-photos-f{border:0;padding:0;margin:0 0 16px;min-width:0}
 .sh-photos-f legend{padding:0;margin-bottom:9px;font-weight:700}
 .sh-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:8px}
@@ -1185,7 +1199,7 @@ function supabaseDB() {
     // signing: requests + notifications (read with RLS); every change goes through an RPC
     async loadSigning() {
       const [reqs, notes] = await Promise.all([
-        sb.from('signing_requests').select('id, token, agreement_no, kind, coop_type, coop_notes, owner_deal_id, contact_id, lead_deal_id, status, sent_at, first_opened_at, signed_at, expires_at, signer_full_name, signer_id_number, signer_license, pdf_path, teaser_snapshot, fee_value, address_snapshot, excl_months, excl_start, contact:contacts(name, phone, entity_type)').order('sent_at', { ascending: false }),
+        sb.from('signing_requests').select('id, token, agreement_no, kind, coop_type, coop_notes, owner_deal_id, contact_id, lead_deal_id, status, sent_at, first_opened_at, signed_at, expires_at, signer_full_name, signer_id_number, signer_license, pdf_path, teaser_snapshot, fee_value, fee_sale, fee_rent, items, address_snapshot, excl_months, excl_start, contact:contacts(name, phone, entity_type)').order('sent_at', { ascending: false }),
         sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(200),
       ]);
       return { signing: must(reqs), notifications: must(notes) };
@@ -1715,7 +1729,7 @@ function rowView(r) {
     : r.kind === 'bday' ? 'ברכה מוכנה לוואטסאפ'
     : r.kind === 'deadline' ? esc(leadShort(r.deal) || 'הדדליין של המתעניין')
     : r.kind === 'excl' ? `סוף הבלעדיות על ${esc(r.deal.address || 'הנכס')}`
-    : r.kind === 'sign' ? `${esc(kindLabel(r.req))} מחכה לחתימה מ־<bdi class="num">${dm(r.date)}</bdi>`
+    : r.kind === 'sign' ? `${esc(kindLabel(r.req))}${reqItems(r.req) ? ` על ${reqItems(r.req).length} נכסים` : ''} מחכה לחתימה מ־<bdi class="num">${dm(r.date)}</bdi>`
     : r.kind === 'match' ? `נכס חדש מתאים: <b>${esc(ownerShort(r.match.owner) || r.match.owner.address || 'נכס')}</b> (<bdi class="num">${r.match.score}%</bdi>)${r.more ? ` ועוד ${r.more}` : ''}`
     : r.kind === 'share' ? `עוד לא פתח/ה את הנכס ששלחת${r.keys.length > 1 ? ` (${r.keys.length} נכסים)` : ''}`
     : r.last ? `אין קשר מאז <bdi class="num">${dm(r.last)}</bdi>` : 'עוד לא נרשם קשר';
@@ -2526,9 +2540,19 @@ function dealSearchText(d) {
   const c = d.contact || {};
   return [c.name, c.company_name, c.company_number, c.broker_license, c.email, c.phone, (c.phone || '').replace(/\D/g, ''), c.phone2, (c.phone2 || '').replace(/\D/g, ''), d.address, d.project_name].join(' ').toLowerCase();
 }
+// a property is for sale, for rent, or both (028). Both: asking_price is the sale price and asking_rent the monthly rent;
+// rent only: asking_price is the monthly rent (as before 028)
+const KIND_TEXT = { sale: 'מכירה', rent: 'השכרה', both: 'מכירה + השכרה' };
+const kindText = (k) => KIND_TEXT[k] || '';
+const kindSet = (k) => new Set(k === 'both' ? ['sale', 'rent'] : k ? [k] : []);
+const salePrice = (d) => d.deal_kind === 'sale' || d.deal_kind === 'both' ? d.asking_price : null;
+const rentPrice = (d) => d.deal_kind === 'rent' ? d.asking_price : d.deal_kind === 'both' ? d.asking_rent : null;
+// "₪ 2,100,000 · ₪ 9,500 לחודש": every price the property has, for cards and WhatsApp texts
+const priceText = (d, money = fmt.money) => [has(salePrice(d)) ? money(salePrice(d)) : '', has(rentPrice(d)) ? `${money(rentPrice(d))} לחודש` : '']
+  .filter(Boolean).join(' · ') || (has(d.asking_price) ? money(d.asking_price) : '');
 function rowSummary(module, d) {
   if (module === 'lead') return [needText(d), purposeText(d), leadSize(d)];
-  return [d.deal_kind === 'rent' ? 'השכרה' : d.deal_kind === 'sale' ? 'מכירה' : '', purposeText(d), fmt.size(d.built_sqm, 'sqm')];
+  return [kindText(d.deal_kind), purposeText(d), fmt.size(d.built_sqm, 'sqm')];
 }
 const dealDate = (module, d) => module === 'lead' ? d.lead_date : String(d.created_at).slice(0, 10);
 const byDate = (module) => (a, b) => (dealDate(module, b) + b.created_at).localeCompare(dealDate(module, a) + a.created_at);
@@ -2645,19 +2669,23 @@ function matchList({ lead, owner, showDismissed = false } = {}) {
   const leads = lead ? [lead] : activeDeals('lead'), owners = owner ? [owner] : activeDeals('owner');
   return Match.all(leads, owners, matchSettings(), optText, { dismissed: showDismissed ? recentDismissedSet() : dismissedSet(), showDismissed, progress: progressMap() });
 }
-const ownerShort = (o) => [purposeText(o), o.built_sqm ? `${fmt.num(o.built_sqm)} מ״ר` : '', o.deal_kind === 'rent' ? 'השכרה' : o.deal_kind === 'sale' ? 'מכירה' : ''].filter(Boolean).join(' · ');
+const ownerShort = (o) => [purposeText(o), o.built_sqm ? `${fmt.num(o.built_sqm)} מ״ר` : '', kindText(o.deal_kind)].filter(Boolean).join(' · ');
 const leadShort = (l) => [purposeText(l), leadSize(l)].filter(Boolean).join(' · ');
 // WhatsApp to the lead about the property: no address (it is sent only after a brokerage order is signed)
 function matchWaText(l, o) {
-  const price = has(o.asking_price) ? `, ${fmt.money(o.asking_price)}${o.deal_kind === 'rent' ? ' לחודש' : ''}` : '';
+  const p = priceText(o), price = p ? `, ${p}` : '';
   return `היי ${firstName(l.contact?.name)}, יש לי נכס שיכול להתאים לך: ${ownerShort(o)}${price}.\nרוצה לשמוע עוד?\n\nליאה ארז, פריים לוקיישן`;
 }
-function matchRowHTML(m, { show = 'both' } = {}) {
+// pick: on a lead's card, a tick to put the property in one brokerage order with the others ticked (028)
+function matchRowHTML(m, { show = 'both', pick = null } = {}) {
   const { lead: l, owner: o } = m;
   const b = Match.band(m.score, S.data?.matchSettings);
-  return `<li class="match-row ${b ? `score-${{ green: 'high', yellow: 'mid', orange: 'low' }[b]}` : 'score-none'}${m.partial ? ' is-partial' : ''}${m.inProgress ? ' in-progress' : ''}" data-band="${b || 'none'}" data-key="${m.key}">
-    <button type="button" class="match-score" data-a="why" aria-label="ציון ${m.score}, למה ההתאמה הזו?"><strong class="num">${m.score ?? '—'}</strong>${m.partial ? '<small>מידע חלקי</small>' : ''}</button>
+  const score = `<button type="button" class="match-score" data-a="why" aria-label="ציון ${m.score}, למה ההתאמה הזו?"><strong class="num">${m.score ?? '—'}</strong>${m.partial ? '<small>מידע חלקי</small>' : ''}</button>`;
+  return `<li class="match-row ${b ? `score-${{ green: 'high', yellow: 'mid', orange: 'low' }[b]}` : 'score-none'}${m.partial ? ' is-partial' : ''}${m.inProgress ? ' in-progress' : ''}${pick?.on ? ' picked' : ''}" data-band="${b || 'none'}" data-key="${m.key}">
+    ${pick ? `<div class="m-side">${score}<label class="m-tick"><input type="checkbox" data-pick="${o.id}" ${pick.on ? 'checked' : ''} ${pick.signed ? 'disabled' : ''}
+      aria-label="סימון להחתמה: ${esc(ownerShort(o))}"><span>סימון</span></label></div>` : score}
     <div class="match-body">
+      ${pick?.signed ? '<span class="chip m-signed">נחתם</span>' : ''}
       ${m.inProgress ? `<span class="m-progress">במו״מ מ־<bdi class="num">${dayMonth(m.since)}</bdi></span>` : ''}
       ${m.dismissed ? `<span class="m-progress m-dis">נדחתה${m.dismissed.at ? ` ב־<bdi class="num">${dayMonth(m.dismissed.at)}</bdi>` : ''}${m.dismissed.reason ? ` · ${esc(m.dismissed.reason)}` : ' · בלי סיבה'}</span>` : ''}
       ${show !== 'owner' ? `<a class="match-who" href="#/m/lead/${l.id}"><span class="name">${esc(l.contact?.name)}</span> <span class="meta">${esc(leadShort(l))}</span></a>` : ''}
@@ -2773,13 +2801,28 @@ function matchesView(r) {
   };
   return { html, mount };
 }
+// ticking matches on a lead's card → one brokerage order on all of them, signed once (028). Kept while the card is open.
+const Pick = { lead: null, ids: new Set() };
+const MAX_PICK = 20;   // the server's limit for one order
+const pickOn = (module, d) => FEATURES.signing && module === 'lead' && d.status === 'active' && !d.is_draft && !!d.contact?.phone;
+// the properties this lead already signed a brokerage order on
+const signedFor = (lead) => new Set(signings().filter(r => r.kind === 'client_order' && r.status === 'signed' && r.lead_deal_id === lead.id).flatMap(reqDealIds));
+const pickBarText = (n) => n > 1 ? `החתמת מתעניין על ${n} נכסים` : 'החתמת מתעניין';
 // "התאמות" tab of a lead / owner card: the whole list (a tab has the room; the matches screen keeps its filters)
 function matchPaneHTML(module, d, list) {
+  const picking = pickOn(module, d) && list.length > 0, signed = picking ? signedFor(d) : new Set();
+  if (Pick.lead !== d.id) { Pick.lead = d.id; Pick.ids = new Set(); }
+  const ids = new Set(list.map(m => m.owner.id));
+  Pick.ids.forEach(id => { if (!ids.has(id) || signed.has(id)) Pick.ids.delete(id); });   // gone from the list, or signed meanwhile
   const body = d.is_draft ? '<p class="hint">טיוטה: אחרי שתשלימי את הפרטים יופיעו כאן התאמות.</p>'
     : d.status !== 'active' ? '<p class="hint">העסקה בארכיון, אין לה התאמות.</p>'
-    : list.length ? `<ul class="match-list" id="m-card">${list.map(m => matchRowHTML(m, { show: module === 'lead' ? 'owner' : 'lead' })).join('')}</ul>`
+    : list.length ? `${picking ? `<div class="m-pick-head"><p class="hint">מסמני את הנכסים שרוצים להחתים עליהם, והמתעניין מקבל מסמך אחד.</p>
+        <button type="button" class="link" id="m-all">${Pick.ids.size ? 'ניקוי הסימון' : 'סימון הכול'}</button></div>` : ''}
+      <ul class="match-list" id="m-card">${list.map(m => matchRowHTML(m, { show: module === 'lead' ? 'owner' : 'lead',
+        pick: picking ? { on: Pick.ids.has(m.owner.id), signed: signed.has(m.owner.id) } : null })).join('')}</ul>
+      ${picking ? `<div class="sticky-save m-signbar" id="m-signbar" ${Pick.ids.size ? '' : 'hidden'}><button type="button" class="btn primary block" id="m-sign">${pickBarText(Pick.ids.size)}</button></div>` : ''}`
     : emptyMatchHint(module, d);
-  return `<section class="m-section" id="matches" aria-label="התאמות">${body}</section>`;
+  return `<section class="m-section${picking && Pick.ids.size ? ' picking' : ''}" id="matches" aria-label="התאמות">${body}</section>`;
 }
 function emptyMatchHint(module, d) {
   const miss = Match.ownMissing(d, module, optText);
@@ -2790,6 +2833,67 @@ function emptyMatchHint(module, d) {
 function mountMatchSection(module, d) {
   const ul = $('#m-card'); if (!ul) return;
   mountMatchList(ul, () => matchList(module === 'lead' ? { lead: d } : { owner: d }), () => render());
+  if (!$('#m-signbar')) return;
+  // ticking never re-draws the list: the screen stays where it is
+  const sync = () => { const n = Pick.ids.size;
+    $('#m-signbar').hidden = !n; $('#m-sign').textContent = pickBarText(n);
+    $('#m-all').textContent = n ? 'ניקוי הסימון' : 'סימון הכול'; $('#matches').classList.toggle('picking', n > 0); };
+  const set = (box, on) => { box.checked = on; on ? Pick.ids.add(box.dataset.pick) : Pick.ids.delete(box.dataset.pick); box.closest('.match-row').classList.toggle('picked', on); };
+  ul.addEventListener('change', (e) => { const x = e.target.closest('[data-pick]'); if (x) { set(x, x.checked); sync(); } });
+  $('#m-all').onclick = () => { const on = !Pick.ids.size; $$('[data-pick]:not(:disabled)', ul).forEach(x => set(x, on)); sync(); };
+  $('#m-sign').onclick = () => multiSignDialog(d, [...Pick.ids].map(id => findDeal('owner', id)).filter(Boolean));
+}
+
+// "החתמת מתעניין על N נכסים": one brokerage order, one signature, no address before it is signed.
+// One fee for all the properties for sale (%) and one for all those for rent (months); a property for both has the two (028)
+function multiSignDialog(l, props) {
+  if (!props.length) return;
+  const dlg = $('#dlg'); dlg.oninput = null;
+  const c = l.contact || {}, n = props.length;
+  const hasS = props.some(o => o.deal_kind !== 'rent'), hasR = props.some(o => o.deal_kind !== 'sale');   // no kind yet: both
+  dlg.innerHTML = `<form id="mss-form" novalidate><h2>החתמת מתעניין: ${n > 1 ? `<bdi class="num">${n}</bdi> נכסים` : 'נכס אחד'}</h2>
+    <div class="sg-chosen"><div><strong>${esc(c.name)}</strong><div class="meta">${fmt.ltr(c.phone)}</div></div></div>
+    <p class="hint">מסמך אחד, חתימה אחת. בלי כתובות: הן יוצגו למתעניין רק אחרי החתימה.</p>
+    <ol class="mss-props">${props.map(o => `<li><strong>${esc(ownerShort(o))}</strong>${priceText(o) ? `<span class="meta">${priceText(o, (n) => fmt.ltr(fmt.money(n)))}</span>` : ''}</li>`).join('')}</ol>
+    ${hasS ? feeField('mss_fs', n > 1 ? 'דמי תיווך על הנכסים למכירה' : 'דמי תיווך אם יקנה', '% מהמחיר', 2) : ''}
+    ${hasR ? feeField('mss_fr', n > 1 ? 'דמי תיווך על הנכסים להשכרה' : 'דמי תיווך אם ישכור', 'חודשי שכירות', 1) : ''}
+    ${props.some(o => o.deal_kind === 'both') ? '<p class="hint">נכס שהוא גם למכירה וגם להשכרה: במסמך מופיעים שני הסעיפים, לפי העסקה שתיסגר.</p>' : ''}
+    <p class="note os-line" id="mss-line"></p>
+    <p class="err" id="mss-form-err" aria-live="polite"></p>
+    <div class="stack"><button class="btn primary" type="submit" id="mss-send">${icon('wa')}שליחה בוואטסאפ</button>
+      <button class="link" type="button" id="mss-cancel">ביטול</button></div></form>`;
+  const fees = [hasS && ['mss_fs', true], hasR && ['mss_fr', false]].filter(Boolean);
+  const val = (id, s) => { const v = parseNum($(`#${id}`).value); return v != null && v > 0 && v <= (s ? 100 : 12) ? v : null; };
+  const setErr = (id, m) => { $(`#${id}-err`).textContent = m; dlg.querySelector(`[data-field=${id}]`)?.classList.toggle('invalid', !!m); return !m; };
+  const line = () => { $('#mss-line').textContent = `כך זה ייכתב במסמך:\n${fees.map(([id, s]) => `• ${feeLine(s, val(id, s), s ? 'בקניה' : 'בהשכרה')}`).join('\n')}`; };
+  // once an error shows, it is checked on every key and clears as soon as the value is fine
+  fees.forEach(([id, s]) => $(`#${id}`).addEventListener('input', () => { line(); if (val(id, s)) setErr(id, ''); }));
+  line();
+  $('#mss-cancel').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  $('#mss-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const ok = fees.map(([id, s]) => setErr(id, val(id, s) ? '' : s ? 'אחוז בין 0.5 ל־100' : 'בין חצי חודש ל־12 חודשים'));
+    if (ok.includes(false)) { dlg.querySelector('.invalid input')?.focus(); return; }
+    if (n > MAX_PICK) { $('#mss-form-err').textContent = `אפשר עד ${MAX_PICK} נכסים בהזמנה אחת. הסירי חלק מהסימונים.`; return; }
+    const btn = $('#mss-send'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> יוצרת קישור…'; $('#mss-form-err').textContent = '';
+    try {
+      await openWaLater(async () => {
+        const res = await DB.createSigning({ kind: 'client_order', lead_id: l.id, owner_deal_ids: props.map(o => o.id),
+          fee_sale: hasS ? val('mss_fs', true) : null, fee_rent: hasR ? val('mss_fr', false) : null });
+        return Phone.wa(c.phone) + '?text=' + encodeURIComponent(signWaText(c.name, teaserOf(props[0]), `${SIGN_PAGE}?t=${res.token}`, n));
+      });
+      Object.assign(S.data, await DB.loadSigning());
+      Pick.ids.clear(); dlg.close();
+      toast(`הקישור נוצר ונפתח וואטסאפ ל${firstName(c.name)}, בלי כתובות. אם ההודעה לא נשלחה: חתימות ← "שליחה שוב".`);
+      render();
+    } catch (ex) {
+      console.error(ex);
+      $('#mss-form-err').textContent = /לא פעיל/.test(ex?.message || '') ? ex.message : 'השליחה נכשלה. בדקי את החיבור ונסי שוב.';
+      btn.disabled = false; btn.innerHTML = icon('wa') + 'שליחה בוואטסאפ';
+    }
+  };
+  dlg.showModal(); dlg.scrollTop = 0;
 }
 
 /* ════════════ settings ════════════ */
@@ -3552,8 +3656,9 @@ function cardView(module, id) {
     add('קטגוריה', esc(catText(d)));
     add('שטח בנוי', has(d.built_sqm) ? fmt.bi(fmt.size(d.built_sqm, 'sqm')) : '');
     add('שטח מגרש', has(d.plot_sqm) ? fmt.bi(fmt.size(d.plot_sqm, 'sqm')) : '');
-    const est = d.deal_kind === 'sale' ? estimateValue(d.built_sqm, d.plot_sqm) : null;
-    const manual = d.deal_kind === 'sale' && +d.value_override > 0 ? +d.value_override : null;   // Leah's own value wins (018)
+    const forSale = kindSet(d.deal_kind).has('sale');
+    const est = forSale ? estimateValue(d.built_sqm, d.plot_sqm) : null;
+    const manual = forSale && +d.value_override > 0 ? +d.value_override : null;   // Leah's own value wins (018)
     add('הערכת שווי', manual ? `${fmt.ltr(fmt.money(manual))} <small>(ידנית)</small>${est ? `<span class="est-formula">לפי הנוסחה: ${fmt.ltr(fmt.money(est.total))}</span>` : ''}`
       : est ? `${fmt.ltr(fmt.money(est.total))} <small>(הערכה${est.built && est.plot
       ? ` · בנוי ${fmt.ltr(fmt.money(est.built))} · מגרש ${fmt.ltr(fmt.money(est.plot))}` : ''})</small>` : '');
@@ -3562,11 +3667,14 @@ function cardView(module, id) {
     sec = 'location';
     add('כתובת', esc(d.address));
     sec = 'money';
-    add('סוג עסקה', d.deal_kind === 'rent' ? 'השכרה' : d.deal_kind === 'sale' ? 'מכירה' : '');
-    add('מחיר מבוקש / שווי', has(d.asking_price) ? fmt.ltr(fmt.money(d.asking_price)) : '');
+    add('סוג עסקה', kindText(d.deal_kind));
+    if (d.deal_kind === 'both') {   // 028: two rows, sale + its price, rent + its monthly price
+      add('מחיר מכירה', has(d.asking_price) ? fmt.ltr(fmt.money(d.asking_price)) : '');
+      add('שכירות מבוקשת', has(d.asking_rent) ? `${fmt.ltr(fmt.money(d.asking_rent))} לחודש` : '');
+    } else add(d.deal_kind === 'rent' ? 'שכירות מבוקשת' : 'מחיר מבוקש / שווי', has(d.asking_price) ? fmt.ltr(fmt.money(d.asking_price)) + (d.deal_kind === 'rent' ? ' לחודש' : '') : '');
     if (d.deal_kind && d.is_rented != null) add('מושכר כרגע', d.is_rented ? 'כן' : 'לא');
     if (d.is_rented && has(d.monthly_rent)) { add('שכירות חודשית', fmt.ltr(fmt.money(d.monthly_rent))); add('תשואה', has(d.yield_pct) ? fmt.ltr(fmt.pct(d.yield_pct)) : ''); }
-    if (d.deal_kind === 'sale') {
+    if (forSale) {
       add('מחיר למ״ר מבוקש', has(d.asking_price) && +d.built_sqm > 0 ? fmt.ltr(fmt.money(d.asking_price / d.built_sqm)) : '');
     }
     add('הערות', esc(d.notes));
@@ -3683,7 +3791,9 @@ const ilTime = (iso) => {
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}`;
 };
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
-function signWaText(name, teaser, link) {
+function signWaText(name, teaser, link, count = 1) {
+  // several properties (028): their number only, never an address
+  if (count > 1) return `שלום ${firstName(name)}, מצורף קישור לפרטי ${count} נכסים. לצפייה בפרטים ובכתובות המלאות יש לחתום על הזמנת שירותי תיווך: ${link} . ליאה ארז, פריים לוקיישן`;
   const what = [teaser?.purpose, teaser?.built_sqm ? `${fmt.num(teaser.built_sqm)} מ"ר` : ''].filter(Boolean).join(' ');
   return `שלום ${firstName(name)}, מצורף קישור לפרטי נכס${what ? ' ' + what : ''}. לצפייה בפרטים ובכתובת המלאה יש לחתום על הזמנת שירותי תיווך: ${link} . ליאה ארז, פריים לוקיישן`;
 }
@@ -3778,16 +3888,29 @@ function coopWaText(name, link) {
 }
 const waTextFor = (r) => isCoopReq(r) ? coopWaText(r.contact?.name, signLink(r))
   : isOwnerReq(r) ? ownerWaText(r.address_snapshot || findDeal('owner', r.owner_deal_id)?.address, findDeal('owner', r.owner_deal_id)?.description, signLink(r))
-  : signWaText(r.contact?.name, r.teaser_snapshot, signLink(r));
+  : signWaText(r.contact?.name, r.teaser_snapshot, signLink(r), reqItems(r)?.length);
 
+// the fee written in an agreement: two fees (028: sale + rent), or the one fee of an owner agreement before 028
+function feeMeta(r) {
+  const out = [];
+  if (r.fee_sale != null) out.push(`במכירה ${fmt.bi(fmt.num(r.fee_sale))} %`);
+  if (r.fee_rent != null) out.push(`בהשכרה ${Number(r.fee_rent) === 1 ? 'חודש שכירות אחד' : `${fmt.bi(fmt.num(r.fee_rent))} חודשי שכירות`}`);
+  if (!out.length && isOwnerReq(r) && r.fee_value) out.push(r.teaser_snapshot?.deal_kind === 'sale' ? `${fmt.bi(fmt.num(r.fee_value))} % מהמחיר`
+    : Number(r.fee_value) === 1 ? 'חודש שכירות אחד' : `${fmt.bi(fmt.num(r.fee_value))} חודשי שכירות`);
+  return out.length ? `<div class="meta">דמי תיווך: ${out.join(' · ')}</div>` : '';
+}
+// a lead's order on several properties (028): items holds them all, owner_deal_id is the first
+const reqItems = (r) => Array.isArray(r.items) && r.items.length > 1 ? r.items : null;
+const reqDealIds = (r) => reqItems(r)?.map(x => x.owner_deal_id) || [r.owner_deal_id];
 function signingRowHTML(r, { showProperty } = {}) {
-  const st = signStatus(r), live = st === 'sent' || st === 'opened';
-  const prop = showProperty ? [r.teaser_snapshot?.purpose, findDeal('owner', r.owner_deal_id)?.address].filter(Boolean).join(' · ') : '';
+  const st = signStatus(r), live = st === 'sent' || st === 'opened', many = reqItems(r);
+  const prop = !showProperty ? '' : many ? `${many.length} נכסים: ${many.map(x => [x.teaser?.purpose, findDeal('owner', x.owner_deal_id)?.address || x.address].filter(Boolean).join(' · ')).join(' | ')}`
+    : [r.teaser_snapshot?.purpose, findDeal('owner', r.owner_deal_id)?.address].filter(Boolean).join(' · ');
   const times = [['קישור נוצר', r.sent_at], ['נפתח', r.first_opened_at], ['נחתם', r.signed_at]].filter(x => x[1])
     .map(([k, v]) => `<span>${k} ${fmt.ltr(ilTime(v))}</span>`).join('');
   return `<li class="sg-row" data-id="${r.id}">
     <div class="sg-kind ${isCoopReq(r) ? 'coop' : isOwnerReq(r) ? 'owner' : ''}">${esc(kindLabel(r))}</div>
-    ${isOwnerReq(r) && r.fee_value ? `<div class="meta">דמי תיווך: ${r.teaser_snapshot?.deal_kind === 'sale' ? `${fmt.bi(fmt.num(r.fee_value))} % מהמחיר` : Number(r.fee_value) === 1 ? 'חודש שכירות אחד' : `${fmt.bi(fmt.num(r.fee_value))} חודשי שכירות`}</div>` : ''}
+    ${feeMeta(r)}
     <div class="r1"><span><strong>הסכם <bdi class="num">${r.agreement_no}</bdi></strong> · ${esc(r.signer_full_name || r.contact?.name || '')}</span>
       <span class="chip sg-${st}">${SIGN_STATUS[st]}</span></div>
     ${prop ? `<div class="meta">${esc(prop)}</div>` : ''}
@@ -3801,7 +3924,7 @@ function signingRowHTML(r, { showProperty } = {}) {
 }
 // a card's agreements: an owner card → everything sent on the property; a lead card → what was sent for that lead
 // (older rows without a lead: by the contact)
-const cardSignings = (module, d) => !FEATURES.signing ? [] : signings().filter(r => module === 'owner' ? r.owner_deal_id === d.id
+const cardSignings = (module, d) => !FEATURES.signing ? [] : signings().filter(r => module === 'owner' ? reqDealIds(r).includes(d.id)
   : r.lead_deal_id ? r.lead_deal_id === d.id : r.kind === 'client_order' && r.contact_id === d.contact_id);
 // "חתימות" tab: the three signing buttons (a property that is active), then every agreement with its status
 function signingSectionHTML(module, d, list = cardSignings(module, d)) {
@@ -3811,7 +3934,7 @@ function signingSectionHTML(module, d, list = cardSignings(module, d)) {
         <button type="button" class="btn" id="send-sign">החתמת מתעניין</button>
         <button type="button" class="btn" id="send-coop">החתמת שת״פ</button></div></div>` : ''}
     ${list.length ? `<ul class="sg-list">${list.map(r => signingRowHTML(r, { showProperty: module !== 'owner' })).join('')}</ul>`
-      : `<p class="hint">${module === 'owner' ? 'עדיין לא נשלחו הסכמים לחתימה על הנכס הזה.' : 'עדיין לא נשלחה הזמנת תיווך. שולחים אותה מהכרטיס של הנכס: חתימות ← "החתמת מתעניין".'}</p>`}</section>`;
+      : `<p class="hint">${module === 'owner' ? 'עדיין לא נשלחו הסכמים לחתימה על הנכס הזה.' : 'עדיין לא נשלחה הזמנת תיווך. שולחים אותה מלשונית "התאמות": מסמנים נכסים ולוחצים "החתמת מתעניין".'}</p>`}</section>`;
 }
 function mountSigningSection(module, d) {
   const sec = $('#signing'); if (!sec) return;
@@ -3854,17 +3977,19 @@ function signingCandidates(kind) {
   return out;
 }
 
+// what the signer sees of a property before signing (no address): the same fields as the server's teaser
+const teaserOf = (d) => ({ purpose: purposeText(d), built_sqm: d.built_sqm, plot_sqm: d.plot_sqm, deal_kind: d.deal_kind,
+  sale_price: salePrice(d), monthly_rent: rentPrice(d) });
+const factsHTML = (t) => [t.purpose && ['ייעוד', esc(t.purpose)],
+  (t.built_sqm || t.plot_sqm) && ['שטח', [t.built_sqm ? `${fmt.bi(fmt.num(t.built_sqm))} מ״ר בנוי` : '', t.plot_sqm ? `${fmt.bi(fmt.num(t.plot_sqm))} מ״ר מגרש` : ''].filter(Boolean).join(' · ')],
+  kindSet(t.deal_kind).has('sale') && ['מכירה', t.sale_price ? fmt.ltr(fmt.money(t.sale_price)) : '—'],
+  kindSet(t.deal_kind).has('rent') && ['השכרה', t.monthly_rent ? fmt.ltr(fmt.money(t.monthly_rent)) + ' לחודש' : '—']]
+  .filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 // Leah's sheet: (co-op: type + notes) → who signs (pick from the list, or a new one by name + phone) → teaser text → WhatsApp
 function signingDialog(d, kind = 'client_order') {
   const coop = kind === 'broker_coop', who = coop ? 'מתווך' : 'לקוח';
   const dlg = $('#dlg'); dlg.oninput = null;
-  const teaser = { purpose: purposeText(d), built_sqm: d.built_sqm, plot_sqm: d.plot_sqm, deal_kind: d.deal_kind,
-    sale_price: d.deal_kind === 'sale' ? d.asking_price : null, monthly_rent: d.deal_kind === 'rent' ? d.asking_price : null };
-  const factsHTML = (t) => [t.purpose && ['ייעוד', esc(t.purpose)],
-    (t.built_sqm || t.plot_sqm) && ['שטח', [t.built_sqm ? `${fmt.bi(fmt.num(t.built_sqm))} מ״ר בנוי` : '', t.plot_sqm ? `${fmt.bi(fmt.num(t.plot_sqm))} מ״ר מגרש` : ''].filter(Boolean).join(' · ')],
-    t.deal_kind === 'sale' && ['מכירה', t.sale_price ? fmt.ltr(fmt.money(t.sale_price)) : '—'],
-    t.deal_kind === 'rent' && ['השכרה', t.monthly_rent ? fmt.ltr(fmt.money(t.monthly_rent)) + ' לחודש' : '—']]
-    .filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const teaser = teaserOf(d);
   const all = signingCandidates(kind);
   dlg.innerHTML = `<form id="sg-form" novalidate><h2>${coop ? 'החתמת שת״פ' : 'החתמת מתעניין'}</h2>
     <p class="hint">${coop ? 'המתווך יקבל קישור, יראה את פרטי הנכס בלי הכתובת, ויחתום על הסכם שיתוף פעולה.' : 'הלקוח יקבל קישור, יראה את פרטי הנכס בלי הכתובת, ויחתום על הזמנת שירותי תיווך.'} אחרי החתימה תוצג הכתובת.</p>
@@ -3971,12 +4096,27 @@ function signingDialog(d, kind = 'client_order') {
 // "החתמת בעלים": the property's owner signs the brokerage order (Leah's previous wording) — alone ("תיווך"), or with
 // the exclusivity agreement for 3 / 6 / 9 months from a start date Leah picks, today or later (020).
 // Leah fills the fee and checks the asking price; the owner fills ת.ז. / ח.פ. and his address, and signs once.
+// a fee field: the number + its unit (% of the price, or months of rent)
+const feeField = (id, label, unit, v = '') => `<div class="field" data-field="${id}"><label for="${id}">${label} <span class="req" aria-hidden="true">*</span></label>
+    <div class="os-fee"><input class="input num" id="${id}" inputmode="decimal" dir="ltr" autocomplete="off" value="${v}" aria-describedby="${id}-unit ${id}-err"><span id="${id}-unit">${unit}</span></div>
+    <p class="err" id="${id}-err" aria-live="polite"></p></div>`;
 const ownerFeeUnit = (sale) => sale ? '% מהמחיר הכולל של הנכס' : 'חודשי שכירות';
+// the fee as the agreement writes it (028: client_text / owner_text): "במכירה: סך של 2% מהמחיר הכולל של הנכס + מע״מ"
+const feeLine = (sale, v, head) => `${head}: ${v == null ? '…' : sale ? `סך של ${fmt.num(v)}% מהמחיר הכולל של הנכס`
+  : Number(v) === 1 ? 'סך של חודש שכירות אחד' : `סך של ${fmt.num(v)} חודשי שכירות`} + מע״מ`;
 function ownerSigningDialog(d) {
   if (!d.contact?.phone) return toast('צריך מספר נייד כדי לשלוח קישור לחתימה. מוסיפים אותו בעריכה (✏️).');
   const dlg = $('#dlg'); dlg.oninput = null;
-  const c = d.contact || {}, sale = d.deal_kind === 'sale';
+  const c = d.contact || {}, sale = d.deal_kind === 'sale', both = d.deal_kind === 'both';
   const O = { excl: true, months: 3, start: todayISO() };
+  // a property for sale AND rent (028): a framed block for each, its price and its fee
+  const priceField = (id, label, v) => `<div class="field" data-field="${id}"><label for="${id}">${label} <span class="req" aria-hidden="true">*</span></label>
+      <input class="input num" id="${id}" inputmode="numeric" dir="ltr" autocomplete="off" value="${has(v) ? fmt.num(v) : ''}" aria-describedby="${id}-err">
+      <p class="err" id="${id}-err" aria-live="polite"></p></div>`;
+  const moneyHTML = both ? `<p class="hint">הנכס גם למכירה וגם להשכרה: בהסכם יש סעיף נפרד לכל אחד.</p>
+    <fieldset class="os-kb"><legend>מכירה</legend>${priceField('os_price', 'מחיר מכירה מבוקש', d.asking_price)}${feeField('os_fee', 'דמי תיווך אם יימכר', ownerFeeUnit(true))}</fieldset>
+    <fieldset class="os-kb"><legend>השכרה</legend>${priceField('os_rprice', 'שכירות מבוקשת (לחודש)', d.asking_rent)}${feeField('os_rfee', 'דמי תיווך אם יושכר', ownerFeeUnit(false))}</fieldset>`
+    : `${priceField('os_price', sale ? 'מחיר מכירה מבוקש' : 'מחיר שכירות מבוקש (לחודש)', d.asking_price)}${feeField('os_fee', 'דמי התיווך', ownerFeeUnit(sale))}`;
   dlg.innerHTML = `<form id="os-form" novalidate><h2>החתמת בעלים</h2>
     <div class="sg-chosen os-owner"><div><strong>${esc(c.name)}</strong><div class="meta">${fmt.ltr(c.phone)}</div><div class="meta">${esc(d.address || '')}</div></div></div>
     <div class="field"><span class="lbl" id="os-kind-l">סוג ההסכם</span>
@@ -3990,12 +4130,7 @@ function ownerSigningDialog(d) {
         <input class="input num" type="date" id="os_start" min="${todayISO()}" value="${O.start}" aria-describedby="os_start-err os-end">
         <p class="os-end" id="os-end"></p><p class="err" id="os_start-err" aria-live="polite"></p></div>
     </div>
-    <div class="field" data-field="os_price"><label for="os_price">${sale ? 'מחיר מכירה מבוקש' : 'מחיר שכירות מבוקש (לחודש)'} <span class="req" aria-hidden="true">*</span></label>
-      <input class="input num" id="os_price" inputmode="numeric" dir="ltr" autocomplete="off" value="${has(d.asking_price) ? fmt.num(d.asking_price) : ''}" aria-describedby="os_price-err">
-      <p class="err" id="os_price-err" aria-live="polite"></p></div>
-    <div class="field" data-field="os_fee"><label for="os_fee">דמי התיווך <span class="req" aria-hidden="true">*</span></label>
-      <div class="os-fee"><input class="input num" id="os_fee" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="os_fee-unit os_fee-err"><span id="os_fee-unit">${ownerFeeUnit(sale)}</span></div>
-      <p class="err" id="os_fee-err" aria-live="polite"></p></div>
+    ${moneyHTML}
     <p class="note os-line" id="os-line" hidden></p>
     <div class="field"><span class="lbl">ההודעה לבעלים</span><div class="os-msg" id="os-msg"></div>
       <p class="note" id="os-what"></p></div>
@@ -4020,25 +4155,29 @@ function ownerSigningDialog(d) {
   const setErr = (id, m) => { $(`#${id}-err`).textContent = m; dlg.querySelector(`[data-field=${id}]`)?.classList.toggle('invalid', !!m); return !m; };
   startEl.addEventListener('input', () => { O.start = startEl.value; if (startOk()) setErr('os_start', ''); drawKind(); });
   drawKind();
-  const feeMax = sale ? 100 : 12;   // % of the price, or months of rent (the server checks the same)
-  const feeVal = () => { const v = parseNum(fee.value); return v != null && v > 0 && v <= feeMax ? v : null; };
-  const line = () => { const v = feeVal(), el = $('#os-line'); el.hidden = !v;
-    if (v) el.textContent = `כך זה ייכתב בהסכם: "${sale ? `במכירה: סך של ${fmt.num(v)}% מהמחיר הכולל של הנכס` : v === 1 ? 'בהשכרה: סך של חודש שכירות אחד' : `בהשכרה: סך של ${fmt.num(v)} חודשי שכירות`}" + מע״מ`; };
-  fee.addEventListener('input', () => { line(); if (feeVal()) setErr('os_fee', ''); });
-  price.addEventListener('blur', () => { const v = parseNum(price.value); if (v) price.value = fmt.num(v); });
+  // the fee of each block: % of the price (sale) or months of rent, up to 12 (the server checks the same)
+  const fees = both ? [['os_fee', true], ['os_rfee', false]] : [['os_fee', sale]];
+  const feeVal = (id, isSale) => { const v = parseNum($(`#${id}`).value); return v != null && v > 0 && v <= (isSale ? 100 : 12) ? v : null; };
+  const line = () => { const el = $('#os-line'), parts = fees.map(([id, s]) => [s, feeVal(id, s)]);
+    el.hidden = !parts.some(([, v]) => v);
+    el.textContent = `כך זה ייכתב בהסכם:\n${parts.map(([s, v]) => `• ${feeLine(s, v, s ? 'במכירה' : 'בהשכרה')}`).join('\n')}`; };
+  fees.forEach(([id, s]) => $(`#${id}`).addEventListener('input', () => { line(); if (feeVal(id, s)) setErr(id, ''); }));
+  $$('#os_price, #os_rprice', dlg).forEach(el => el.addEventListener('blur', () => { const v = parseNum(el.value); if (v) el.value = fmt.num(v); }));
   $('#os-cancel').onclick = () => dlg.close();
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
   $('#os-form').onsubmit = async (e) => {
     e.preventDefault();
-    const pv = parseNum(price.value), fv = feeVal();
+    const pv = parseNum(price.value), rv = both ? parseNum($('#os_rprice').value) : null;
+    const feeErr = (id, s) => feeVal(id, s) ? '' : parseNum($(`#${id}`).value) > (s ? 100 : 12) ? `עד ${s ? '100 %' : '12 חודשי שכירות'}` : `יש למלא דמי תיווך (${ownerFeeUnit(s)})`;
     const ok = [setErr('os_start', !O.excl || startOk() ? '' : 'יש לבחור תאריך מהיום והלאה'),
-      setErr('os_price', pv > 0 ? '' : 'יש למלא מחיר מבוקש'), setErr('os_fee', fv ? '' : parseNum(fee.value) > feeMax ? `עד ${feeMax} ${sale ? '%' : 'חודשי שכירות'}` : `יש למלא דמי תיווך (${ownerFeeUnit(sale)})`)];
+      setErr('os_price', pv > 0 ? '' : 'יש למלא מחיר מבוקש'), ...(both ? [setErr('os_rprice', rv > 0 ? '' : 'יש למלא שכירות מבוקשת')] : []),
+      ...fees.map(([id, s]) => setErr(id, feeErr(id, s)))];
     if (ok.includes(false)) { dlg.querySelector('.invalid input')?.focus(); return; }
     const btn = $('#os-send'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> יוצרת קישור…'; $('#os-form-err').textContent = '';
     try {
       await openWaLater(async () => {
-        const res = await DB.createSigning({ owner_deal_id: d.id, kind: 'owner_order', fee_value: fv, price: pv,
-          excl_months: O.excl ? O.months : 0, excl_start: O.excl ? O.start : null });
+        const res = await DB.createSigning({ owner_deal_id: d.id, kind: 'owner_order', price: pv, excl_months: O.excl ? O.months : 0, excl_start: O.excl ? O.start : null,
+          ...(both ? { fee_sale: feeVal('os_fee', true), fee_rent: feeVal('os_rfee', false), rent_price: rv } : { fee_value: feeVal('os_fee', sale) }) });
         return Phone.wa(c.phone) + '?text=' + encodeURIComponent(ownerWaText(d.address, d.description, `${SIGN_PAGE}?t=${res.token}`));
       });
       Object.assign(S.data, await DB.loadSigning());
@@ -4058,7 +4197,7 @@ function ownerSigningDialog(d) {
 const shares = () => S.data?.shares || [];
 const shekel = (n) => `\u200e${Math.round(Number(n)).toLocaleString('en-US')} ₪`;
 function shareWaText(name, o, link) {
-  const price = has(o.asking_price) ? `, ${shekel(o.asking_price)}${o.deal_kind === 'rent' ? ' לחודש' : ''}` : '';
+  const p = priceText(o, shekel), price = p ? `, ${p}` : '';
   return `היי ${firstName(name)}, יש לי נכס שיכול להתאים לך: ${ownerShort(o)}${price}.\nלתמונות ופרטים: ${link}\n\nליאה ארז, פריים לוקיישן`;
 }
 const shortTime = (iso) => ilTime(iso).slice(0, 16);
@@ -4330,6 +4469,9 @@ const moneyInput = (id, v, cur = 'ILS') => numInput(id, v, CURRENCY[cur] || '₪
 const dateInput = (id, v) => `<input class="input num" type="date" id="${id}" name="${id}" value="${esc(v || '')}">`;
 const seg = (name, choices, val) => `<div class="seg" role="radiogroup" aria-labelledby="${name}-lbl" id="${name}">${choices.map(([v, t]) =>
   `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+// the same look with checkboxes: several can be on (מכירה + השכרה)
+const segChecks = (name, choices, on) => `<div class="seg" role="group" aria-labelledby="${name}-lbl" id="${name}">${choices.map(([v, t]) =>
+  `<label><input type="checkbox" name="${name}" value="${v}" ${on.has(v) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const optOptions = (listKey, val) => `<option value="">בחירה…</option>${opts(listKey, val).map(o =>
   `<option value="${o.id}" ${o.id === val ? 'selected' : ''}>${esc(o.value)}</option>`).join('')}<option value="__new">+ חדש</option>`;
 const optSelect = (id, listKey, val) => `<select class="input" id="${id}" name="${id}" data-list="${listKey}">${optOptions(listKey, val)}</select>
@@ -4408,8 +4550,9 @@ function formView(r) {
     ${field('needed_by', 'דדליין', dateInput('needed_by', d.needed_by))}
     ${field('notes', 'הערות', `<textarea class="input" id="notes" name="notes">${esc(d.notes)}</textarea>`)}`;
   const ownerMoney = `
-    ${field('deal_kind', 'סוג עסקה', seg('deal_kind', [['rent', 'השכרה'], ['sale', 'מכירה']], d.deal_kind))}
-    ${field('asking_price', 'מחיר מבוקש / שווי הנכס', moneyInput('asking_price', d.asking_price))}
+    ${field('deal_kind', 'סוג עסקה', segChecks('deal_kind', [['sale', 'מכירה'], ['rent', 'השכרה']], kindSet(d.deal_kind)), { hint: 'אפשר לסמן את שניהם' })}
+    ${field('asking_price', kindSet(d.deal_kind).has('sale') ? 'מחיר מכירה' : 'מחיר מבוקש / שווי הנכס', moneyInput('asking_price', d.deal_kind === 'rent' ? null : d.asking_price))}
+    ${field('asking_rent', 'שכירות מבוקשת לחודש', moneyInput('asking_rent', rentPrice(d)))}
     <div id="rent-block" hidden>
       ${field('is_rented', 'האם המבנה מושכר כרגע?', seg('is_rented', [['true', 'כן'], ['false', 'לא']], d.is_rented))}
       <div id="rented-block" hidden>
@@ -4474,6 +4617,9 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   form.addEventListener('change', () => { Dirty.on = true; });
   const val = (id) => form.elements[id]?.value ?? '';
   const radio = (name) => form.querySelector(`input[name="${name}"]:checked`)?.value ?? '';
+  // מכירה / השכרה checkboxes → 'sale' | 'rent' | 'both' | null
+  const formKind = () => { const on = $$('input[name="deal_kind"]:checked', form).map(x => x.value);
+    return on.length === 2 ? 'both' : on[0] || null; };
   const pin = { lat, lng };
   const touched = new Set();
 
@@ -4485,9 +4631,13 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
     // owners: the "מתווך" choice shows only for a contact that is already a broker (shared with the leads module)
     if (!isLead) { const bl = form.querySelector('input[name="entity_type"][value="broker"]')?.closest('label'); if (bl) bl.hidden = radio('entity_type') !== 'broker'; }
     if (!isLead) {
-      const kind = radio('deal_kind');
+      const kind = formKind(), ks = kindSet(kind);
+      // the price of each kind ticked (both: two prices); nothing ticked: one price, as before
+      form.querySelector('[data-field=asking_price]').hidden = kind === 'rent';
+      form.querySelector('[data-field=asking_price] > label').textContent = ks.has('sale') ? 'מחיר מכירה' : 'מחיר מבוקש / שווי הנכס';
+      form.querySelector('[data-field=asking_rent]').hidden = !ks.has('rent');
       $('#rent-block').hidden = !kind;                       // rent AND sale: "is it rented?" → rent → yield
-      $('#sale-block').hidden = kind !== 'sale';
+      $('#sale-block').hidden = !ks.has('sale');
       $('#rented-block').hidden = !(kind && radio('is_rented') === 'true');
       const price = parseNum(val('asking_price')), rent = parseNum(val('monthly_rent')), built = parseNum(val('built_sqm'));
       $('#yield').textContent = price && rent ? `תשואה: ${fmt.pct(rent * 12 / price * 100)}` : 'תשואה: מלאי מחיר ושכירות';
@@ -4523,7 +4673,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
     };
     optNum('height_m'); optNum('budget_value');
   } else {
-    optNum('built_sqm'); optNum('plot_sqm'); optNum('asking_price'); optNum('monthly_rent'); optNum('value_override');
+    optNum('built_sqm'); optNum('plot_sqm'); optNum('asking_price'); optNum('asking_rent'); optNum('monthly_rent'); optNum('value_override');
   }
   const check = (id) => {
     const wrap = form.querySelector(`[data-field="${id}"]`); if (!wrap || !rules[id]) return true;
@@ -4977,14 +5127,16 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
         budget_currency: radio('budget_currency') || 'ILS',
         needed_by: val('needed_by') || null, address: val('address').trim() || null, category_ids: picked('category_ids'), custom };
     } else {
-      const kind = radio('deal_kind') || null, ir = radio('is_rented'), rented = kind && ir ? ir === 'true' : null;
+      const kind = formKind(), ir = radio('is_rented'), rented = kind && ir ? ir === 'true' : null;
       const purposesPicked = picked('purpose_ids');
       p = { v: 2, id: dealId, contact, purpose_ids: purposesPicked, purpose_id: purposesPicked[0] || null,
         project_name: et === 'company' ? val('project_name').trim().replace(/\s+/g, ' ') || null : null,
-        value_override: kind === 'sale' ? parseNum(val('value_override')) : null, built_sqm: parseNum(val('built_sqm')), plot_sqm: parseNum(val('plot_sqm')),
+        value_override: kind === 'sale' || kind === 'both' ? parseNum(val('value_override')) : null, built_sqm: parseNum(val('built_sqm')), plot_sqm: parseNum(val('plot_sqm')),
         lat: pin.lat, lng: pin.lng, address: val('address').trim() || null, description: val('description').trim() || null,
         notes: val('owner_notes').trim() || null, deal_kind: kind,
-        asking_price: parseNum(val('asking_price')), is_rented: rented, monthly_rent: rented ? parseNum(val('monthly_rent')) : null,
+        // rent only: its monthly price is the asking price (as before 028); both: the sale price + asking_rent
+        asking_price: parseNum(val(kind === 'rent' ? 'asking_rent' : 'asking_price')), asking_rent: kind === 'both' ? parseNum(val('asking_rent')) : null,
+        is_rented: rented, monthly_rent: rented ? parseNum(val('monthly_rent')) : null,
         ai_price_per_sqm: null,   // the estimate is computed live from הגדרות (017), never stored
         category_ids: picked('category_ids'), custom };
     }

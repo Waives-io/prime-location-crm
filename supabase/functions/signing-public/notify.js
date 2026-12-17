@@ -7,20 +7,26 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 export function notifyTexts(info) {
   const r = info.request, coop = r.kind === 'broker_coop';
-  const link = `${String(info.app_url || '').replace(/#.*$/, '')}#/m/owner/${r.owner_deal_id}`;
-  const prop = [r.teaser_snapshot?.purpose, r.address_snapshot].filter(Boolean).join(', ');
+  // a lead's order on several properties (028): every property, and the link goes to the lead's card
+  const many = Array.isArray(r.items) && r.items.length > 1 ? r.items : null;
+  const base = String(info.app_url || '').replace(/#.*$/, '');
+  const link = many && r.lead_deal_id ? `${base}#/m/lead/${r.lead_deal_id}` : `${base}#/m/owner/${r.owner_deal_id}`;
+  const where = many && r.lead_deal_id ? 'לכרטיס המתעניין' : 'לכרטיס הנכס';
+  const prop = many ? many.map((x, i) => `${i + 1}. ${[x.teaser?.purpose, x.address].filter(Boolean).join(', ')}`).join('\n')
+    : [r.teaser_snapshot?.purpose, r.address_snapshot].filter(Boolean).join(', ');
   const when = ilTime(r.signed_at);
   const rows = [['שם', r.signer_full_name], ['ת״ז / ח.פ.', r.signer_id_number], coop && ['רשיון תיווך', r.signer_license],
-    ['טלפון', info.contact_phone], ['נכס', prop], ['מספר הסכם', r.agreement_no], ['נחתם', when]].filter(Boolean);
+    ['טלפון', info.contact_phone], [many ? `נכסים (${many.length})` : 'נכס', prop], ['מספר הסכם', r.agreement_no], ['נחתם', when]].filter(Boolean);
   const subject = `${r.signer_full_name} חתם/ה על ${info.kind_label} · הסכם ${r.agreement_no}`;
   const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;color:#1a1a1a;line-height:1.5">
 <p style="font-size:18px;font-weight:bold;margin:0 0 12px">${esc(r.signer_full_name)} חתם/ה על ${esc(info.kind_label)}</p>
-<table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:3px 0 3px 14px;color:#666">${esc(k)}</td><td style="padding:3px 0;font-weight:bold">${esc(v)}</td></tr>`).join('')}</table>
+<table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:3px 0 3px 14px;color:#666;vertical-align:top">${esc(k)}</td><td style="padding:3px 0;font-weight:bold">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>
 <p style="margin:16px 0">המסמך החתום מצורף למייל.</p>
-<p><a href="${esc(link)}" style="display:inline-block;background:#FFD400;color:#1a1a1a;padding:10px 18px;border-radius:999px;font-weight:bold;text-decoration:none">לכרטיס הנכס באפליקציה</a></p>
+<p><a href="${esc(link)}" style="display:inline-block;background:#FFD400;color:#1a1a1a;padding:10px 18px;border-radius:999px;font-weight:bold;text-decoration:none">${where} באפליקציה</a></p>
 </div>`;
-  const whatsapp = [`✍️ ${r.signer_full_name} חתם/ה על ${info.kind_label}`, `הסכם ${r.agreement_no}${prop ? ' · ' + prop : ''}`,
-    `ת״ז / ח.פ. ${r.signer_id_number}${coop && r.signer_license ? ` · רשיון ${r.signer_license}` : ''}`, `נחתם ${when}`, `לכרטיס הנכס: ${link}`].join('\n');
+  const whatsapp = [`✍️ ${r.signer_full_name} חתם/ה על ${info.kind_label}`,
+    many ? `הסכם ${r.agreement_no} · ${many.length} נכסים:\n${prop}` : `הסכם ${r.agreement_no}${prop ? ' · ' + prop : ''}`,
+    `ת״ז / ח.פ. ${r.signer_id_number}${coop && r.signer_license ? ` · רשיון ${r.signer_license}` : ''}`, `נחתם ${when}`, `${where}: ${link}`].join('\n');
   return { subject, html, whatsapp, filename: `${coop ? 'הסכם-שתפ' : r.kind === 'owner_order' ? 'הסכם-בעלים' : 'הזמנת-תיווך'}-${r.agreement_no}.pdf` };
 }
 

@@ -39,7 +39,8 @@ await db.exec(`
   alter table storage.objects enable row level security;
   insert into auth.users values ('${LEAH}', 'leah@example.com');`);
 await db.exec(sql('schema.sql').replace('LEAH_EMAIL@example.com', 'leah@example.com'));
-for (const f of ['002_feedback.sql', '004_photos.sql', '005_round2.sql', '006_field_remove.sql', '007_multi_need.sql', '008_multi_purpose.sql', '009_signing.sql', '010_signing2.sql', '011_matches.sql', '012_match_colors.sql', '013_match_yield.sql', '014_owner_share.sql', '015_owner_fixes.sql', '016_contact_email.sql', '017_price_estimate.sql', '018_round9.sql', '019_today.sql', '020_owner_excl.sql', '021_phone2.sql', '022_meetings.sql'])
+for (const f of ['002_feedback.sql', '004_photos.sql', '005_round2.sql', '006_field_remove.sql', '007_multi_need.sql', '008_multi_purpose.sql', '009_signing.sql', '010_signing2.sql', '011_matches.sql', '012_match_colors.sql', '013_match_yield.sql', '014_owner_share.sql', '015_owner_fixes.sql', '016_contact_email.sql', '017_price_estimate.sql', '018_round9.sql', '019_today.sql', '020_owner_excl.sql', '021_phone2.sql', '022_meetings.sql',
+  '023_broadcast_import.sql', '024_google_calendar.sql', '025_google_calendar_fix.sql', '026_import_optional.sql', '027_round_dec7.sql', '028_sale_rent_multi.sql'])
   await db.exec(sql(f).replace('LEAH_EMAIL@example.com', 'leah2@example.com'));
 const q = (s, p) => db.query(s, p).then(r => r.rows);
 async function as(role, uid, fn) {
@@ -328,6 +329,53 @@ try {
   await q(`update owner_deals set status = 'active', closed_at = null where id=$1`, [OWNER]);
   await page.goto(`${BASE}p.html?s=${'x'.repeat(43)}`); await page.waitForSelector('text=הקישור אינו תקין');
   ok('shared property page: chosen photo + purpose / deal type; no address part, no owner name, no description anywhere; a closed property → "כבר לא זמין"; unknown link → "אינו תקין"');
+
+  // 028: one order on three properties (one of them for sale AND rent): the list without addresses, one signature, every address after
+  {
+    const B2 = 'd2000000-0000-4000-8000-0000000000b2', R2 = 'd2000000-0000-4000-8000-0000000000b3', LD = 'd2000000-0000-4000-8000-0000000000b4';
+    const own = (id, phone, x) => ({ id, v: 2, contact: { phone, name: 'בעלים ' + phone.slice(-2), entity_type: 'private' }, built_sqm: 90, ...x });
+    const m = await as('authenticated', LEAH, async () => {
+      await q('select save_owner_deal($1::jsonb)', [own(B2, '0547770021', { address: 'שדרות הניסוי 15, קריית גת', deal_kind: 'both', asking_price: 2100000, asking_rent: 9500 })]);
+      await q('select save_owner_deal($1::jsonb)', [own(R2, '0547770022', { address: 'רחוב המבחן 3, אשקלון', deal_kind: 'rent', asking_price: 14000 })]);
+      await q('select save_lead_deal($1::jsonb)', [{ id: LD, contact: { phone: '0547770023', name: 'רונית מתעניינת', entity_type: 'private' } }]);
+      await q(`update owner_deals set status = 'active', closed_at = null where id = $1`, [OWNER]);
+      return (await q('select signing_create($1::jsonb) r', [{ kind: 'client_order', lead_id: LD, owner_deal_ids: [B2, OWNER, R2], fee_sale: 2, fee_rent: 1 }]))[0].r;
+    });
+    const addrs = ['שדרות הניסוי 15, קריית גת', address, 'רחוב המבחן 3, אשקלון'];
+    const parts = (await as('authenticated', LEAH, () => q('select array_agg(distinct x) p from unnest($1::text[]) a, unnest(address_parts(a)) x', [addrs])))[0].p;
+    apiBodies.length = 0;
+    await page.goto(`${BASE}?t=${m.token}`); await page.waitForSelector('#to-sign');
+    const pre = apiBodies.filter(x => x.method === 'GET').map(x => x.body).join('\n') + await page.content();
+    for (const part of parts) assert.ok(!pre.includes(part), `address part "${part}" reached the browser before signing`);
+    const txt = await page.locator('#app').innerText();
+    assert.match(txt, /הנכסים בהזמנה \(\s*3\s*\)/); assert.match(txt, /הכתובות המלאות יוצגו מיד לאחר החתימה/);
+    assert.equal(await page.locator('.props li').count(), 3);
+    const first = await page.locator('.props li').first().innerText();
+    assert.match(first, /מכירה/); assert.match(first, /השכרה/); assert.match(first, /2,100,000/); assert.match(first, /9,500/);
+    assert.match(txt, /כל אחד מהנכסים שפרטיהם מפורטים לעיל/); assert.match(txt, /בקניה: סך של 2% מהמחיר הכולל של הנכס\. בהשכרה: סך של חודש שכירות אחד\./);
+    ok('028 several properties: "הנכסים בהזמנה (3)", each with its facts (sale AND rent with both prices), no address part anywhere before signing; the order reads "כל אחד מהנכסים" and both fee lines');
+    await shot('c15-multi');
+    await page.click('#to-sign'); await page.waitForSelector('#sign-form');
+    await page.fill('#full_name', 'רונית מתעניינת'); await page.fill('#id_number', '000000018'); await page.fill('#home_address', 'הרצל 12, חיפה');
+    await draw(); await page.check('#consent'); await page.click('#submit');
+    await page.waitForSelector('.props-done');
+    assert.deepEqual(await page.locator('.props-done .item-addr').allInnerTexts(), addrs);
+    assert.equal(await page.locator('.props-done a[href*="waze"]').count(), 3);
+    assert.equal(await page.locator('#pdf').count(), 1);
+    await page.reload(); await page.waitForSelector('.props-done');
+    assert.equal(await page.locator('.props-done .item-addr').count(), 3, 'the signed link shows the list again');
+    ok('028 one signature → every address with its own Waze / Maps links, and "הורדת עותק חתום"; reopening the link shows them again');
+    await shot('c16-multi-done');
+    const row = (await q('select pdf_path from signing_requests where id=$1', [m.id]))[0];
+    const pdf = store.get(row.pdf_path);
+    const rendered = await renderPdfPages(pdf, [SHOTS + 'c17-multi-pdf-1.png', SHOTS + 'c17-multi-pdf-2.png'], { browser });
+    assert.ok(rendered.pages >= 2); assert.ok(rendered.text.includes(String(m.agreement_no)));
+    for (const n of ['2,100,000', '9,500', '14,000']) assert.ok(rendered.text.includes(n), 'PDF missing ' + n);
+    const em = sent.email.at(-1), wa = sent.whatsapp.at(-1);
+    for (const s of [...addrs, '#/m/lead/' + LD, 'נכסים (3)']) assert.ok(em.html.includes(s), 'email missing ' + s);
+    for (const s of ['3 נכסים', '#/m/lead/' + LD, 'לכרטיס המתעניין']) assert.ok(wa.text.includes(s), 'whatsapp missing ' + s);
+    ok('028 the PDF lists every property with its prices; Leah\'s email + WhatsApp list the three addresses and link to the lead\'s card');
+  }
 
   // cancelled and expired links
   const r4 = await create('054-7770004', 'מבוטל', null);

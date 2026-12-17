@@ -2,7 +2,9 @@
 // then checks RLS, atomic saves, idempotent retry and phone normalization.
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync as readRaw } from 'node:fs';
+// the repo keeps LF; a Windows checkout turns it into CRLF, which would leak "\r" into the agreements' wording
+const readFileSync = (url, enc) => readRaw(url, enc).replace(/\r\n/g, '\n');
 import assert from 'node:assert/strict';
 
 const schema = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8').replace('LEAH_EMAIL@example.com', 'Leah@Example.com');
@@ -1221,6 +1223,140 @@ ok('019: call log — text trimmed; one open follow-up per person (a new summary
     await fails(() => q('select bulk_done($1::jsonb)', [{ rows: [], meetings: [] }]));
   });
   ok('022: runs twice; a client with name + phone only; meeting saved and edited by its id; date / time / length / person checked; done with or without a summary (closes the open follow-up, undo reopens it); summary follow-up kept; several at once all or nothing with one undo; cancel + undo exactly once; no direct writes; closed to anon and non-members');
+}
+
+// ── 023 – 027 (today's live schema), then 028: a property for sale AND rent; one lead order on several properties ──
+{
+  for (const f of ['023_broadcast_import', '024_google_calendar', '025_google_calendar_fix', '026_import_optional', '027_round_dec7']) {
+    const s = readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8'); await db.exec(s); await db.exec(s);
+  }
+  const sql28 = readFileSync(new URL('../supabase/028_sale_rent_multi.sql', import.meta.url), 'utf8');
+  const before28 = (await cnt())[0];
+  await db.exec(sql28); await db.exec(sql28);
+  assert.deepEqual((await cnt())[0], before28);
+  const B = '88888888-8888-4888-8888-888888888801', R = '88888888-8888-4888-8888-888888888802', S2 = '88888888-8888-4888-8888-888888888803';
+  const L = '88888888-8888-4888-8888-888888888810';
+  const own = (id, phone, x) => ({ id, v: 2, contact: { phone, name: 'בעלים ' + phone.slice(-3), entity_type: 'private' }, built_sqm: 80, ...x });
+  const row = async (id) => (await q('select deal_kind, asking_price::float8 sp, asking_rent::float8 rp, is_rented, ai_price_per_sqm::float8 ai from owner_deals where id=$1', [id]))[0];
+  let multi, single, ownerReq;
+  await as('authenticated', LEAH, async () => {
+    // the property: sale + rent, two prices
+    await q('select save_owner_deal($1::jsonb)', [own(B, '0548888001', { address: 'שדרות הניסוי 15, קריית גת', deal_kind: 'both', asking_price: 2100000, asking_rent: 9500, is_rented: true, monthly_rent: 8000, ai_price_per_sqm: 9000 })]);
+    assert.deepEqual(await row(B), { deal_kind: 'both', sp: 2100000, rp: 9500, is_rented: true, ai: 9000 });
+    // an app from before 028 (cannot show "both"): no kind, no asking_rent → both, the rent and the tenant kept
+    await q('select save_owner_deal($1::jsonb)', [{ ...own(B, '0548888001', { address: 'שדרות הניסוי 15, קריית גת', asking_price: 2000000 }), v: undefined }]);
+    assert.deepEqual(await row(B), { deal_kind: 'both', sp: 2000000, rp: 9500, is_rented: true, ai: null });
+    // sale only → the rent price is dropped
+    await q('select save_owner_deal($1::jsonb)', [own(B, '0548888001', { address: 'שדרות הניסוי 15, קריית גת', deal_kind: 'sale', asking_price: 2100000, asking_rent: 9500 })]);
+    assert.equal((await row(B)).rp, null);
+    await q('select save_owner_deal($1::jsonb)', [own(B, '0548888001', { address: 'שדרות הניסוי 15, קריית גת', deal_kind: 'both', asking_price: 2100000, asking_rent: 9500 })]);
+    await q('select save_owner_deal($1::jsonb)', [own(R, '0548888002', { address: 'רחוב המבחן 3, אשקלון', deal_kind: 'rent', asking_price: 14000 })]);
+    await q('select save_owner_deal($1::jsonb)', [own(S2, '0548888003', { address: 'דרך הבדיקה 40, נתיבות', deal_kind: 'sale', asking_price: 3400000 })]);
+    await q('select save_lead_deal($1::jsonb)', [{ id: L, contact: { phone: '0548888010', name: 'רונית בדיקה', entity_type: 'private' } }]);
+  });
+  await fails(() => q(`update owner_deals set asking_rent = 5000 where id = $1`, [R]), /check/);   // a rent price only on a "both" property
+  await fails(() => q(`update owner_deals set ai_price_per_sqm = 1 where id = $1`, [R]), /check/);
+  await fails(() => q(`update owner_deals set deal_kind = 'swap' where id = $1`, [R]), /check/);
+
+  await as('authenticated', LEAH, async () => {
+    const mk = (p) => q('select signing_create($1::jsonb) r', [p]).then(r => r[0].r);
+    // owner agreement on a "both" property: two fees, both prices
+    const o = { owner_deal_id: B, kind: 'owner_order', excl_months: 0, price: 2100000 };
+    await fails(() => mk({ ...o, fee_value: 2 }), /למכירה ולהשכרה/);
+    await fails(() => mk({ ...o, fee_sale: 2, fee_rent: 13 }), /עד 12/);
+    await fails(() => mk({ ...o, fee_sale: 'x', fee_rent: 1 }), /מספר בלבד/);
+    ownerReq = await mk({ ...o, fee_sale: 2.5, fee_rent: 1, rent_price: 9000 });
+    const orq = (await q('select fee_value::float8 fv, fee_sale::float8 fs, fee_rent::float8 fr, teaser_snapshot t from signing_requests where id=$1', [ownerReq.id]))[0];
+    assert.deepEqual([orq.fv, orq.fs, orq.fr, orq.t.deal_kind, orq.t.sale_price, orq.t.monthly_rent], [2.5, 2.5, 1, 'both', 2100000, 9000]);
+    // a property of one kind: as before (fee_value)
+    const r1 = await mk({ owner_deal_id: R, kind: 'owner_order', excl_months: 0, fee_value: 2, price: 14000 });
+    assert.equal((await q('select fee_sale from signing_requests where id=$1', [r1.id]))[0].fee_sale, null);
+    // a lead's order on three properties: one document, the properties in the order picked
+    const m = { kind: 'client_order', lead_id: L, owner_deal_ids: [R, B, S2] };
+    await fails(() => mk({ ...m, fee_sale: 2 }), /להשכרה/);
+    await fails(() => mk({ ...m, fee_rent: 1 }), /למכירה/);
+    await fails(() => mk({ ...m, owner_deal_ids: [R, R], fee_sale: 2, fee_rent: 1 }), /פעמיים/);
+    await fails(() => mk({ ...m, lead_id: null, fee_sale: 2, fee_rent: 1 }), /המתעניין/);
+    await fails(() => mk({ ...m, owner_deal_ids: [], fee_sale: 2, fee_rent: 1 }), /לפחות נכס/);
+    multi = await mk({ ...m, fee_sale: 1.5, fee_rent: 2 });
+    const mr = (await q('select owner_deal_id, lead_deal_id, items, fee_sale::float8 fs, fee_rent::float8 fr, teaser_snapshot t from signing_requests where id=$1', [multi.id]))[0];
+    assert.deepEqual([mr.owner_deal_id, mr.lead_deal_id, mr.fs, mr.fr], [R, L, 1.5, 2]);
+    assert.deepEqual(mr.items.map(x => [x.owner_deal_id, x.teaser.deal_kind, x.teaser.sale_price, x.teaser.monthly_rent]),
+      [[R, 'rent', null, 14000], [B, 'both', 2100000, 9500], [S2, 'sale', 3400000, null]]);
+    assert.equal(mr.items[1].address, 'שדרות הניסוי 15, קריית גת');
+    const ns = (await q(`select link, body from notifications where signing_request_id=$1 and type='signing_sent'`, [multi.id]))[0];
+    assert.equal(ns.link, `#/m/lead/${L}`); assert.match(ns.body, /3 נכסים/);
+    // one property from the lead's card: no list, its own kind's fee only
+    single = await mk({ kind: 'client_order', lead_id: L, owner_deal_ids: [S2], fee_sale: 3, fee_rent: 1 });
+    assert.deepEqual(Object.values((await q('select items, fee_sale::float8 fs, fee_rent::float8 fr from signing_requests where id=$1', [single.id]))[0]), [null, 3, null]);
+    // a closed property cannot be in a list
+    await db.exec('reset role;'); await q(`update owner_deals set status = 'closed', closed_at = now() where id = $1`, [S2]);
+    await db.exec(`select set_config('request.jwt.claim.sub', '${LEAH}', false); set role authenticated;`);
+    await fails(() => mk({ ...m, fee_sale: 2, fee_rent: 1 }), /לא פעיל/);
+    await fails(() => mk({ ...m, owner_deal_ids: [S2], fee_sale: 2 }), /לא פעיל/);   // one ticked property too
+    await fails(() => q('select signing_create_020($1::jsonb)', [m]), /denied/);
+    // the purpose the lead sees never holds a part of the address
+    await db.exec('reset role;');
+    const op = (await q(`select id, value from option_lists where list_key = 'owner_purpose' and value ~ '^[א-ת]{3,}' limit 1`))[0];
+    assert.ok(op, 'an owner purpose in the seed');
+    const was = (await q(`select purpose_id, address from owner_deals where id = $1`, [R]))[0];
+    await q(`update owner_deals set purpose_id = $2, address = $3 where id = $1`, [R, op.id, `רחוב ${op.value.split(/[\s,/]+/)[0]} 4, אשדוד`]);
+    await db.exec(`select set_config('request.jwt.claim.sub', '${LEAH}', false); set role authenticated;`);
+    await fails(() => mk({ ...m, owner_deal_ids: [R, B], fee_sale: 2, fee_rent: 1 }), /ייעוד הנכס מכיל את הכתובת/);
+    await db.exec('reset role;'); await q(`update owner_deals set purpose_id = $2, address = $3 where id = $1`, [R, was.purpose_id, was.address]);
+    await db.exec(`select set_config('request.jwt.claim.sub', '${LEAH}', false); set role authenticated;`);
+  });
+  await q(`update owner_deals set status = 'active', closed_at = null where id = $1`, [S2]);
+  await as('authenticated', OTHER, () => fails(() => q('select signing_create($1::jsonb)', [{ kind: 'client_order', lead_id: L, owner_deal_ids: [R], fee_rent: 1 }])));
+  await fails(() => q(`update signing_requests set items = '[]'::jsonb where id = $1`, [multi.id]), /check/);
+  await fails(() => q(`update signing_requests set fee_rent = 13 where id = $1`, [multi.id]), /check/);
+
+  // the wording (service side)
+  const bodyOf = async (id) => (await q('select signing_body(r, t) b from signing_requests r join agreement_templates t on t.id = r.template_id where r.id = $1', [id]))[0].b;
+  const tv = (await q(`select version, is_active from agreement_templates where kind = 'client_order' order by version`));
+  assert.deepEqual(tv, [{ version: 1, is_active: false }, { version: 2, is_active: true }]);
+  const mb = await bodyOf(multi.id), sb = await bodyOf(single.id), ob = await bodyOf(ownerReq.id);
+  assert.ok(mb.includes('של כל אחד מהנכסים שפרטיהם מפורטים לעיל (כל אחד מהם יקרא להלן: "הנכס")'), 'several: each one is "הנכס"');
+  assert.ok(mb.includes('בקניה: סך של 1.5% מהמחיר הכולל של הנכס. בהשכרה: סך של 2 חודשי שכירות. לכל תשלום'), mb);
+  assert.ok(sb.includes('של הנכס שפרטיו מפורטים לעיל (להלן: "הנכס")') && sb.includes('בקניה: סך של 3% מהמחיר הכולל של הנכס. לכל תשלום') && !sb.includes('בהשכרה'), sb);
+  assert.ok(!/\{\{|\}\}/.test(mb + sb + ob), 'no placeholder left');
+  assert.ok(ob.includes('למכירת או להשכרת') || ob.includes('מכירה או השכרה'), 'the owner wording: sale or rent');
+  assert.ok(ob.includes('במכירה: סך של 2.5% מהמחיר הכולל של הנכס\nבהשכרה: סך של חודש שכירות אחד'), ob);
+  // an order made before 028 (template v1) keeps its wording
+  const v1 = (await q(`select r.id from signing_requests r join agreement_templates t on t.id = r.template_id where t.kind = 'client_order' and t.version = 1 limit 1`))[0];
+  if (v1) assert.ok((await bodyOf(v1.id)).includes('בקניה: סך של 2% [מהמחיר הכולל של הנכס]'), 'old orders unchanged');
+
+  // the public side: the list without addresses before the signature, with them after
+  const tok = (await q('select token from signing_requests where id=$1', [multi.id]))[0].token;
+  await as('service_role', null, async () => {
+    const g = (await q('select signing_public_get($1) r', [tok]))[0].r;
+    assert.equal(g.state, 'open'); assert.equal(g.items.length, 3);
+    const flat = JSON.stringify(g);
+    for (const w of ['הניסוי', 'המבחן', 'הבדיקה', 'קריית גת', 'אשקלון', 'נתיבות']) assert.ok(!flat.includes(w), 'pre-sign payload leaks ' + w);
+    assert.equal((await q('select signing_public_begin($1) r', [tok]))[0].r.state, 'ok');
+    const done = { id: multi.id, signed_at: new Date().toISOString(), full_name: 'רונית בדיקה', id_number: '000000018', home_address: 'הרצל 1, חיפה',
+      signature_png_path: 'x/sig.png', pdf_path: 'x/m.pdf', pdf_sha256: 'cd'.repeat(32), ip: '203.0.113.9', user_agent: 'UA' };
+    const c = (await q('select signing_public_complete($1::jsonb) r', [done]))[0].r;
+    assert.equal(c.state, 'signed'); assert.deepEqual(c.items.map(x => x.address), ['רחוב המבחן 3, אשקלון', 'שדרות הניסוי 15, קריית גת', 'דרך הבדיקה 40, נתיבות']);
+    const g2 = (await q('select signing_public_get($1) r', [tok]))[0].r;
+    assert.equal(g2.state, 'signed'); assert.equal(g2.items[2].address, 'דרך הבדיקה 40, נתיבות');
+    const n = (await q(`select link, body from notifications where signing_request_id=$1 and type='signing_signed'`, [multi.id]))[0];
+    assert.equal(n.link, `#/m/lead/${L}`); assert.match(n.body, /3 נכסים/);
+    const info = (await q('select signing_public_notify_info($1) r', [multi.id]).catch(() => [{ r: null }]))[0].r;
+    if (info) assert.equal(info.request.items.length, 3, 'the e-mail gets the list');
+  });
+  for (const role of ['anon', 'authenticated']) await as(role, role === 'anon' ? null : LEAH, async () => {
+    await fails(() => q('select signing_public_get($1)', [tok]), /denied/);
+    await fails(() => q('select signing_item(d) from owner_deals d limit 1'), /denied/);
+  });
+
+  // sharing a "both" property: its rent too
+  await as('authenticated', LEAH, async () => {
+    const sh = (await q('select share_create($1::jsonb) r', [{ owner_deal_id: B, lead_id: L, photos: [] }]))[0].r;
+    const snap = (await q('select snapshot from property_shares where id=$1', [sh.id]))[0].snapshot;
+    assert.deepEqual([snap.deal_kind, Number(snap.price), Number(snap.rent_price)], ['both', 2100000, 9500]);
+  });
+  ok('028: runs twice; a property for sale AND rent keeps two prices (an older app keeps them; sale only drops the rent); checks on kind / rent price / AI price; owner agreement on it needs two fees and reads "מכירה או השכרה" with two fee lines; a lead order on 1–20 active properties: one document, items in the order picked, fees per kind present, checked; wording v2 for one / several, old orders unchanged; the list has no address before signing, every address after; notifications point to the lead; share carries the rent; closed to anon and to non-members');
 }
 
 console.log(`\nDB tests passed: ${pass}`);

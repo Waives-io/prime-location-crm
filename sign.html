@@ -97,6 +97,13 @@ h1{font-size:1.45rem;line-height:1.25;font-weight:800;margin:6px 0 4px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}
 .agreement .excl{font-weight:700}
+.props{list-style:none;margin:0;padding:0}
+.props li{padding:12px 0;border-top:1px solid var(--line)}
+.props li:first-child{border-top:0;padding-top:2px}
+.props h3{font-family:var(--font-head);font-size:1rem;margin:0 0 6px}
+.props-done{text-align:start}
+.props .item-addr{font-size:1.2rem;margin:10px 0 10px}
+.props .nav-links{justify-content:flex-start;margin-bottom:4px}
 #changed-note{margin:0 0 16px;padding:12px 14px;border:2px solid var(--ink,#1A1A1A);border-radius:12px;background:#FFF4B8;font-weight:700}
 </style>
 </head>
@@ -163,13 +170,23 @@ function facts(t) {
   if (t.purpose) rows.push(['ייעוד', esc(t.purpose)]);
   const size = [t.built_sqm ? `<bdi class="num">${num(t.built_sqm)}</bdi> מ״ר בנוי` : '', t.plot_sqm ? `<bdi class="num">${num(t.plot_sqm)}</bdi> מ״ר מגרש` : ''].filter(Boolean).join(' · ');
   if (size) rows.push(['שטח', size]);
-  if (t.deal_kind === 'sale') rows.push(['מכירה', t.sale_price ? `<bdi class="num" dir="ltr">${money(t.sale_price)}</bdi>` : '—']);
-  if (t.deal_kind === 'rent') rows.push(['השכרה', t.monthly_rent ? `<bdi class="num" dir="ltr">${money(t.monthly_rent)}</bdi> לחודש` : '—']);
+  // 'both' (028): for sale and for rent, each with its price
+  if (t.deal_kind === 'sale' || t.deal_kind === 'both') rows.push(['מכירה', t.sale_price ? `<bdi class="num" dir="ltr">${money(t.sale_price)}</bdi>` : '—']);
+  if (t.deal_kind === 'rent' || t.deal_kind === 'both') rows.push(['השכרה', t.monthly_rent ? `<bdi class="num" dir="ltr">${money(t.monthly_rent)}</bdi> לחודש` : '—']);
   return rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 }
+// a lead's order on several properties (028): numbered, the address of each only after the signature
+const many = (x) => Array.isArray(x?.items) && x.items.length > 1 ? x.items : null;
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+const navLinks = (a) => a ? `<div class="nav-links">
+  <a class="btn" href="https://waze.com/ul?q=${encodeURIComponent(a)}&navigate=yes" target="_blank" rel="noopener">ניווט בוויז</a>
+  <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}" target="_blank" rel="noopener">פתיחה במפות</a></div>` : '';
+const itemsHTML = (items, signed) => `<ol class="props">${items.map((x, i) => `<li><h3>נכס ${i + 1}</h3>
+  <dl class="facts">${facts(x.teaser || {})}</dl>${signed ? `<p class="addr item-addr">${esc(x.address || '—')}</p>${navLinks(x.address)}` : ''}</li>`).join('')}</ol>`;
 
 function ownerFacts(t) {
-  const price = (on, v, unit = '') => on && v ? `<bdi class="num" dir="ltr">${money(v)}</bdi>${unit}` : '-';
+  const both = t.deal_kind === 'both';
+  const price = (on, v, unit = '') => (on || both) && v ? `<bdi class="num" dir="ltr">${money(v)}</bdi>${unit}` : '-';
   return `<section class="card owner-facts" aria-labelledby="client-h"><h2 id="client-h">פרטי לקוח</h2>
       <dl class="facts"><dt>שם לקוח</dt><dd>${esc(D.signer?.name || '')}</dd><dt>טלפון</dt><dd><bdi class="num" dir="ltr">${esc(D.signer?.phone || '')}</bdi></dd></dl></section>
     <section class="card owner-facts" aria-labelledby="prop-h"><h2 id="prop-h">פרטי הנכס</h2>
@@ -183,10 +200,13 @@ function step1() {
   app.innerHTML = `<h1>${esc(D.title)}</h1>
     <p class="agr-no">מספר הסכם: <bdi class="num">${esc(D.agreement_no)}</bdi></p>
     <p class="agr-by">${esc(D.office?.broker_name || 'ליאה ארז')} · רשיון תיווך <bdi class="num">${esc(D.office?.broker_license || '3156857')}</bdi></p>
-    ${isOwner() ? ownerFacts(t) : `<section class="card" aria-labelledby="prop-h"><h2 id="prop-h">פרטי הנכס</h2>
+    ${isOwner() ? ownerFacts(t) : many(D) ? `<section class="card" aria-labelledby="prop-h"><h2 id="prop-h"><span>הנכסים בהזמנה (<bdi class="num">${many(D).length}</bdi>)</span></h2>
+      ${itemsHTML(many(D), false)}
+      <p class="hidden-addr">${LOCK} הכתובות המלאות יוצגו מיד לאחר החתימה</p>
+    </section>` : `<section class="card" aria-labelledby="prop-h"><h2 id="prop-h">פרטי הנכס</h2>
       <dl class="facts">${facts(t)}</dl>
       ${t.teaser_text ? `<p class="teaser-text">${esc(t.teaser_text)}</p>` : ''}
-      <p class="hidden-addr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <p class="hidden-addr">${LOCK}
         הכתובת המלאה תוצג מיד לאחר החתימה</p>
     </section>`}
     <section class="card agreement" aria-labelledby="agr-h"><h2 id="agr-h">נוסח ${WORD().doc}</h2>
@@ -279,12 +299,12 @@ function done(r) {
     <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h1>${WORD().done}</h1>
     <p class="agr-no">מספר הסכם: <bdi class="num">${esc(r.agreement_no)}</bdi></p>
-    <section class="card" aria-labelledby="addr-h"><h2 id="addr-h">כתובת הנכס</h2>
+    ${many(r) ? `<section class="card props-done" aria-labelledby="addr-h"><h2 id="addr-h"><span>כתובות הנכסים (<bdi class="num">${many(r).length}</bdi>)</span></h2>
+      ${itemsHTML(many(r), true)}</section>`
+    : `<section class="card" aria-labelledby="addr-h"><h2 id="addr-h">כתובת הנכס</h2>
       <p class="addr" id="address">${esc(a) || '—'}</p>
-      ${a ? `<div class="nav-links">
-        <a class="btn" href="https://waze.com/ul?q=${encodeURIComponent(a)}&navigate=yes" target="_blank" rel="noopener">ניווט בוויז</a>
-        <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}" target="_blank" rel="noopener">פתיחה במפות</a></div>` : ''}
-    </section>
+      ${navLinks(a)}
+    </section>`}
     ${r.pdf_url ? `<a class="btn primary" id="pdf" href="${esc(r.pdf_url)}" target="_blank" rel="noopener">הורדת עותק חתום</a>` : ''}
     <p class="next">ליאה תיצור איתך קשר לתיאום</p></div>`;
   window.scrollTo(0, 0);

@@ -67,8 +67,12 @@
   function dealType(lead, owner, text) {
     const want = new Set(ids(lead.need_ids, lead.need_id).map(id => NEED_KIND[text(id)]).filter(Boolean));
     if (!want.size || !owner.deal_kind) return null;
-    return want.has(owner.deal_kind);
+    // a property for sale AND rent (028) suits a lead who wants either
+    return owner.deal_kind === 'both' ? want.has('sale') || want.has('rent') : want.has(owner.deal_kind);
   }
+  // a "both" property is a sale for the budget / yield, unless the lead only wants to rent
+  const asSale = (lead, owner, text) => owner.deal_kind === 'sale' || (owner.deal_kind === 'both'
+    && ids(lead.need_ids, lead.need_id).some(id => NEED_KIND[text(id)] === 'sale'));
 
   // each criterion: { value: 0..1 | null (unknown), why }
   const crit = {
@@ -107,10 +111,10 @@
       const shown = `${Math.round(have).toLocaleString('he-IL')} מ״ר${dunam ? ' מגרש' : ''}`;
       return { value, why: dev ? `${shown}, ${have < lo ? 'קטן' : 'גדול'} ב־${pct(dev)}%` : `${shown}, בטווח` };
     },
-    budget(lead, owner) {
+    budget(lead, owner, text) {
       const b = num(lead.budget_value), price = num(owner.asking_price);
-      if (owner.deal_kind === 'rent') return { value: null, why: 'השכרה: יושווה אחרי שנדייק' };
-      if (!(b > 0) || !(price > 0) || owner.deal_kind !== 'sale') return { value: null, why: 'תקציב או מחיר לא מולאו' };
+      if (owner.deal_kind === 'rent' || (owner.deal_kind === 'both' && !asSale(lead, owner, text))) return { value: null, why: 'השכרה: יושווה אחרי שנדייק' };
+      if (!(b > 0) || !(price > 0) || !asSale(lead, owner, text)) return { value: null, why: 'תקציב או מחיר לא מולאו' };
       if (lead.budget_currency && lead.budget_currency !== 'ILS') return { value: null, why: 'תקציב בדולרים' };
       let cost = price;
       if (lead.budget_kind === 'per_sqm') {
@@ -125,7 +129,7 @@
     yield(lead, owner, text) {
       const invest = ids(lead.need_ids, lead.need_id).some(id => text(id) === 'להשקעה');
       if (!invest) return { value: null, why: 'לא רלוונטי (לא מחפש להשקעה)' };
-      if (owner.deal_kind !== 'sale' || owner.is_rented === null || owner.is_rented === undefined) return { value: null, why: 'לא ידוע אם הנכס מושכר' };
+      if ((owner.deal_kind !== 'sale' && owner.deal_kind !== 'both') || owner.is_rented === null || owner.is_rented === undefined) return { value: null, why: 'לא ידוע אם הנכס מושכר' };
       if (!owner.is_rented) return { value: 0, why: 'הנכס לא מושכר' };
       const y = num(owner.yield_pct);
       return { value: 1, why: y ? `מושכר, תשואה ${(Math.round(y * 10) / 10).toLocaleString('he-IL')}%` : 'מושכר' };

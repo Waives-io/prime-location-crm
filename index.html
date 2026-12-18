@@ -582,7 +582,6 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 .match-acts .btn.m-prog-on{flex:0 0 auto;min-height:36px;padding-inline:11px;background:#fff;font-size:.8rem;box-shadow:2px 2px 0 var(--ink)}
 .match-acts .link.m-prog-off{font-size:.82rem}
 
-.deal-row.has-project>a{background:#EAF4FF;border-inline-start-color:#79AEDA}
 .deal-row.has-project .row-project{display:block;max-width:100%;margin:4px 0 3px;overflow:hidden;color:var(--ink);font-weight:700;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .deal-row.has-project .row-project span{display:inline-block;margin-inline-end:5px;padding:1px 6px;border:1px solid var(--ink);border-radius:5px;background:#fff;font-size:.66rem;font-weight:800;letter-spacing:.025em;line-height:1.35}
 .deal-row.has-project .chip.archived,.deal-row.has-project .chip.draft{background:#fff;color:var(--ink)}
@@ -789,7 +788,6 @@ body[data-screen=card] .content{padding-top:12px}
 /* to-do rows: a tick at the start; one "בוצע (n)" at the left of the heading */
 .td-head{display:flex;align-items:center;gap:10px;margin:14px 0 4px}.td-head .td-fold{flex:1;width:auto;margin:0}
 .td-tabs{margin:12px 0 2px}.td-tabs label{flex:1;min-width:0;padding:0 4px;font-size:.9rem}.td-tabs label span{white-space:nowrap}
-.td-head-c{justify-content:flex-end}
 .td-bulk{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-family:var(--font-head);font-weight:700;font-size:.95rem;cursor:pointer}
 .td-bulk:disabled{background:var(--bg);color:#8A8A85;border-color:var(--line);cursor:default}
 .td-row{grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px}
@@ -1816,6 +1814,7 @@ function todayView() {
     // each a closed row that opens.
     const after = TD.day === 0 ? afterMeets() : [], tasks = tdRows.filter(r => r.kind !== 'nocontact');
     const since = tdRows.filter(r => r.kind === 'nocontact' && r.last), never = tdRows.filter(r => r.kind === 'nocontact' && !r.last);
+    if (calOn()) gevLoad(day);   // her Google events count in the "פגישות" tab from the start, not only once it is opened
     const n = after.length + tasks.length, nc = since.length + never.length, nm = calOn() ? meetsOn(day).length + gevOn(day).length : 0;
     if (TD.tab === 'meets' && !calOn()) TD.tab = 'tasks';
     const keys = new Set([...after.map(m => 'm:' + m.id), ...tdRows.map(r => r.key)]);
@@ -1826,9 +1825,11 @@ function todayView() {
     list = `<div class="seg td-tabs" role="radiogroup" aria-label="מה מוצג">${tab('tasks', 'משימות', n)}${tab('contact', 'ליצירת קשר', nc)}${calOn() ? tab('meets', 'פגישות', nm) : ''}</div>`;
     if (TD.tab === 'meets') list += meetingsHTML(day);
     else if (TD.tab === 'contact') {
-      const group = (key, label, rows, open) => rows.length ? foldHTML(key, label, rows.length, open) + (open ? `<ul class="td-rows">${rows.map(tdRowHTML).join('')}</ul>` : '') : '';
-      list += nc ? (TD.c1Open || TD.c2Open ? `<div class="td-head td-head-c">${bulk}</div>` : '')
-          + group('c1', 'אין קשר מאז תאריך', since, TD.c1Open) + group('c2', 'עוד לא נרשם קשר', never, TD.c2Open)
+      // "בוצע" sits in the row of the first open fold, as in "משימות": opening a fold never pushes it down the screen
+      const bulkAt = since.length && TD.c1Open ? 'c1' : never.length && TD.c2Open ? 'c2' : '';
+      const group = (key, label, rows, open) => rows.length ? `<div class="td-head">${foldHTML(key, label, rows.length, open)}${bulkAt === key ? bulk : ''}</div>`
+        + (open ? `<ul class="td-rows">${rows.map(tdRowHTML).join('')}</ul>` : '') : '';
+      list += nc ? group('c1', 'אין קשר מאז תאריך', since, TD.c1Open) + group('c2', 'עוד לא נרשם קשר', never, TD.c2Open)
         : '<p class="td-empty">אין כרגע לקוחות שצריך ליצור איתם קשר</p>';
     } else {
       list += `<div class="td-head">${foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', n, TD.todoOpen)}${n && TD.todoOpen ? bulk : ''}</div>`

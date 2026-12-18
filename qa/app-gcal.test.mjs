@@ -58,6 +58,10 @@ try {
   await page.click('button[type=submit]'); await page.waitForSelector('.td-body');
 
   // ── "היום": her events between the meetings ──
+  // the tab's count takes in her Google events before the tab is opened (Galli 2026-12-18: it read 0, then 1)
+  await page.waitForFunction(() => { const s = document.querySelector('.td-tabs input[value=meets] + span');
+    return s && !document.querySelector('.td-tabs input[value=meets]').checked && /\((\d+)\)/.exec(s.textContent)?.[1] ===
+      String(meetsOn(todayISO()).length + gevOn(todayISO()).length) && gevOn(todayISO()).length > 0; });
   await tab('meets');
   await page.waitForSelector('.td-meets li.gev');
   await tab('meets');

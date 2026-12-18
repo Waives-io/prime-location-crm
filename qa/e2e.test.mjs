@@ -407,7 +407,7 @@ try {
   await page.locator('#photo-grid .ph').nth(2).locator('[data-a=remove]').click();
   assert.equal(await page.evaluate(() => PL_TEST_DB.files.size), 4);
   ok('photos: pick 2 (compressed + thumb uploaded), make first, max 5 with a Hebrew note, removing unsaved ones deletes their files');
-  await radio('deal_kind', 'rent');
+  await radio('deal_kind', 'sale');   // since 028 a rent-only property has no sale price field (its rent goes in asking_rent)
   await fill('#asking_price', '2000000');
   await radio('is_rented', 'true');
   await page.fill('#monthly_rent', '10000');
@@ -454,7 +454,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#photo-grid .ph').length === 2);
   await page.locator('#photo-grid .ph').nth(1).locator('[data-a=remove]').click();
   assert.equal(await page.evaluate(() => PL_TEST_DB.files.size), 4); // a saved photo is deleted only after a successful save
-  await radio('deal_kind', 'sale');
+  assert.equal(await page.isChecked('input[name=deal_kind][value=sale]'), true);   // saved as sale (028: kinds are tick boxes)
   assert.equal(await page.isVisible('#rent-block'), true);   // sale keeps "is it rented?" → rent → yield
   assert.equal(await text('#yield'), 'תשואה: 6.0%');
   await page.fill('#owner_notes', 'מושכר לרשת עד 2028');

@@ -38,6 +38,8 @@ await ctx.addInitScript(() => {
   db.contactCalls.push({ id: '33333333-0000-4000-8000-000000000001', contact_id: cid, at: '2026-08-01', created_at: '2026-08-01T08:00:00Z', type: 'שיחה', text: '', fu_date: null, fu_closed_at: null });
 });
 const page = await ctx.newPage();
+// "היום" is empty on Friday and Saturday by design: run on a weekday whatever today is
+{ const d = new Date(); while ([5, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); await page.clock.setFixedTime(d); }
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
@@ -65,7 +67,11 @@ try {
   const folds = (await page.locator('.td-fold').allInnerTexts()).map(s => s.trim());
   assert.match(folds[0], /^אין קשר מאז תאריך \(\d+\)$/); assert.match(folds[1], /^עוד לא נרשם קשר \(\d+\)$/);
   assert.equal(await page.locator('.td-row').count(), 0, 'both groups start closed');
+  const y0 = await page.evaluate(() => document.querySelector('[data-fold=c1]').getBoundingClientRect().top);
   await page.click('[data-fold=c1]'); await page.waitForSelector('.td-row');
+  const y1 = await page.evaluate(() => document.querySelector('[data-fold=c1]').getBoundingClientRect().top);
+  assert.ok(Math.abs(y1 - y0) < 2, `the fold stays where it was when opened (${y0} → ${y1})`);
+  assert.ok(await page.evaluate(() => !!document.querySelector('[data-fold=c1]').closest('.td-head').querySelector('#td-bulk')), '"בוצע" in the fold\'s own row');
   assert.equal(await page.locator('.td-row').count(), part.since);
   assert.match(await page.textContent('.td-row .td-why'), /אין קשר מאז/);
   await page.click('.td-row input[data-sel]'); assert.equal((await page.textContent('#td-bulk')).trim(), 'בוצע (1)');

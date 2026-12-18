@@ -3339,11 +3339,13 @@ async function mailBack() {
 // required (026): a mobile (from either phone column) and a category; a name, or else the company's name. Email and source are optional.
 // every row loads (026): a row without a mobile gets "חסר נייד", its other number goes to "טלפון נוסף"; nothing is required
 const IMP_FIELDS = [['name', 'שם'], ['phone', 'טלפון'], ['phone2', 'טלפון נוסף'], ['cat', 'קטגוריה'], ['email', 'מייל'], ['src', 'מאיפה הגיע'],
-  ['type', 'מתעניין / בעלים'], ['company', 'חברה'], ['', 'לא לטעון']];
+  ['type', 'מתעניין / בעלים'], ['company', 'חברה'], ['notes', 'הערות'], ['', 'לא לטעון']];
+const IMP_MULTI = new Set(['notes', '']);   // several columns may go to these (029: every notes column lands in the client's notes)
 const IMP_ANY = ['name', 'company', 'phone', 'phone2'];   // at least one of these must be matched to a column
 const IMP_SRC = 'נטען מאקסל';   // the source of a row without one
 const IMP_GUESS = [['company', /חברה|company|עסק/i], ['email', /מייל|דוא|e-?mail/i], ['phone2', /נוסף|קווי|משרד|phone ?2|טלפון 2/i], ['phone', /נייד|טלפון|פלאפון|phone|mobile|סלולרי/i],
-  ['cat', /קטגור|סוג נכס|category|נכס/i], ['src', /מקור|הגיע|source|ערוץ/i], ['type', /מתעניין|בעלים|סוג לקוח|type/i], ['name', /שם|name|לקוח/i]];
+  ['cat', /קטגור|סוג נכס|category|נכס/i], ['src', /(^|[^ב])מקור|הגיע|source|ערוץ/i], ['type', /מתעניין|בעלים|סוג לקוח|type/i],
+  ['notes', /הער|פרטים|תיאור|מחפש|דריש|note|comment/i], ['name', /שם|name|לקוח/i]];   // "מס׳ במקור" is a row number, not a source
 let IMP = null;   // { name, cols, rows, map, type, step, id, done }
 const SHEETJS = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
 function loadSheetJS() {
@@ -3410,8 +3412,12 @@ function impAnalyse() {
     if (!name) warn.push(company ? 'בלי שם: נשמר בשם החברה' : 'בלי שם: נשמר "ללא שם"');
     const cat = get(r, 'cat').replace(/\s+/g, ' ');
     if (!cat) warn.push('בלי קטגוריה');
+    // every notes column (029), one line each; with two or more, a column with a real title says which one ("פרטים לאימות: …")
+    const notesCols = I.map.map((k, i) => k === 'notes' ? i : -1).filter(i => i >= 0);
+    const notes = notesCols.map(i => { const v = String(r[i] ?? '').trim(), h = I.cols[i].trim();
+      return !v ? '' : notesCols.length > 1 && h.length > 2 && !/^עמודה \d+$/.test(h) ? `${h}: ${v}` : v; }).filter(Boolean).join('\n');
     const x = { line: r.n || 0, name: name || company || 'ללא שם', phone, email, cat, src: get(r, 'src').replace(/\s+/g, ' ') || IMP_SRC,
-      company, phone2, type: (col('type') < 0 ? I.type : impType(t)) || 'lead', warn: warn.join(' · '), fix,
+      company, phone2, notes, type: (col('type') < 0 ? I.type : impType(t)) || 'lead', warn: warn.join(' · '), fix,
       noName: !name, mailBad: mails.length && !email ? mails.join(', ') : '' };
     // no mobile: still loads, marked. A number that is not a valid phone at all is shown so it can be fixed in the file
     const broken = nums.filter(v => !Phone.normalizeAny(v));
@@ -3468,7 +3474,7 @@ function impTable(rows, withType = false) {
       <div class="bc-foot"><button type="button" class="btn primary block" id="im-next" ${missing ? 'disabled' : ''}>המשך: בדיקה</button></div></div>`,
       mount: () => {
         $('.main').addEventListener('change', (e) => { const i = e.target.dataset?.map; if (i == null) return;
-          const v = e.target.value; if (v) I.map = I.map.map((x, j) => j !== +i && x === v ? '' : x); I.map[+i] = v; render(); });
+          const v = e.target.value; if (!IMP_MULTI.has(v)) I.map = I.map.map((x, j) => j !== +i && x === v ? '' : x); I.map[+i] = v; render(); });
         $('.main').addEventListener('click', (e) => { const t = e.target.closest('[data-ty]'); if (t) { I.type = t.dataset.ty; render(); } });
         $('#im-next').onclick = () => { I.step = 1; render(); };
       } };
@@ -3482,14 +3488,15 @@ function impTable(rows, withType = false) {
       ${A.newCats.length ? `<p>קטגוריה חדשה: <b>${A.newCats.map(esc).join(', ')}</b></p>` : ''}
       ${A.newSrcs.length ? `<p>מקור חדש: <b>${A.newSrcs.map(esc).join(', ')}</b></p>` : ''}</div>` : ''}
     ${A.issues.length ? `<h3 class="im-h">שורות עם חוסרים</h3>${impTable(A.issues, I.map.includes('type'))}` : ''}
-    <p class="hint">${I.map.includes('type') ? '' : `כולם ייכנסו כ${I.type === 'lead' ? 'מתעניינים' : 'בעלים'}. `}מי שיש לו שם חברה נשמר כ"חברה", השאר כ"פרטי". טלפונים נשמרים בפורמט אחיד (054-1234567).</p>
+    <p class="hint">${I.map.includes('type') ? '' : `כולם ייכנסו כ${I.type === 'lead' ? 'מתעניינים' : 'בעלים'}. `}מי שיש לו שם חברה נשמר כ"חברה", השאר כ"פרטי". טלפונים נשמרים בפורמט אחיד (054-1234567).${I.map.includes('notes')
+      ? ` מה שבעמודות ${I.map.map((k, i) => k === 'notes' ? `"${esc(I.cols[i].trim())}"` : '').filter(Boolean).join(', ')} ייכנס להערות של כל לקוח.` : ''}</p>
     <div class="bc-foot"><button type="button" class="btn primary block" id="im-load" ${A.ok.length ? '' : 'disabled'}>טעינת <bdi class="num">${A.ok.length}</bdi> לקוחות</button></div></div>`,
     mount: () => {
       $('.topbar a.back[href="#/import"]')?.addEventListener('click', (e) => { e.preventDefault(); I.step = 0; render(); });
       $('#im-load').onclick = async (e) => {
         const ok = impAnalyse().ok; if (!ok.length) return;
         e.target.disabled = true; e.target.textContent = 'טוענת…';
-        let res; try { res = await DB.importContacts({ id: I.id, type: I.type, rows: ok.map(x => ({ name: x.name, phone: x.phone, email: x.email, cat: x.cat, src: x.src, company: x.company, phone2: x.phone2, type: x.type })) }); }
+        let res; try { res = await DB.importContacts({ id: I.id, type: I.type, rows: ok.map(x => ({ name: x.name, phone: x.phone, email: x.email, cat: x.cat, src: x.src, company: x.company, phone2: x.phone2, notes: x.notes, type: x.type })) }); }
         catch (ex) { console.error(ex); toast(/[֐-׿]/.test(ex.message || '') ? ex.message : 'הטעינה נכשלה, שום לקוח לא נוסף. נסי שוב.'); render(); return; }
         const types = new Set(ok.map(x => x.type));
         I.done = { ...res, type: types.size === 1 ? [...types][0] : I.type }; await reload(); render();

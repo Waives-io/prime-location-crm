@@ -1356,6 +1356,22 @@ ok('019: call log — text trimmed; one open follow-up per person (a new summary
     const snap = (await q('select snapshot from property_shares where id=$1', [sh.id]))[0].snapshot;
     assert.deepEqual([snap.deal_kind, Number(snap.price), Number(snap.rent_price)], ['both', 2100000, 9500]);
   });
+  // 029: the file's notes go into the client's notes
+  const sql29 = readFileSync(new URL('../supabase/029_import_notes.sql', import.meta.url), 'utf8');
+  await db.exec(sql29); await db.exec(sql29);
+  await as('authenticated', LEAH, async () => {
+    const id = '29292929-2929-4929-8929-292929292929';
+    const r = (await q('select contacts_import($1::jsonb) r', [{ id, type: 'lead', rows: [
+      { name: 'הערות ליד', phone: '052-9290001', cat: 'לוגיסטיקה', notes: 'מחסן 5,000 מ״ר\nפרטים לאימות: שם החברה' },
+      { name: 'הערות בעלים', phone: '052-9290002', cat: 'לוגיסטיקה', notes: '  ', type: 'owner' },
+      { name: 'בלי הערות', phone: '052-9290003', cat: 'לוגיסטיקה' }] }]))[0].r;
+    assert.equal(r.added, 3);
+    const n = await q(`select c.name, coalesce(l.notes, o.notes) notes from contacts c left join lead_deals l on l.contact_id = c.id
+      left join owner_deals o on o.contact_id = c.id where c.import_id = $1 order by c.phone`, [id]);
+    assert.deepEqual(n.map(x => x.notes), ['מחסן 5,000 מ״ר\nפרטים לאימות: שם החברה', null, null]);
+  });
+  await as('anon', null, () => fails(() => q('select contacts_import($1::jsonb)', [{ id: '29292929-2929-4929-8929-292929292920', type: 'lead', rows: [] }])));
+  ok('029: runs twice; a file\'s notes land in the client\'s notes (lead or owner), empty notes stay empty; closed to anon');
   ok('028: runs twice; a property for sale AND rent keeps two prices (an older app keeps them; sale only drops the rent); checks on kind / rent price / AI price; owner agreement on it needs two fees and reads "מכירה או השכרה" with two fee lines; a lead order on 1–20 active properties: one document, items in the order picked, fees per kind present, checked; wording v2 for one / several, old orders unchanged; the list has no address before signing, every address after; notifications point to the lead; share carries the rent; closed to anon and to non-members');
 }
 

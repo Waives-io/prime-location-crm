@@ -361,7 +361,8 @@
           lead_source_id: src?.id || null, import_id: p.id, imported_at: now(), created_at: now() };
         db.contacts.push(c);
         // 027: a name (or company), a mobile and an email → a regular client, not a draft
-        db[x.type || p.type].push({ id: id(), contact_id: c.id, is_draft: !(name !== 'ללא שם' && phone && mail), category_ids: cat ? [cat.id] : [], status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal() });
+        db[x.type || p.type].push({ id: id(), contact_id: c.id, is_draft: !(name !== 'ללא שם' && phone && mail), category_ids: cat ? [cat.id] : [], status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal(),
+          notes: x.notes || null });   // 029: the file's notes columns
         added++;
       }
       return { added, skipped }; },

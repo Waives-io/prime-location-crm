@@ -190,7 +190,7 @@ try {
   ok('settings: shows the connected Gmail, disconnect');
 
   // ── import: CSV ──
-  const csv = ['שם,טלפון נייד,מייל,קטגוריית נכס,מאיפה הגיע,חברה,טלפון נוסף,הערות',
+  const csv = ['שם,טלפון נייד,מייל,קטגוריית נכס,מאיפה הגיע,חברה,טלפון נוסף,קוד פנימי',   // "הערות" is known since 029
     'אבי בדיקה,050-2220001,AVI@Example.com,  רכב ,פייסבוק,אבי בע"מ,08-6812345',
     'יוסי כפול,054-1110001,y@example.com,רכב,פייסבוק,,',
     'בלי מייל,050-2220002,,רכב,פייסבוק,,',
@@ -330,6 +330,32 @@ try {
   await page.waitForSelector('.im-sum');
   assert.match(await page.textContent('.im-sum'), /0\s*ייטענו[\s\S]*ידלגו[\s\S]*שורות 2, 3, 4, 5, 6, 7, 8/);
   ok('the same file again: all 7 are recognised (with and without a mobile), nothing loads twice');
+
+  // ── import: a file like Leah's logistics one (029): a row-number column, the category as the title, two notes columns ──
+  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');
+  const lx = await page.evaluate(() => { const ws = XLSX.utils.aoa_to_sheet([['מס׳ במקור', 'שם', 'שם חברה', 'טלפון 1', 'טלפון 2', 'לוגיסטיקה', 'מייל', '  a', 'פרטים לאימות'],
+    [1, 'אגי', 'כפיר', '052-4440001', '', 'לוגיסטיקה', '', 'מחסן / אריזה, כ־5,000 מ״ר', ''],
+    [2, 'ברק / יניב', 'מילניום', '053-4440002', '054-4440003', 'לוגיסטיקה', '', 'שינוע ואחסנה', 'טלפון 1 לברק, טלפון 2 ליניב.'],
+    [3, 'יריב', 'אוטו', 'לא מחובר', '', 'לוגיסטיקה', '', '', '']]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'לוגיסטיקה'); return Array.from(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))); });
+  await page.setInputFiles('#im-file', { name: 'logistics.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(lx) });
+  await page.waitForSelector('[data-map]');   // two titles are unknown: the matching screen
+  const guessed = await page.$$eval('[data-map]', ss => ss.map(s => s.value));
+  assert.deepEqual(guessed, ['', 'name', 'company', 'phone', 'phone2', '', 'email', '', 'notes'], 'מס׳ במקור is no source; פרטים לאימות → הערות');
+  await page.selectOption('[data-map="5"]', 'cat'); await page.selectOption('[data-map="7"]', 'notes');
+  assert.deepEqual(await page.$$eval('[data-map]', ss => ss.map(s => s.value)).then(v => [v[7], v[8]]), ['notes', 'notes'], 'two columns can both go to הערות');
+  await shot('im-5-notes-map', true);
+  await page.click('#im-next'); await page.waitForSelector('.im-sum');
+  assert.match(await page.textContent('.content'), /מה שבעמודות "a", "פרטים לאימות" ייכנס להערות של כל לקוח/);
+  await page.click('#im-load'); await page.waitForSelector('#im-list');
+  const lr = (await calls()).filter(c => c.import).pop().import.rows, lb = (n) => lr.find(r => r.name === n);
+  assert.equal(lb('אגי').notes, 'מחסן / אריזה, כ־5,000 מ״ר');   // a title like "a" says nothing: the text alone
+  assert.equal(lb('ברק / יניב').notes, 'שינוע ואחסנה\nפרטים לאימות: טלפון 1 לברק, טלפון 2 ליניב.');
+  assert.equal(lb('יריב').notes, '');
+  assert.ok(lr.every(r => r.cat === 'לוגיסטיקה'));
+  const saved = await page.evaluate(() => PL_TEST_DB._db.lead.find(d => d.contact_id === PL_TEST_DB._db.contacts.find(c => c.name === 'ברק / יניב').id).notes);
+  assert.match(saved, /שינוע ואחסנה/);
+  ok('notes columns (029): "מס׳ במקור" is not taken as a source, two columns can go to הערות, each client gets them in its notes');
 
   // a bad file
   await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#im-drop');

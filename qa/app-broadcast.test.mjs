@@ -1,4 +1,4 @@
-// Headless QA of "שליחה לרשימה" and loading clients from a file (023), phone size (375px):
+// Headless QA of "שליחה לתפוצה" and loading clients from a file (023), phone size (375px):
 // the button in the list, filters + ticks, the message (+ שם פרטי, + חתימה, preview), WhatsApp one by one + its log,
 // the card lines, Gmail connect (draft kept), personal emails + Google's daily limit + "המשך שליחה",
 // CSV and Excel import (column guess, check, new category, duplicates, load as drafts, undo), and the app while 023 is not run.
@@ -62,15 +62,26 @@ try {
   // ── the list: one button, the count ──
   assert.equal(await page.locator('a.bc-send').count(), 1);
   assert.match(await page.textContent('.bc-bar'), /\d/);
-  ok('clients list: one "שליחה לרשימה" button and a count');
+  // option א: yellow, in the top bar next to "+ מתעניין", the whole bar fits at 375px; the same on the owners tab
+  const tb = await page.evaluate(() => { const b = document.querySelector('a.bc-send'), add = document.querySelector('.topbar .add-btn'), bar = document.querySelector('.topbar');
+    const r = [...bar.children].map(x => x.getBoundingClientRect()).filter(x => x.width);
+    const overlap = r.some((a, i) => r.some((c, j) => j > i && a.left < c.right - 1 && c.left < a.right - 1));
+    return { inBar: !!b.closest('.topbar'), next: b.parentElement === add.parentElement, yellow: getComputedStyle(b).backgroundColor === getComputedStyle(add).backgroundColor, text: b.innerText.trim(),
+      overlap, fits: r.every(x => x.left >= 0 && x.right <= innerWidth) }; });
+  assert.deepEqual(tb, { inBar: true, next: true, yellow: true, text: 'תפוצה', overlap: false, fits: true }, JSON.stringify(tb));
+  await page.click('.tab-strip a[href="#/m/owner"]'); await page.waitForSelector('.topbar a.bc-send');
+  await shot('bc-0-topbar', true);
+  await page.click('.tab-strip a[href="#/m/lead"]'); await page.waitForSelector('.topbar a.bc-send');
+  ok('clients list: one "תפוצה" button, yellow, next to "+ מתעניין" in the top bar (fits at 375px), and a count');
 
   // ── step 1: recipients ──
   await page.click('a.bc-send'); await page.waitForSelector('.bc-rows');
-  assert.deepEqual((await names()).sort(), ['דוד לוי', 'יוסי אברהם', 'רונית שמש'].sort());
+  assert.deepEqual((await names()).sort(), ['דוד לוי', 'יוסי אברהם', 'רונית שמש', 'מירב כהן'].sort());
   assert.match(await page.textContent('.bc-rows'), /אין מייל/);
+  await page.click('[data-ft="owner"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 3);
+  assert.ok(!(await names()).includes('מירב כהן'));
   await page.click('[data-ft="owner"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 4);
-  assert.ok((await names()).includes('מירב כהן'));
-  ok('step 1: leads by default, "בעלים" adds owners, "אין מייל" shown');
+  ok('step 1: all clients by default (leads and owners), "בעלים" takes owners out, "אין מייל" shown');
   await page.click('[data-ft="lead"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 1);
   await page.click('[data-ft="owner"]'); await page.waitForSelector('.toast.show, #toast.show');
   assert.equal(await page.locator('.bc-rows li').count(), 1);
@@ -150,7 +161,9 @@ try {
   ok('leaving the WhatsApp screen logs what was sent');
 
   // ── mail: not connected → connect sheet, the draft is kept for the way back ──
-  await page.evaluate(() => { location.hash = '#/m/lead'; }); await page.click('a.bc-send'); await page.click('#bc-next');
+  await page.evaluate(() => { location.hash = '#/m/lead'; }); await page.click('a.bc-send');
+  await page.click('[data-ft="owner"]'); await page.waitForSelector('[data-ft="owner"][aria-pressed="false"]');   // leads only, as below
+  await page.click('#bc-next');
   await page.click('[data-ch="mail"]'); await page.fill('#bc-subj', '{שם}, נכסים חדשים'); await page.fill('#bc-txt', 'שלום {שם}');
   await page.click('#bc-send'); await page.waitForSelector('#g-go');
   await shot('bc-4-connect');

@@ -304,7 +304,7 @@
       if (photos.some(x => !x.path.startsWith(did + '/') || !x.thumb.startsWith(did + '/'))) throw new Error('נתיב תמונה לא תקין');
       const r = db[module].find(x => x.id === did); const previous = r.photos || []; r.photos = clone(photos); return { id: did, previous };
     },
-    // "שליחה לרשימה" + loading clients (023): same rules as the RPCs and the Edge Function "mail"
+    // "שליחה לתפוצה" + loading clients (023): same rules as the RPCs and the Edge Function "mail"
     async loadBroadcasts() { await delay(); if (window.PL_TEST_NO_BC) throw Object.assign(new Error('relation "broadcasts" does not exist'), { code: '42P01' });
       db.broadcasts ||= []; db.bsends ||= [];
       return { broadcasts: clone([...db.broadcasts].sort((a, b) => b.created_at.localeCompare(a.created_at))), bsends: clone(db.bsends), mailAccount: clone(db.mailAccount || null) }; },

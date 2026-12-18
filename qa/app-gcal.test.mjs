@@ -123,7 +123,7 @@ try {
   // ── settings ──
   await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('#mail-sec');
   assert.equal(await page.textContent('#mail-sec h2'), 'חיבור גוגל (מייל + יומן)');
-  assert.match(await page.textContent('#mail-sec'), /leah@example\.com[\s\S]*✓ מיילים לרשימה[\s\S]*✓ הפגישות נכנסות ליומן גוגל/);
+  assert.match(await page.textContent('#mail-sec'), /leah@example\.com[\s\S]*✓ מיילים לתפוצה[\s\S]*✓ הפגישות נכנסות ליומן גוגל/);
   assert.equal(await page.locator('#mail-on').count(), 0);
   await shot('g3-settings');
   ok('settings: one Google connection (mail + calendar), both ✓, only "ניתוק"');

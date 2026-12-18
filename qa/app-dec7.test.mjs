@@ -1,4 +1,4 @@
-// Headless QA of Leah's round of 2026-12-07 (027) at phone size (375px): search in "שליחה לרשימה", the emoji button,
+// Headless QA of Leah's round of 2026-12-07 (027) at phone size (375px): search in "שליחה לתפוצה", the emoji button,
 // "נדחו" keeps a rejected match N days (setting in הגדרות), one "אחר" in "לא מתאים", and no jump to the top.
 // Usage: node app-dec7.test.mjs
 import { chromium } from 'playwright';
@@ -46,7 +46,7 @@ try {
   await page.fill('#email', 'qa@prime.test'); await page.fill('#password', 'qa-pass-1234');
   await page.click('button[type=submit]'); await page.waitForSelector('a.bc-send');
 
-  // ── search in "שליחה לרשימה" ──
+  // ── search in "שליחה לתפוצה" ──
   await page.click('a.bc-send'); await page.waitForSelector('#bc-q');
   assert.equal(await page.locator('.bc-q svg circle').count(), 1, 'a magnifier icon');
   const all = await page.locator('.bc-rows li').count();

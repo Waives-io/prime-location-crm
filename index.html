@@ -720,8 +720,8 @@ dialog:has(.cat-sheet){width:min(480px,calc(100% - 16px));padding:0;border-top-w
 /* clients screen */
 .list-bar{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 .list-bar .tab-strip{flex:1;min-width:0;border-bottom:0}
-.btn.add-btn{flex:none;min-height:38px;padding:0 13px;gap:4px;border-width:2px;box-shadow:2px 2px 0 var(--ink);font-size:.9rem;white-space:nowrap}
-.btn.add-btn svg.ico{width:15px;height:15px}
+.btn.add-btn,.btn.top-btn{flex:none;min-height:38px;padding:0 13px;gap:4px;border-width:2px;box-shadow:2px 2px 0 var(--ink);font-size:.9rem;white-space:nowrap}
+.btn.add-btn svg.ico,.btn.top-btn svg.ico{width:15px;height:15px}
 .list-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 6px}
 .list-tools .search{flex:1 1 0;min-width:0;min-height:44px}
 .list-tools #cat-filter{display:contents}
@@ -926,11 +926,13 @@ body[data-screen=card] .content{padding-top:12px}
 #reminders .step,#reminders .lv{align-self:center}
 #reminders .step{grid-template-columns:32px 58px 32px}#reminders .step button{width:32px;height:32px;min-height:32px;border-width:1.5px}#reminders .step button svg.ico{width:14px;height:14px}#reminders .step .val{height:32px;font-size:.92rem}
 #reminders .lv{gap:4px}#reminders .lv input{width:36px;height:34px;min-height:34px;font-size:.95rem;border-radius:8px}
-/* ── "שליחה לרשימה" + loading clients from a file (023), as in the approved prototype ── */
+/* ── "שליחה לתפוצה" + loading clients from a file (023), as in the approved prototype ── */
 .bc-bar{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
 .bc-bar .meta{flex:1;color:var(--charcoal);font-size:.9rem;font-weight:700}
-.bc-send{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:2px solid var(--ink);border-radius:999px;background:var(--bg);color:var(--ink);font-family:var(--font-head);font-weight:600;font-size:.9rem;text-decoration:none;white-space:nowrap}
-.bc-send svg.ico{width:16px;height:16px}
+/* the clients' top bar: "+ מתעניין" and "תפוצה" side by side (option א); the full name where there is room */
+.topbar .top-acts{display:flex;align-items:center;gap:6px;flex:none}
+.wide-only{display:none}
+@media (min-width:600px){.wide-only{display:inline}}
 .bc-body .btn svg.ico,#dlg .btn svg.ico,#mail-sec .btn svg.ico{width:18px;height:18px;flex:none}
 .content.bc-body{padding-bottom:24px}
 .bc-steps{display:flex;gap:6px;margin:4px 0 10px;font-size:.82rem;font-weight:700;color:#6b6b68}
@@ -1254,7 +1256,7 @@ function supabaseDB() {
     async meetingDone(p) { return must(await sb.rpc('meeting_done', { p })); },
     async bulkDone(p) { return must(await sb.rpc('bulk_done', { p })); },
     async bulkUndo(p) { must(await sb.rpc('bulk_undo', { p })); },
-    // "שליחה לרשימה" + loading clients (023). Missing (023 not run yet) → neither shows.
+    // "שליחה לתפוצה" + loading clients (023). Missing (023 not run yet) → neither shows.
     async loadBroadcasts() {
       const pages = async (q) => { const out = []; for (let i = 0; ; i += 1000) { const r = must(await q().range(i, i + 999)); out.push(...r); if (r.length < 1000) return out; } };
       const [b, s, m] = await Promise.all([
@@ -1463,7 +1465,7 @@ const ICON_PATHS = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   deal: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
   restore: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>',
-  // "שליחה לרשימה" + loading clients from a file (023)
+  // "שליחה לתפוצה" + loading clients from a file (023)
   send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
@@ -1476,7 +1478,7 @@ function parseRoute() {
   const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (p[0] === 'notifications' && FEATURES.signing) return { name: 'notifications' };
   if (p[0] === 'settings') return { name: 'settings' };   // #/settings/matches (older links) → the same screen
-  if (p[0] === 'send' && S.data?.bcOk) return { name: 'send' };       // "שליחה לרשימה" (023)
+  if (p[0] === 'send' && S.data?.bcOk) return { name: 'send' };       // "שליחה לתפוצה" (023)
   if (p[0] === 'import' && S.data?.bcOk) return { name: 'import' };   // loading clients from a file (023)
   if (p[0] === 'cal' && calOn()) return { name: 'cal' };
   if (p[0] === 'matches') return { name: 'matches', lead: p[1] === 'lead' ? p[2] : null, owner: p[1] === 'owner' ? p[2] : null };
@@ -2470,7 +2472,7 @@ function commHTML(module, d) {
       ${l.fu_date ? `<div class="td-fu ${l.fu_closed_at ? 'closed' : ''}">↩ פולואפ <span class="num">${dm(l.fu_date)}</span>${l.fu_what ? ': ' + esc(l.fu_what) : ''}</div>` : ''}
       <div class="td-ed"><button type="button" class="link" data-edit>עריכה</button><button type="button" class="link danger" data-del>מחיקה</button></div>
     </li>`).join('')}</ul>` : '<p class="td-empty soft">עדיין אין סיכומים. אחרי השיחה הבאה לחצי "סיכום שיחה".</p>'}
-    ${bcLinesOf(d.contact_id).length ? `<div class="td-sec"><h3>הודעות לרשימה</h3></div><ul class="td-log bc-card">${bcLinesOf(d.contact_id).map(({ s, b }) => `<li>
+    ${bcLinesOf(d.contact_id).length ? `<div class="td-sec"><h3>הודעות לתפוצה</h3></div><ul class="td-log bc-card">${bcLinesOf(d.contact_id).map(({ s, b }) => `<li>
       <div class="td-lh"><span class="td-tag">${b.channel === 'wa' ? 'וואטסאפ' : 'מייל'}</span><span class="num">${dayLabel(bcDay(s.sent_at || b.created_at))}</span></div>
       <p>${esc(bcFill(b.subject || b.body.split('\n')[0], d.contact || {}))}</p></li>`).join('')}</ul>` : ''}`;
 }
@@ -2569,7 +2571,10 @@ function listView(module) {
   // Drafts (from a signing or a file) get their own toggle while there are any.
   if (st.tab === 'drafts' && !draftCount_()) st.tab = 'all';
   // the clients screen: a flat tab strip (leads | owners) with a small "+" for the tab that is open (compact round)
-  const html = `${topbar('לקוחות', '', undefined, `<a class="btn primary add-btn top-act" href="#/m/${module}/new">${icon('plus')}${module === 'lead' ? 'מתעניין' : 'בעלים'}</a>`)}
+  // "שליחה לתפוצה" sits next to the "+" in the top bar, in the brand yellow (Galli 2026-12-18, option א): it is for all
+  // clients, leads and owners alike, so it reads the same on both tabs. Narrow phones show "תפוצה" only.
+  const html = `${topbar('לקוחות', '', undefined, `<div class="top-acts"><a class="btn primary add-btn" href="#/m/${module}/new">${icon('plus')}${module === 'lead' ? 'מתעניין' : 'בעלים'}</a>${S.data.bcOk
+    ? `<a class="btn primary top-btn bc-send" href="#/send" data-from="${module}" aria-label="שליחה לתפוצה">${icon('send')}<span><span class="wide-only">שליחה ל</span>תפוצה</span></a>` : ''}</div>`)}
   <div class="content">
     <div class="list-bar">
       <div class="tab-strip" role="tablist" aria-label="סוג לקוח">${Object.entries(MODULES).map(([k, m]) =>
@@ -2581,7 +2586,7 @@ function listView(module) {
       ${draftCount_() ? `<button type="button" class="fchip${st.tab === 'drafts' ? ' on' : ''}" id="st-btn" aria-pressed="${st.tab === 'drafts'}">טיוטות (${draftCount_()})</button>` : ''}
       <div id="cat-filter"></div>
     </div>
-    ${S.data.bcOk ? `<div class="bc-bar"><span class="meta" id="rows-n" aria-live="polite"></span><a class="bc-send" href="#/send" data-from="${module}">${icon('send')}שליחה לרשימה</a></div>` : ''}
+    <div class="bc-bar"><span class="meta" id="rows-n" aria-live="polite"></span></div>
     <ul class="list" id="rows"></ul>
   </div>
 `;
@@ -3028,10 +3033,11 @@ function settingsView() {
   return { html, mount };
 }
 
-/* ════════════ "שליחה לרשימה" (023): pick clients → a free text → WhatsApp one by one, or a personal email to each from Leah's Gmail ════════════ */
+/* ════════════ "שליחה לתפוצה" (023): pick clients → a free text → WhatsApp one by one, or a personal email to each from Leah's Gmail ════════════ */
 const BC_SIG = '\nליאה, פריים לוקיישן';
 const BC_EMOJI = ['😊', '🙂', '😉', '👍', '🙏', '👋', '❤️', '💙', '🌼', '🌸', '💐', '🎉', '🥂', '🍷', '🎁', '🕯️', '✡️', '☀️', '✨', '⭐', '🔥', '🏢', '🏠', '🏗️', '🔑', '📍', '📞', '✅'];
-const BC_FRESH = (from = 'lead') => ({ step: 0, f: { types: [from], cats: [], srcs: [], arch: false }, q: '', off: new Set(), ch: 'wa', subj: '', text: '', wa: null, mailId: null, from });
+// the list starts with all clients, leads and owners (Galli 2026-12-18); "from" is only where "חזרה" leads
+const BC_FRESH = (from = 'lead') => ({ step: 0, f: { types: ['lead', 'owner'], cats: [], srcs: [], arch: false }, q:'', off: new Set(), ch: 'wa', subj: '', text: '', wa: null, mailId: null, from });
 let BC = BC_FRESH();
 const bcFill = (t, c) => String(t || '').replace(/\{שם\}/g, firstName(c.name));
 const bcHasMail = (c) => !!c.email && !c.mail_optout_at;
@@ -3070,7 +3076,7 @@ const bcDay = (ts) => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.
 
 function sendView() {
   if (!BC.f) BC = BC_FRESH();
-  const back = (txt) => topbar('שליחה לרשימה', '#/send', txt);
+  const back = (txt) => topbar('שליחה לתפוצה', '#/send', txt);
   let html;
   if (BC.wa) {   // step 3: WhatsApp, one by one
     const w = BC.wa, c = w.list[w.i], done = w.st.filter(Boolean).length;
@@ -3104,7 +3110,7 @@ function sendView() {
     const list = bcPool(), on = list.filter(c => !BC.off.has(c.id)).length, f = BC.f, q = (BC.q || '').trim();
     const shown = bcShown(list), allShown = shown.length && shown.every(c => !BC.off.has(c.id));
     const many = (lbl, arr, txt) => arr.length ? `${lbl}: ${arr.length === 1 ? esc(txt(arr[0])) : arr.length}` : lbl;
-    html = `${topbar('שליחה לרשימה', `#/m/${BC.from}`)}<div class="content bc-body">${bcSteps(0)}
+    html = `${topbar('שליחה לתפוצה', `#/m/${BC.from}`)}<div class="content bc-body">${bcSteps(0)}
       <div class="bc-flt" role="group" aria-label="סינון">
         <button type="button" class="fchip" data-ft="lead" aria-pressed="${f.types.includes('lead')}">מתעניינים</button>
         <button type="button" class="fchip" data-ft="owner" aria-pressed="${f.types.includes('owner')}">בעלים</button>
@@ -3456,7 +3462,7 @@ function impTable(rows, withType = false) {
     const drafts = ['lead', 'owner'].reduce((k, m) => k + deals(m).filter(d => d.is_draft && d.contact?.import_id === I.id).length, 0);
     return { html: `${topbar('טעינת לקוחות', '')}<div class="content bc-body">
       <div class="bc-ok">✓ נטענו <bdi class="num">${n}</bdi> לקוחות חדשים${I.done.skipped ? ` (${I.done.skipped} כבר היו באפליקציה)` : ''}.</div>
-      <p class="hint">${drafts < n ? `<bdi class="num">${n - drafts}</bdi> עם שם, נייד ומייל נכנסו כלקוחות רגילים. ` : ''}${drafts ? `<bdi class="num">${drafts}</bdi> שחסר בהם שם, נייד או מייל נמצאים תחת "טיוטות", עד שמשלימים אותם. ` : ''}אפשר כבר לשלוח להם הודעה ("שליחה לרשימה").</p>
+      <p class="hint">${drafts < n ? `<bdi class="num">${n - drafts}</bdi> עם שם, נייד ומייל נכנסו כלקוחות רגילים. ` : ''}${drafts ? `<bdi class="num">${drafts}</bdi> שחסר בהם שם, נייד או מייל נמצאים תחת "טיוטות", עד שמשלימים אותם. ` : ''}אפשר כבר לשלוח להם הודעה ("שליחה לתפוצה").</p>
       <div class="bc-foot"><button type="button" class="btn primary block" id="im-list">לרשימת הלקוחות</button></div></div>`,
       mount: () => { $('#im-list').onclick = () => { const t = I.done.type; S.list[t].tab = drafts ? 'drafts' : 'all'; IMP = null; go(`#/m/${t}`); }; } };
   }
@@ -3531,7 +3537,7 @@ function settingsExtrasHTML() {
       ${!acc ? `<p class="hint">עוד לא מחובר. מחברים פעם אחת את חשבון הגוגל שלך: מיילים אישיים ללקוחות יוצאים ממנו, והפגישות מהאפליקציה נכנסות ליומן גוגל שלך.</p>
           <button type="button" class="btn" id="mail-on">${icon('mail')}חיבור גוגל</button>`
         : `<p class="hint">מחובר: ${fmt.ltr(acc.email, '')}</p>
-          <ul class="g-st"><li>${acc.mail !== false ? '✓ מיילים לרשימה יוצאים מהחשבון הזה' : '✗ מיילים: לא אושר בגוגל'}</li>
+          <ul class="g-st"><li>${acc.mail !== false ? '✓ מיילים לתפוצה יוצאים מהחשבון הזה' : '✗ מיילים: לא אושר בגוגל'}</li>
             <li>${acc.calendar ? '✓ הפגישות נכנסות ליומן גוגל, והאירועים שלך מוצגים ב"יומן" באפור' : '✗ יומן גוגל: עוד לא מחובר'}</li></ul>
           ${acc.calendar && acc.mail !== false ? '' : `<button type="button" class="btn" id="mail-on">${icon('mail')}${acc.calendar ? 'חיבור המייל' : 'חיבור היומן'}</button>`}
           <button type="button" class="link danger" id="mail-off">ניתוק</button>`}</section>`;
@@ -3546,7 +3552,7 @@ function mountSettingsExtras() {
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('on'); startImport(e.dataTransfer.files[0]); });
   $('#mail-on')?.addEventListener('click', () => { BC.mailId = null; bcConnectSheet(); });
   $('#mail-off')?.addEventListener('click', async () => {
-    if (!confirm('לנתק את גוגל? אחר כך אי אפשר לשלוח מיילים לרשימה, ופגישות חדשות לא ייכנסו ליומן גוגל, עד שמחברים שוב.')) return;
+    if (!confirm('לנתק את גוגל? אחר כך אי אפשר לשלוח מיילים לתפוצה, ופגישות חדשות לא ייכנסו ליומן גוגל, עד שמחברים שוב.')) return;
     try { await DB.mailDisconnect(); S.data.mailAccount = null; render(); toast('גוגל נותק'); } catch (ex) { console.error(ex); toast('הניתוק נכשל. נסי שוב.'); }
   });
 }
@@ -4577,7 +4583,7 @@ function formView(r) {
     <section class="form-section"><h2>פרטי לקוח</h2>
       ${field('phone', 'טלפון נייד', `<div class="add-inline phone-box" style="margin:0"><input class="input num" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-0000000" value="${esc(c.phone)}">
         <button type="button" class="btn" id="pick-contact" hidden>מאנשי הקשר</button></div>`, { required: !noMob, hint: noMob ? '' : 'אפשר להדביק מספר שהועתק מאנשי הקשר' })}
-      ${noMob ? '<p class="warn" id="nomob-note">חסר נייד: אפשר לשמור גם בלי, אבל בלי נייד אין וואטסאפ, החתמה ושליחה לרשימה בוואטסאפ.</p>' : ''}
+      ${noMob ? '<p class="warn" id="nomob-note">חסר נייד: אפשר לשמור גם בלי, אבל בלי נייד אין וואטסאפ, החתמה ושליחה לתפוצה בוואטסאפ.</p>' : ''}
       <p class="note" id="existing-note" hidden aria-live="polite">לקוח קיים – אין צורך למלא שוב פרטים</p>
       ${field('name', 'שם', textInput('name', c.name, 'autocomplete="name"'), { required: true })}
       ${field('phone2', 'טלפון נוסף', `<input class="input num" id="phone2" name="phone2" type="tel" inputmode="tel" autocomplete="off" dir="ltr" placeholder="03-1234567" value="${esc(c.phone2)}">`, { hint: 'לא חובה: נייד, עבודה או בית' })}

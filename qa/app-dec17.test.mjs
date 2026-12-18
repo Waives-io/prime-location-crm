@@ -1,5 +1,5 @@
 // Headless QA of Leah's round of 2026-12-17 at phone size (375px): "היום" in three tabs (משימות | ליצירת קשר | פגישות,
-// the "בלי קשר" rows in two closed groups), "שליחה לרשימה" takes category OR source, the extra phone loses its +972.
+// the "בלי קשר" rows in two closed groups), "שליחה לתפוצה" takes category OR source, the extra phone loses its +972.
 // Usage: node app-dec17.test.mjs
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -78,7 +78,7 @@ try {
   await page.click('[data-fold=c2]'); await page.waitForFunction((n) => document.querySelectorAll('.td-row').length === n, part.since + part.never);
   ok('היום: משימות | ליצירת קשר | פגישות; "אין קשר מאז" first, then "עוד לא נרשם קשר", each closed until tapped; ✓ works there');
 
-  // ── "שליחה לרשימה": category OR source ──
+  // ── "שליחה לתפוצה": category OR source ──
   const sets = await page.evaluate(() => {
     const people = bcPeople(), cat = people.flatMap(x => x.deals.flatMap(({ d }) => catIds(d)))[0];
     const src = people.map(x => x.c.lead_source_id).find(Boolean);
@@ -92,7 +92,7 @@ try {
   assert.ok(sets.both.length > Math.min(sets.a.length, sets.b.length));
   await page.evaluate(() => go('#/send')); await page.waitForSelector('.bc-or');
   assert.match(await page.textContent('.bc-or'), /כל מי שבקטגוריה שבחרת, וגם כל מי שמהמקור שבחרת/);
-  ok('שליחה לרשימה: a category and a source together bring everyone in either (not only those in both), with a one-line note');
+  ok('שליחה לתפוצה: a category and a source together bring everyone in either (not only those in both), with a one-line note');
 
   // ── the extra phone: no +972 ──
   await page.goto(BASE + '#/m/owner/new'); await page.waitForSelector('#phone2');

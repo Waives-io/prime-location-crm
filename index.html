@@ -921,6 +921,12 @@ body[data-screen=card] .content{padding-top:12px}
 .list-bar .tab-strip [role=tab]{justify-content:center;min-height:44px;border:1px solid transparent;border-radius:9px;color:var(--charcoal)}
 .list-bar .tab-strip [role=tab][aria-selected=true]{background:var(--yellow);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--ink);font-weight:800}
 .list-bar .tab-strip [role=tab][aria-selected=true] .cnt{background:#fff;border-color:var(--ink)}
+/* the card's tabs as a framed tab bar, like "מתעניינים | בעלים" (Galli 2026-12-18: loose words did not read as tabs) */
+.tab-strip.card-strip{display:flex;gap:3px;padding:3px;border:2px solid var(--ink);border-radius:13px;background:var(--surface);overflow-x:auto}
+.card-strip [role=tab]{flex:1 0 auto;justify-content:center;min-height:42px;padding:0 8px;border:1px solid transparent;border-radius:9px;color:var(--charcoal)}
+.card-strip [role=tab][aria-selected=true]{background:var(--yellow);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--ink);font-weight:800}
+.card-strip [role=tab][aria-selected=true] .cnt{background:#fff;border-color:var(--ink)}
+@media (max-width:430px){.tab-strip.card-strip{gap:1px;padding:2px}.card-strip [role=tab]{flex-shrink:1;padding:0 3px;gap:2px;font-size:.84rem;letter-spacing:-.01em}}
 /* round 8: reminders, one compact strip each */
 #reminders .rem-set li{flex-direction:row;align-items:center;gap:10px;padding:9px 0}#reminders .lbl{flex:1;min-width:0;font-size:.95rem}#reminders .lbl small{font-size:.76rem}
 #reminders .step,#reminders .lv{align-self:center}
@@ -1847,6 +1853,13 @@ function todayView() {
     const body = $('#td-body');
     const toDay = (n) => { TD.day = n; TD.sel.clear(); render(); };
     $('.td-daybar').style.top = ($('.topbar')?.offsetHeight || 0) + 'px';   // the date stays under the top bar
+    // the day arrows line up with the ends of the tabs (or of the list) under them, on a wide screen too (Galli 2026-12-18)
+    const alignBar = () => { const bar = $('.td-daybar'), under = $('.td-tabs') || body; if (!bar || !under) return;
+      bar.style.paddingLeft = bar.style.paddingRight = '';
+      const br = bar.getBoundingClientRect(), ur = under.getBoundingClientRect(), cs = under === body ? getComputedStyle(body) : null;
+      const l = ur.left + (cs ? parseFloat(cs.paddingLeft) : 0) - br.left, r = br.right - ur.right + (cs ? parseFloat(cs.paddingRight) : 0);
+      if (l > 0 && r > 0) { bar.style.paddingLeft = l + 'px'; bar.style.paddingRight = r + 'px'; } };
+    alignBar(); onresize = alignBar;
     $('.td-daybar').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; toDay(+b.dataset.day ? TD.day + (+b.dataset.day) : 0); };
     body.onchange = (e) => {   // a tick: the row is marked, the heading's button counts the ticked rows
       if (e.target.name === 'ttab') { TD.tab = e.target.value; TD.sel.clear(); return render(); }

@@ -38,7 +38,7 @@
 
   let session = null;
   try { if (sessionStorage.getItem('pl-qa-session')) session = { user: { id: 'qa' } }; } catch {}
-  const join = (rows) => rows.map(r => ({ ...clone(r), contact: clone(db.contacts.find(c => c.id === r.contact_id)) }));
+  const join = (rows) => rows.map(r => ({ ...clone(r), contact: clone({ ...(window.PL_TEST_NO_030 ? {} : { bc_optout_at: null }), ...db.contacts.find(c => c.id === r.contact_id) }) }));
   const upsertContact = (c) => {
     // 026: a contact without a mobile is saved by its id; it may get a mobile later (same contact)
     const own = c.id && db.contacts.find(x => x.id === c.id && !x.phone);
@@ -369,6 +369,24 @@
     async importUndo(iid) { await delay(); const ids = db.contacts.filter(c => c.import_id === iid).map(c => c.id);
       db.lead = db.lead.filter(d => !ids.includes(d.contact_id)); db.owner = db.owner.filter(d => !ids.includes(d.contact_id));
       db.contacts = db.contacts.filter(c => !ids.includes(c.id)); return { removed: ids.length }; },
+    // 030: move a card, delete drafts, no broadcasts
+    async moveDeal(p) { await delay(); this.calls.push({ move: clone(p) }); const own = p.module === 'lead', d = db[p.module].find(x => x.id === p.deal_id);
+      if (d.moved_to === p.new_id) return { id: p.new_id }; if (d.status !== 'active') throw new Error('הכרטיס כבר בארכיון');
+      db[own ? 'owner' : 'lead'].push({ id: p.new_id, contact_id: d.contact_id, category_ids: clone(d.category_ids || []), status: 'active', closed_at: null, custom: {}, created_at: now(), lead_date: todayLocal(),
+        is_draft: own ? !(p.kind && p.address) : !p.looking, notes: own ? d.notes || null : [p.looking, d.notes].filter(Boolean).join('\n') || null, ...(own ? { deal_kind: p.kind, address: p.address } : {}) });
+      Object.assign(d, { status: 'irrelevant', closed_at: now(), moved_to: p.new_id });
+      for (const c of db.contactCalls) if (c.deal_id === d.id) Object.assign(c, { deal_id: p.new_id, deal_module: own ? 'owner' : 'lead' });
+      return { id: p.new_id }; },
+    async moveUndo(p) { await delay(); this.calls.push({ moveUndo: clone(p) }); const o = p.module === 'lead' ? 'owner' : 'lead'; db[o] = db[o].filter(x => x.id !== p.new_id);
+      Object.assign(db[p.module].find(x => x.id === p.deal_id), { status: 'active', closed_at: null, moved_to: null });
+      for (const c of db.contactCalls) if (c.deal_id === p.new_id) Object.assign(c, { deal_id: p.deal_id, deal_module: p.module }); },
+    async deleteDrafts(p) { await delay(); this.calls.push({ deleteDrafts: clone(p) }); let deleted = 0, locked = 0;
+      for (const m of ['lead', 'owner']) for (const i of p[m] || []) { const d = db[m].find(x => x.id === i && x.is_draft && x.status === 'active'); if (!d) continue;
+        if (db.signing.some(r => r.contact_id === d.contact_id || r.lead_deal_id === i || r.owner_deal_id === i)) { locked++; continue; }
+        db.lead = db.lead.filter(x => x.id !== i && x.moved_to !== i); db.owner = db.owner.filter(x => x.id !== i && x.moved_to !== i); deleted++;
+        if (![...db.lead, ...db.owner].some(x => x.contact_id === d.contact_id)) { db.contacts = db.contacts.filter(c => c.id !== d.contact_id); db.contactCalls = db.contactCalls.filter(c => c.contact_id !== d.contact_id); } }
+      return { deleted, locked, files: [], docs: [] }; },
+    async bcOptOut(cid, out) { await delay(); this.calls.push({ optOut: [cid, out] }); db.contacts.find(c => c.id === cid).bc_optout_at = out ? now() : null; },
     _db: db,
   };
 })();

@@ -71,10 +71,10 @@ try {
   await page.click('[data-fold=c1]'); await page.waitForSelector('.td-row');
   const y1 = await page.evaluate(() => document.querySelector('[data-fold=c1]').getBoundingClientRect().top);
   assert.ok(Math.abs(y1 - y0) < 2, `the fold stays where it was when opened (${y0} → ${y1})`);
-  assert.ok(await page.evaluate(() => !!document.querySelector('[data-fold=c1]').closest('.td-head').querySelector('#td-bulk')), '"בוצע" in the fold\'s own row');
+  assert.ok(await page.evaluate(() => !!document.querySelector('[data-fold=c1]').closest('.td-head').querySelector('.td-bulk')), '"בוצע" in the fold\'s own row');
   assert.equal(await page.locator('.td-row').count(), part.since);
   assert.match(await page.textContent('.td-row .td-why'), /אין קשר מאז/);
-  await page.click('.td-row input[data-sel]'); assert.equal((await page.textContent('#td-bulk')).trim(), 'בוצע (1)');
+  await page.click('.td-row input[data-sel]'); assert.equal((await page.textContent('.td-bulk')).trim(), 'בוצע (1)');
   await page.click('[data-fold=c2]'); await page.waitForFunction((n) => document.querySelectorAll('.td-row').length === n, part.since + part.never);
   ok('היום: משימות | ליצירת קשר | פגישות; "אין קשר מאז" first, then "עוד לא נרשם קשר", each closed until tapped; ✓ works there');
 

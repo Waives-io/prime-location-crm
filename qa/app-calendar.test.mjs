@@ -96,11 +96,11 @@ try {
   await tab('tasks');
   await page.click(`.td-after[data-key="m:${M(1)}"] .tick`); await page.locator('.td-row .tick').first().click();
   await tab('tasks');
-  assert.equal(await page.textContent('#td-bulk'), 'בוצע (2)');
+  assert.equal(await page.textContent('.td-bulk'), 'בוצע (2)');
   await tab('tasks');
   assert.equal(await page.$eval(`.td-after[data-key="m:${M(1)}"]`, l => l.classList.contains('sel')), true);
   await tab('tasks');
-  await page.click('#td-bulk'); await waitToast(/✓ 2 סומנו כבוצעו/);
+  await page.click('.td-bulk'); await waitToast(/✓ 2 סומנו כבוצעו/);
   assert.equal(await page.locator('.td-rows > li').count(), nRows - 2);
   const m1 = await meeting(M(1)); assert.ok(m1.done_at && m1.call_id, 'the meeting is closed with a "פגישה" line');
   assert.equal((await calls('bulkDone')).at(-1).meetings[0].call.type, 'פגישה');
@@ -108,7 +108,7 @@ try {
   await page.waitForFunction((n) => document.querySelectorAll('.td-rows > li').length === n, nRows);
   assert.equal((await meeting(M(1))).done_at, null, 'undo opens the meeting again');
   await tab('tasks');
-  assert.equal(await page.isDisabled('#td-bulk'), true, 'nothing ticked after it');
+  assert.equal(await page.isDisabled('.td-bulk'), true, 'nothing ticked after it');
   ok('two ticked → "בוצע (2)" closes both at once (the meeting writes a "פגישה" line); one "ביטול" brings both back');
 
   // ── the meeting's summary with a follow-up tomorrow → a row of "היום" tomorrow, highlighted ──

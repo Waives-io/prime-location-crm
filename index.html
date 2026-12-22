@@ -821,6 +821,26 @@ body[data-screen=card] .content{padding-top:12px}
 .cal-add{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--ink);background:var(--yellow);font-family:var(--font-head);font-weight:700;font-size:.92rem;display:inline-flex;align-items:center;gap:4px;box-shadow:2px 2px 0 var(--ink);cursor:pointer;color:var(--ink)}
 .cal-add svg.ico{width:14px;height:14px}
 .content.cal-body{padding-top:0}
+/* a wide computer window (Leah, 2026-12-22): the three tabs of "היום" side by side, each with its own heading and "בוצע (n)" */
+.content.td-body.td-wide{max-width:1560px;padding-inline:20px;overflow:visible}
+.td-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
+.td-col{min-width:0;border:2px solid var(--line);border-radius:18px;padding:0 12px 10px;background:var(--bg)}
+.td-colh{position:sticky;top:var(--td-top,0);z-index:4;display:flex;align-items:center;gap:8px;min-height:60px;margin:0 -12px;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--yellow);border-radius:16px 16px 0 0}
+.td-colh h2{flex:1;min-width:0;margin:0;font-size:1.12rem;font-weight:700}.td-colh .td-bulk{padding-inline:14px}
+.td-col .td-meets{margin-top:10px}
+/* deleting drafts, moving a card, no broadcasts (030) */
+.del-bar{display:flex;align-items:center;gap:10px;margin:4px 0;padding:6px 0;border-block:1px solid var(--line)}.del-bar .link{min-height:44px;color:var(--ink);font-weight:700}
+.del-bar .btn{margin-inline-start:auto;min-height:44px}.btn.del{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--error);border-color:var(--error);color:#fff}
+.btn.del svg.ico{width:18px;height:18px}.btn.del:disabled{background:var(--bg);color:#6b6b68;border-color:var(--line);box-shadow:none;opacity:1}
+.deal-row.pick{display:flex;align-items:center;gap:4px}.deal-row.pick>a{flex:1;min-width:0}.deal-row.pick.sel>a{background:#FFF8C9}
+.tick input:disabled{border-color:var(--line);background:var(--surface);cursor:not-allowed}
+.row-lock{display:block;color:#7A3E00;font-size:.84rem;font-weight:700}
+.chip.noout{background:#FDE6E3;border:1.5px solid #E9A8A8;color:#8F1D1D;font-size:.75rem;padding:1px 8px}
+.del-names{max-height:30vh;overflow:auto;margin:0 0 10px}.sheet-acts{display:flex;gap:10px;margin-top:16px}.sheet-acts .btn{flex:1;justify-content:center}
+.mv-list{list-style:none;margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:#E3F3E8;color:var(--band-green);font-size:.92rem;font-weight:700}
+.mv-list li{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.mv-list li::before{content:"✓ "}
+.mv-chips .btn[aria-pressed=true]{background:var(--yellow);border-color:var(--ink)}
+.bc-note{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface);font-size:.92rem}.bc-note .link{color:var(--ink);font-weight:700;min-height:32px}
 .cal-head{position:sticky;z-index:5;background:var(--bg);margin:0 -16px;padding:4px 16px 6px;border-bottom:1px solid var(--line)}
 .cal-row1{display:flex;align-items:center;gap:6px}.cal-row1 .grow{flex:1}.cal-row1 .td-arr{width:40px;height:40px;min-width:40px}
 .cal-mtog{display:inline-flex;align-items:center;gap:4px;border:0;background:none;font-family:var(--font-head);font-weight:700;font-size:1.15rem;min-height:44px;padding:0 4px;color:var(--ink);cursor:pointer}
@@ -1004,10 +1024,11 @@ body[data-screen=card] .content{padding-top:12px}
 .im-map select{width:100%;min-height:44px;padding:0 8px;font-size:.9rem}
 .im-map select.need{border-color:var(--ink);font-weight:700}
 .im-type{margin-top:12px}
-.im-sum{display:grid;gap:6px;margin:10px 0}
-.im-sum div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:.92rem}
-.im-sum .g{background:#E3F3E8;color:var(--band-green)}.im-sum .s{background:var(--surface);color:var(--charcoal)}.im-sum .r{background:#FDE6E3;color:#8F1D1D}.im-sum .o{background:#FFE9D6;color:#7A3E00}
-.im-sum b{font-size:1.1rem}
+.im-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.im-sum div{padding:10px 12px;border-radius:14px;background:var(--surface);font-weight:700;font-size:.88rem;line-height:1.3}
+.im-sum .g{background:#E3F3E8;color:var(--band-green)}.im-sum .o{background:#FFE9D6;color:#7A3E00}
+.im-sum b{display:block;font-family:var(--font-head);font-size:1.6rem;line-height:1.1}
+.im-table.dups table{min-width:0}.im-table.dups a{color:var(--ink);font-weight:700}
 .im-new{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
 .im-new h3{margin:0 0 4px;font-size:1rem}.im-new p{margin:4px 0}.im-h{margin:14px 0 6px;font-size:1rem}.im-table{overflow-x:auto;margin:0 0 10px;border:1.5px solid var(--line);border-radius:12px}.im-table table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:620px}.im-table th{position:sticky;top:0;background:var(--surface);text-align:start;padding:8px;font-weight:700;white-space:nowrap}.im-table td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}.im-table td:first-child,.im-table th:first-child{text-align:center;width:3.5em;font-weight:700}.im-table td small{display:block;color:var(--charcoal);font-size:.8rem}.im-miss{display:inline-block;padding:0 8px;border-radius:999px;background:#FFE9D6;border:1.5px solid #D9822B;color:#7A3E00;font-weight:700;font-size:.78rem}.im-table .im-warn{color:#7A3E00}.im-table bdi[dir=ltr]{white-space:nowrap}
 .im-drop{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0 6px;border:2px dashed var(--line);border-radius:14px;padding:18px 12px;text-align:center;color:var(--charcoal);font-size:.9rem}
@@ -1297,6 +1318,11 @@ function supabaseDB() {
     async cancelSigning(id) { must(await sb.rpc('signing_cancel', { p_id: id })); },
     async markNotificationsRead() { must(await sb.rpc('notifications_mark_read')); },
     async signedPdfUrl(path) { return must(await sb.storage.from('signed-agreements').createSignedUrl(path, 60)).signedUrl; },
+    // 030: move a card to the other side, delete drafts, "לא לשלוח תפוצה"
+    async moveDeal(p) { return must(await sb.rpc('deal_move', { p })); },
+    async moveUndo(p) { must(await sb.rpc('deal_move_undo', { p })); },
+    async deleteDrafts(p) { return must(await sb.rpc('drafts_delete', { p })); },
+    async bcOptOut(id, out) { must(await sb.rpc('contact_bc_optout', { p_id: id, p_out: out })); },
     async setStatus(module, id, status) {
       must(await sb.from(module === 'lead' ? 'lead_deals' : 'owner_deals')
         .update({ status, closed_at: status === 'active' ? null : new Date().toISOString() }).eq('id', id));
@@ -1349,6 +1375,11 @@ async function reload() {
     if (td.status === 'fulfilled') Object.assign(S.data, td.value, { todayOk: true });
     else if (['42P01', 'PGRST205', 'NO_TODAY'].includes(td.reason?.code)) console.warn('today: 019 not run', td.reason);   // → the old home
     else { console.warn('today', td.reason); S.data.todayOk = true; S.data.partial.push('today'); }
+    // 030 (move, delete drafts, no broadcasts): its actions show only once the database has it
+    S.data.r30 = [...S.data.lead, ...S.data.owner].some(d => d.contact && 'bc_optout_at' in d.contact);
+    // a draft that moved to the other side is not listed on its old side, unless an agreement, a link or a file hangs on it
+    const used = new Set([...S.data.signing.flatMap(r => [r.lead_deal_id, ...reqDealIds(r)]), ...S.data.shares.flatMap(x => [x.lead_deal_id, x.owner_deal_id]), ...S.data.docs.map(x => x.owner_deal_id)]);
+    for (const m of ['lead', 'owner']) S.data[m] = S.data[m].filter(d => !(d.moved_to && d.is_draft && d.status !== 'active' && !d.photos?.length && !used.has(d.id)));
   }
   catch (e) { console.error(e); S.loadError = e; }
 }
@@ -1475,6 +1506,9 @@ const ICON_PATHS = {
   // "שליחה לתפוצה" + loading clients from a file (023)
   send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+  mute: '<path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M17 9l4 6M21 9l-4 6"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
 };
 const icon = (k) => `<svg class="ico ico-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[k]}</svg>`;
@@ -1507,7 +1541,8 @@ function noteBack(from, to) {
   if (!isCardHash(to) || from.startsWith(to + '/') || Back[from] === to) return;   // own edit form / going back: keep
   const chainHas = (h) => { for (let x = from, i = 0; x && i < 50; x = Back[x], i++) if (x === to) return true; return false; };
   if (chainHas()) return;   // "to" is already behind us: keep its own way back
-  if (from.startsWith('#/matches') || from === '#/' || (isCardHash(from) && from !== to)) Back[to] = from; else delete Back[to];
+  const [, , m, id] = from.split('/'), there = isCardHash(from) && from !== to && findDeal(m, id);   // not a card that was just moved away
+  if (from.startsWith('#/matches') || from === '#/' || (from === '#/import' && IMP) || there) Back[to] = from; else delete Back[to];
 }
 // scroll position: kept when the same screen is redrawn (data reload when coming back to the app),
 // restored when going back to a screen visited earlier in this trail (list → card → "חזרה")
@@ -1701,7 +1736,12 @@ function renderHome(app) {
 /* ════════════ "היום": who to contact today (019 + today.js) ════════════ */
 // The rows are derived by today.js from the data; ✓ / "אחר כך" are stored as marks, conversations in the call log.
 // the day on screen (0 = today), kept while the app is open; sel = the ticked rows; fresh = a follow-up just added (highlighted)
-const TD = { day: 0, tab: 'tasks', todoOpen: true, doneOpen: false, c1Open: false, c2Open: false, sel: new Set(), fresh: null };
+const TD = { day: 0, tab: 'tasks', todoOpen: true, doneOpen: false, c1Open: false, c2Open: false, w1Open: true, w2Open: false, sel: new Set(), fresh: null };
+// from this width "היום" shows its three parts side by side; narrower, they are tabs
+const TD_WIDE = matchMedia('(min-width:1100px)');
+TD_WIDE.addEventListener('change', () => { if (S.data && parseRoute().name === 'home' && todayOn() && !$('#dlg').open) render(); });
+let tdCol = new Map();   // row key → the part it is in: 'tasks' | 'contact' ("בוצע" closes only its own part's ticks)
+const tdTicked = (col) => [...TD.sel].filter(k => tdCol.get(k) === col);
 const TD_KIND = { fu: 'פולואפ', bday: 'יום הולדת', deadline: 'דדליין', excl: 'בלעדיות', sign: 'חתימה', match: 'התאמה', share: 'שיתוף', nocontact: 'בלי קשר' };
 const TD_CONTACT = new Set(['fu', 'nocontact', 'deadline']);   // ✓ on these also writes a line in the call log ("קשר אחרון" moves)
 const CALL_TYPES = ['שיחה', 'וואטסאפ', 'פגישה'];
@@ -1781,13 +1821,13 @@ function afterRowHTML(m) {
 }
 const foldHTML = (key, label, n, open) => `<button type="button" class="td-fold" data-fold="${key}" aria-expanded="${open}">${icon('down')}<span>${label} (<bdi class="num">${n}</bdi>)</span></button>`;
 // the day's meetings (022): a list with the phone; a red "!" when two overlap. Planned in the "יומן" tab.
-function meetingsHTML(day) {
+function meetingsHTML(day, head = true) {
   if (!calOn()) return '';
   gevLoad(day);
   const list = meetsOn(day), gev = gevOn(day);
   // her own Google events (grey, read-only) between the meetings, by the hour; all-day ones first
   const rows = [...list.map(m => ({ t: toMin(m.time), m })), ...gev.map(e => ({ t: e.a, e }))].sort((x, y) => x.t - y.t);
-  return `<div class="td-sec"><h2>פגישות (<bdi class="num">${rows.length}</bdi>)</h2></div>
+  return `${head ? `<div class="td-sec"><h2>פגישות (<bdi class="num">${rows.length}</bdi>)</h2></div>` : ''}
     <ul class="td-meets">${rows.length ? rows.map(({ m, e }) => {
       if (e) return `<li class="busy gev"><time class="num">${e.all ? 'כל היום' : `${e.time}<small>עד ${e.end}</small>`}</time><span class="what"><b>${esc(e.title)}</b><small>יומן גוגל</small></span></li>`;
       const c = contactById(m.contact_id) || {}, name = esc(c.name || '');
@@ -1808,7 +1848,7 @@ function todayView() {
     ? '<p class="note td-partial" role="alert">חלק מהמידע לא נטען, אז ייתכן שחסרות פניות. רענני את הדף כשיש חיבור.</p>' : '';
   const name = (id) => esc(contactById(id)?.name || '');
   const doneList = (list) => `<ul class="td-dlist">${list.map(x => `<li>${name(x.contactId)}: ${esc(x.label)}</li>`).join('')}</ul>`;
-  let list = '';
+  let list = '', wide = false;
   tdRows = [];
   if (S.data.partial.includes('today')) {
     // the reminders themselves did not load: no rows rather than wrong ones (everything would look new and late)
@@ -1826,53 +1866,55 @@ function todayView() {
     if (calOn()) gevLoad(day);   // her Google events count in the "פגישות" tab from the start, not only once it is opened
     const n = after.length + tasks.length, nc = since.length + never.length, nm = calOn() ? meetsOn(day).length + gevOn(day).length : 0;
     if (TD.tab === 'meets' && !calOn()) TD.tab = 'tasks';
-    const keys = new Set([...after.map(m => 'm:' + m.id), ...tdRows.map(r => r.key)]);
-    for (const k of TD.sel) if (!keys.has(k)) TD.sel.delete(k);   // closed meanwhile
-    const k = TD.sel.size;
-    const bulk = `<button type="button" class="td-bulk" id="td-bulk" ${k ? '' : 'disabled'}>${k ? `בוצע (${k})` : 'בוצע'}</button>`;
-    const tab = (v, label, cnt) => `<label><input type="radio" name="ttab" value="${v}" ${TD.tab === v ? 'checked' : ''}><span>${label} (<bdi class="num">${cnt}</bdi>)</span></label>`;
-    list = `<div class="seg td-tabs" role="radiogroup" aria-label="מה מוצג">${tab('tasks', 'משימות', n)}${tab('contact', 'ליצירת קשר', nc)}${calOn() ? tab('meets', 'פגישות', nm) : ''}</div>`;
-    if (TD.tab === 'meets') list += meetingsHTML(day);
-    else if (TD.tab === 'contact') {
-      // "בוצע" sits in the row of the first open fold, as in "משימות": opening a fold never pushes it down the screen
-      const bulkAt = since.length && TD.c1Open ? 'c1' : never.length && TD.c2Open ? 'c2' : '';
-      const group = (key, label, rows, open) => rows.length ? `<div class="td-head">${foldHTML(key, label, rows.length, open)}${bulkAt === key ? bulk : ''}</div>`
-        + (open ? `<ul class="td-rows">${rows.map(tdRowHTML).join('')}</ul>` : '') : '';
-      list += nc ? group('c1', 'אין קשר מאז תאריך', since, TD.c1Open) + group('c2', 'עוד לא נרשם קשר', never, TD.c2Open)
-        : '<p class="td-empty">אין כרגע לקוחות שצריך ליצור איתם קשר</p>';
+    tdCol = new Map([...after.map(m => ['m:' + m.id, 'tasks']), ...tdRows.map(r => [r.key, r.kind === 'nocontact' ? 'contact' : 'tasks'])]);
+    for (const k of TD.sel) if (!tdCol.has(k)) TD.sel.delete(k);   // closed meanwhile
+    wide = TD_WIDE.matches;
+    const bulk = (col) => { const k = tdTicked(col).length; return `<button type="button" class="td-bulk" data-bulk="${col}" ${k ? '' : 'disabled'}>${k ? `בוצע (${k})` : 'בוצע'}</button>`; };
+    const contactHTML = (k1, k2) => {
+      // on tabs "בוצע" sits in the row of the first open fold, as in "משימות": opening a fold never pushes it down the screen
+      const bulkAt = wide ? '' : since.length && TD[k1 + 'Open'] ? k1 : never.length && TD[k2 + 'Open'] ? k2 : '';
+      const group = (key, label, rows) => { const open = TD[key + 'Open']; return rows.length ? `<div class="td-head">${foldHTML(key, label, rows.length, open)}${bulkAt === key ? bulk('contact') : ''}</div>`
+        + (open ? `<ul class="td-rows">${rows.map(tdRowHTML).join('')}</ul>` : '') : ''; };
+      return nc ? group(k1, 'אין קשר מאז תאריך', since) + group(k2, 'עוד לא נרשם קשר', never) : '<p class="td-empty">אין כרגע לקוחות שצריך ליצור איתם קשר</p>'; };
+    const tasksHTML = () => n ? `<ul class="td-rows" id="td-rows">${after.map(afterRowHTML).join('')}${tasks.map(tdRowHTML).join('')}</ul>`
+      : `<p class="td-empty">${Today.weekend(day) ? 'סוף שבוע: המשימות של שישי ושבת עוברות ליום ראשון' : TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל המשימות להיום'}</p>`;
+    const doneHTML = () => { const done = TD.day === 0 ? Today.doneOn(input, today) : []; return done.length ? foldHTML('done', 'בוצע היום', done.length, TD.doneOpen) + (TD.doneOpen ? doneList(done) : '') : ''; };
+    if (wide) {
+      const col = (label, cnt, btn, body) => `<section class="td-col"><div class="td-colh"><h2>${label} (<bdi class="num">${cnt}</bdi>)</h2>${btn}</div>${body}</section>`;
+      list = `<div class="td-cols">${col('משימות', n, n ? bulk('tasks') : '', tasksHTML() + doneHTML())}${col('ליצירת קשר', nc, nc ? bulk('contact') : '', contactHTML('w1', 'w2'))}${calOn() ? col('פגישות', nm, '', meetingsHTML(day, false)) : ''}</div>`;
     } else {
-      list += `<div class="td-head">${foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', n, TD.todoOpen)}${n && TD.todoOpen ? bulk : ''}</div>`
-        + (TD.todoOpen ? (n ? `<ul class="td-rows" id="td-rows">${after.map(afterRowHTML).join('')}${tasks.map(tdRowHTML).join('')}</ul>`
-          : `<p class="td-empty">${Today.weekend(day) ? 'סוף שבוע: המשימות של שישי ושבת עוברות ליום ראשון' : TD.day ? 'אין עדיין משימות ליום הזה' : partial ? 'אין פניות להצגה' : '✓ סיימת את כל המשימות להיום'}</p>`) : '');
-      const done = TD.day === 0 ? Today.doneOn(input, today) : [];
-      if (done.length) list += foldHTML('done', 'בוצע היום', done.length, TD.doneOpen) + (TD.doneOpen ? doneList(done) : '');
+      const tab = (v, label, cnt) => `<label><input type="radio" name="ttab" value="${v}" ${TD.tab === v ? 'checked' : ''}><span>${label} (<bdi class="num">${cnt}</bdi>)</span></label>`;
+      list = `<div class="seg td-tabs" role="radiogroup" aria-label="מה מוצג">${tab('tasks', 'משימות', n)}${tab('contact', 'ליצירת קשר', nc)}${calOn() ? tab('meets', 'פגישות', nm) : ''}</div>`
+        + (TD.tab === 'meets' ? meetingsHTML(day) : TD.tab === 'contact' ? contactHTML('c1', 'c2')
+          : `<div class="td-head">${foldHTML('todo', TD.day === 0 ? 'לביצוע היום' : 'לביצוע', n, TD.todoOpen)}${n && TD.todoOpen ? bulk('tasks') : ''}</div>${TD.todoOpen ? tasksHTML() : ''}${doneHTML()}`);
     }
     TD.fresh = null;
   }
-  const html = `${topbar(title)}${bar}<div class="content td-body" id="td-body">${partial}${TD.day < 0 ? meetingsHTML(day) : ''}${list}</div>`;
+  const html = `${topbar(title)}${bar}<div class="content td-body${wide ? ' td-wide' : ''}" id="td-body">${partial}${TD.day < 0 ? meetingsHTML(day) : ''}${list}</div>`;
   const mount = () => {
     const body = $('#td-body');
     const toDay = (n) => { TD.day = n; TD.sel.clear(); render(); };
     $('.td-daybar').style.top = ($('.topbar')?.offsetHeight || 0) + 'px';   // the date stays under the top bar
     // the day arrows line up with the ends of the tabs (or of the list) under them, on a wide screen too (Galli 2026-12-18)
-    const alignBar = () => { const bar = $('.td-daybar'), under = $('.td-tabs') || body; if (!bar || !under) return;
+    const alignBar = () => { const bar = $('.td-daybar'), under = $('.td-tabs') || $('.td-cols') || body; if (!bar || !under) return;
       bar.style.paddingLeft = bar.style.paddingRight = '';
       const br = bar.getBoundingClientRect(), ur = under.getBoundingClientRect(), cs = under === body ? getComputedStyle(body) : null;
       const l = ur.left + (cs ? parseFloat(cs.paddingLeft) : 0) - br.left, r = br.right - ur.right + (cs ? parseFloat(cs.paddingRight) : 0);
       if (l > 0 && r > 0) { bar.style.paddingLeft = l + 'px'; bar.style.paddingRight = r + 'px'; } };
     alignBar(); onresize = alignBar;
+    body.style.setProperty('--td-top', ($('.topbar')?.offsetHeight || 0) + $('.td-daybar').offsetHeight + 'px');   // the columns' headings stay under the date
     $('.td-daybar').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; toDay(+b.dataset.day ? TD.day + (+b.dataset.day) : 0); };
     body.onchange = (e) => {   // a tick: the row is marked, the heading's button counts the ticked rows
       if (e.target.name === 'ttab') { TD.tab = e.target.value; TD.sel.clear(); return render(); }
       const x = e.target.closest('[data-sel]'); if (!x) return;
       x.checked ? TD.sel.add(x.dataset.sel) : TD.sel.delete(x.dataset.sel);
       x.closest('li').classList.toggle('sel', x.checked);
-      const b = $('#td-bulk'), k = TD.sel.size; if (b) { b.disabled = !k; b.textContent = k ? `בוצע (${k})` : 'בוצע'; }
+      for (const b of $$('.td-bulk', body)) { const k = tdTicked(b.dataset.bulk).length; b.disabled = !k; b.textContent = k ? `בוצע (${k})` : 'בוצע'; }
     };
     body.onclick = (e) => {
       const f = e.target.closest('[data-fold]');
       if (f) { const k = f.dataset.fold + 'Open'; TD[k] = !TD[k]; render(); return; }
-      if (e.target.closest('#td-bulk')) return bulkDone(e.target.closest('#td-bulk'));
+      const bulk = e.target.closest('.td-bulk'); if (bulk) return bulkDone(bulk);
       const mt = e.target.closest('[data-meet],[data-msum],[data-clash]');
       if (mt) { const m = meetById(mt.dataset.meet || mt.dataset.msum || mt.dataset.clash); if (!m) return;
         return mt.dataset.clash ? clashTip(mt, m) : mt.dataset.msum ? summarySheet({ meeting: m }) : meetingDetail(m); }
@@ -2015,7 +2057,7 @@ window.addEventListener('scroll', () => closeTip(), { passive: true });
 
 // "בוצע (n)": the ticked rows and meetings, all or nothing, one undo for all of them
 async function bulkDone(btn) {
-  const rows = tdRows.filter(r => TD.sel.has(r.key)), ms = (S.data.meetings || []).filter(m => TD.sel.has('m:' + m.id));
+  const keys = new Set(tdTicked(btn.dataset.bulk)), rows = tdRows.filter(r => keys.has(r.key)), ms = (S.data.meetings || []).filter(m => keys.has('m:' + m.id));
   if (!rows.length && !ms.length) return;
   if (rows.length === 1 && !ms.length) return doneRow(rows[0], null, btn);   // one row: the usual ✓ (with "+ פולואפ")
   btn.disabled = true; hidePrompt();
@@ -2023,7 +2065,7 @@ async function bulkDone(btn) {
   let res;
   try { res = await DB.bulkDone({ rows: loads.map(x => x.p), meetings: ms.map(m => ({ id: m.id, call: meetCall(m) })) }); }
   catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); btn.disabled = false; await reloadToday(); render(); return; }
-  TD.sel.clear(); await reloadToday(); render();
+  keys.forEach(k => TD.sel.delete(k)); await reloadToday(); render();
   const n = rows.length + ms.length;
   toast(n === 1 ? `✓ הפגישה עם ${contactById(ms[0].contact_id)?.name || ''}` : `✓ ${n} סומנו כבוצעו`, { label: 'ביטול', run: async () => {
     try { await DB.bulkUndo({ rows: loads.map((x, i) => x.undo(res.calls[i])), meetings: ms.map((m, i) => ({ id: m.id, reopen_fu: reopen[i] })) }); }
@@ -2579,11 +2621,40 @@ const byProjectThenDate = (a, b) => { const pa = projectKey(a), pb = projectKey(
 
 // drafts: a lead from a signing (010), and leads / owners loaded from a file (023): contact details only, no matches yet
 const draftCount = (m) => deals(m).filter(d => d.is_draft && d.status === 'active').length;
+// drafts ticked for deletion (030): id → module
+const DSEL = new Map();
+// a client with a signing agreement is never deleted (the database refuses too)
+const draftLocked = (d) => signings().some(r => r.contact_id === d.contact_id || r.lead_deal_id === d.id || reqDealIds(r).includes(d.id));
+function deleteDraftsSheet() {
+  const all = [...deals('lead'), ...deals('owner')], list = all.filter(d => DSEL.has(d.id)), n = list.length; if (!n) return;
+  const stay = new Set(list.filter(d => all.some(x => x.contact_id === d.contact_id && !DSEL.has(x.id))).map(d => d.contact_id)).size;   // they have another card
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet"><h2>${n === 1 ? 'למחוק את הטיוטה?' : `למחוק ${n} טיוטות?`}</h2><p class="del-names">${list.map(d => esc(d.contact?.name)).join(', ')}</p>
+    <div class="bc-warn"><b>אי אפשר לשחזר אחרי המחיקה.</b>${n === 1 ? 'הלקוח יימחק מהאפליקציה, עם ההערות והשיחות שלו.' : 'הלקוחות יימחקו מהאפליקציה, עם ההערות והשיחות שלהם.'}</div>
+    ${stay ? `<p class="hint">${n === 1 ? 'ללקוח הזה יש כרטיס נוסף: רק הטיוטה תימחק, והלקוח נשאר.' : `ל־${stay} מהם יש כרטיס נוסף: רק הטיוטה תימחק, והלקוח נשאר.`}</p>` : ''}
+    <div class="sheet-acts"><button type="button" class="btn" id="dd-x">ביטול</button><button type="button" class="btn del" id="dd-go">${icon('trash')}מחיקה${n > 1 ? ` (${n})` : ''}</button></div></div>`;
+  $('#dd-x').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  $('#dd-go').onclick = async (e) => {
+    e.currentTarget.disabled = true; $('#dd-x').disabled = true;
+    const ids = (m) => list.filter(d => DSEL.get(d.id) === m).map(d => d.id);
+    let res; try { res = await DB.deleteDrafts({ lead: ids('lead'), owner: ids('owner') }); }
+    catch (ex) { console.error(ex); dlg.close(); toast('המחיקה נכשלה. נסי שוב.'); return; }
+    DSEL.clear(); await reload(); dlg.close(); render(); gSync();   // their future meetings leave Google Calendar too
+    const keep = Photos.referenced(), files = (res.files || []).filter(x => !keep.has(x));
+    if (files.length) DB.deletePhotos(files).catch(console.error);
+    for (const x of res.docs || []) DB.deleteDocFile(x).catch(console.error);
+    toast((res.deleted === 1 ? 'הטיוטה נמחקה' : `${res.deleted} טיוטות נמחקו`) + (res.locked ? `. ${res.locked} לא נמחקו: יש להם הסכם חתימה` : ''));
+  };
+  dlg.showModal();
+}
 function listView(module) {
   const st = S.list[module], M = MODULES[module], draftCount_ = () => draftCount(module);
   // no "פעילים / ארכיון" filter (Galli 2026-12-02): everyone is listed, an archived one carries a "ארכיון" chip.
   // Drafts (from a signing or a file) get their own toggle while there are any.
   if (st.tab === 'drafts' && !draftCount_()) st.tab = 'all';
+  if (st.tab !== 'drafts' || DSEL.of !== module) { DSEL.clear(); DSEL.of = module; }
+  const picking = st.tab === 'drafts' && S.data.r30;   // drafts can be ticked and deleted
   // the clients screen: a flat tab strip (leads | owners) with a small "+" for the tab that is open (compact round)
   // "שליחה לתפוצה" sits next to the "+" in the top bar, in the brand yellow (Galli 2026-12-18, option א): it is for all
   // clients, leads and owners alike, so it reads the same on both tabs. Narrow phones show "תפוצה" only.
@@ -2601,10 +2672,14 @@ function listView(module) {
       <div id="cat-filter"></div>
     </div>
     <div class="bc-bar"><span class="meta" id="rows-n" aria-live="polite"></span></div>
+    <div id="del-bar"></div>
     <ul class="list" id="rows"></ul>
   </div>
 `;
   const mount = () => {
+    let can = [];   // the drafts on screen that may be deleted
+    const delBar = () => { const k = DSEL.size, all = can.length && can.every(d => DSEL.has(d.id));
+      $('#del-bar').innerHTML = picking && (can.length || k) ? `<div class="del-bar"><button type="button" class="link" id="del-all">${all ? 'ניקוי הסימון' : 'סימון הכול'}</button><button type="button" class="btn del" id="del-go" ${k ? '' : 'disabled'}>${icon('trash')}מחיקה${k ? ` (${k})` : ''}</button></div>` : ''; };
     const draw = () => {
       const q = st.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
       // a search looks in leads AND owners (she does not always remember which one); without a search: this tab, drafts toggle
@@ -2622,21 +2697,32 @@ function listView(module) {
         return `<div class="last-contact${old ? ' old' : ''}">${lc ? `קשר אחרון: ${agoText(lc)}` : 'אין קשר עדיין'}</div>`; };
       $('#cat-filter').innerHTML = catFilterHTML(st.cats); mountCatFilter(st, draw, () => base.map(catIds));
       const hits = q ? signingHits(q) : [];
+      const pick = (d) => picking && d.is_draft && d.status === 'active';
+      can = rows.filter(d => pick(d) && !draftLocked(d)); delBar();
       if (!rows.length && !hits.length) {
         ul.innerHTML = `<li class="state">${st.cats.length ? 'אין תוצאות בקטגוריות שנבחרו.' : q ? `לא נמצאו תוצאות ל־"${esc(st.q)}" במתעניינים ובבעלים` : `${M.empty} לחצי על "+ ${module === 'lead' ? 'מתעניין' : 'בעלים'}" כדי להוסיף.`}</li>`;
         return;
       }
       ul.innerHTML = hits.map(signingHitHTML).join('') + rows.map(d => { const m = modOf.get(d.id);
-        return `<li class="deal-row${d.is_draft ? ' draft' : ''}${m === 'owner' && projectKey(d) ? ' has-project' : ''}" data-id="${d.id}"><a href="#/m/${m}/${d.id}">
+        const pk = pick(d), lock = pk && draftLocked(d);
+        return `<li class="deal-row${pk ? ` pick${DSEL.has(d.id) ? ' sel' : ''}` : ''}${d.is_draft ? ' draft' : ''}${m === 'owner' && projectKey(d) ? ' has-project' : ''}" data-id="${d.id}">${pk ? `<label class="tick"><input type="checkbox" data-del="${d.id}" data-m="${m}" ${DSEL.has(d.id) ? 'checked' : ''} ${lock ? 'disabled' : ''} aria-label="סימון ${esc(d.contact?.name)}"></label>` : ''}<a href="#/m/${m}/${d.id}">
         ${d.photos?.length ? `<img class="row-thumb" data-photo="${esc(d.photos[0].thumb)}" alt="">` : ''}
-        <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${q ? ` <span class="chip row-chip mod-chip">${m === 'owner' ? 'בעלים' : 'מתעניין'}</span>` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}${d.contact?.import_id ? ' <span class="chip file row-chip">מקובץ</span>' : ''}${d.contact && !d.contact.phone ? ' <span class="chip nomob row-chip">חסר נייד</span>' : ''}</span>
+        <div class="r1"><span><span class="name">${esc(d.contact?.name)}</span>${d.contact?.company_name ? ` · ${esc(d.contact.company_name)}` : ''}${q ? ` <span class="chip row-chip mod-chip">${m === 'owner' ? 'בעלים' : 'מתעניין'}</span>` : ''}${d.is_draft ? ' <span class="chip draft row-chip">טיוטה</span>' : ''}${d.status !== 'active' ? ' <span class="chip archived row-chip">ארכיון</span>' : ''}${d.contact?.import_id ? ' <span class="chip file row-chip">מקובץ</span>' : ''}${d.contact && !d.contact.phone ? ' <span class="chip nomob row-chip">חסר נייד</span>' : ''}${d.contact?.bc_optout_at ? ' <span class="chip noout row-chip">בלי תפוצה</span>' : ''}</span>
         <span class="meta">${fmt.ltr(fmt.date(dealDate(m, d)))}</span></div>
         ${m === 'owner' && projectKey(d) ? `<div class="row-project"><span>פרויקט</span> ${esc(d.project_name)}</div>` : ''}
-        <div class="meta">${rowSummary(m, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}</a></li>`; }).join('');
+        <div class="meta">${rowSummary(m, d).filter(Boolean).map(esc).join(' · ')}</div>${lastHTML(d)}${lock ? '<span class="row-lock">יש הסכם חתימה, אי אפשר למחוק</span>' : ''}</a></li>`; }).join('');
       Photos.hydrate(ul);
     };
     // row actions (share, duplicate, close, restore) live in the card's ⋮ menu now: a row only opens its card
     $('#rows').onclick = (e) => { const hit = e.target.closest('[data-sg]'); if (hit) openSigning(hit.dataset.sg); };
+    $('#rows').onchange = (e) => { const x = e.target.closest('[data-del]'); if (!x) return;
+      x.checked ? DSEL.set(x.dataset.del, x.dataset.m) : DSEL.delete(x.dataset.del); x.closest('li').classList.toggle('sel', x.checked); delBar(); };
+    $('#del-bar').onclick = (e) => {
+      if (e.target.closest('#del-go')) return deleteDraftsSheet();
+      if (!e.target.closest('#del-all')) return;
+      const all = can.every(d => DSEL.has(d.id)), lead = new Set(deals('lead'));
+      if (all) DSEL.clear(); else can.forEach(d => DSEL.set(d.id, lead.has(d) ? 'lead' : 'owner'));
+      draw(); };
     $('#q').oninput = (e) => { S.list.lead.q = S.list.owner.q = e.target.value; draw(); };   // one search for both tabs
     $('#st-btn')?.addEventListener('click', () => { st.tab = st.tab === 'drafts' ? 'all' : 'drafts'; render(); });
     draw();
@@ -3049,6 +3135,9 @@ function settingsView() {
 
 /* ════════════ "שליחה לתפוצה" (023): pick clients → a free text → WhatsApp one by one, or a personal email to each from Leah's Gmail ════════════ */
 const BC_SIG = '\nליאה, פריים לוקיישן';
+// how to leave the list, at the end of every WhatsApp message (Galli's wording, 2026-12-22). A mail has its own unsubscribe link.
+const BC_BYE = 'להסרה השב 1';
+const bcWaBody = (t) => { t = String(t || '').trim(); return t.endsWith(BC_BYE) ? t : `${t}\n\n${BC_BYE}`; };
 const BC_EMOJI = ['😊', '🙂', '😉', '👍', '🙏', '👋', '❤️', '💙', '🌼', '🌸', '💐', '🎉', '🥂', '🍷', '🎁', '🕯️', '✡️', '☀️', '✨', '⭐', '🔥', '🏢', '🏠', '🏗️', '🔑', '📍', '📞', '✅'];
 // the list starts with all clients, leads and owners (Galli 2026-12-18); "from" is only where "חזרה" leads
 const BC_FRESH = (from = 'lead') => ({ step: 0, f: { types: ['lead', 'owner'], cats: [], srcs: [], arch: false }, q:'', off: new Set(), ch: 'wa', subj: '', text: '', wa: null, mailId: null, from });
@@ -3068,7 +3157,9 @@ function bcPeople() {
 }
 // who the filter shows: a deal of a picked type, active (or in the archive); then the picked categories OR the picked
 // sources: everyone in either, not only those in both (Leah, 2026-12-17)
-function bcPool() {
+// Who asked not to get "תפוצה" (030) is never in the list, only in the "ביקשו הסרה" line above it.
+const bcPool = () => bcMatch().filter(c => !c.bc_optout_at), bcOuts = () => bcMatch().filter(c => c.bc_optout_at);
+function bcMatch() {
   const f = BC.f;
   return bcPeople().filter(x => {
     const ds = x.deals.filter(({ mod, d }) => f.types.includes(mod) && (f.arch ? d.status !== 'active' : d.status === 'active'));
@@ -3094,7 +3185,8 @@ function sendView() {
   const back = (txt) => topbar('שליחה לתפוצה', '#/send', txt);
   let html;
   if (BC.wa) {   // step 3: WhatsApp, one by one
-    const w = BC.wa, c = w.list[w.i], text = c ? bcFill(w.text, c) : '', cnt = (v) => w.st.filter(x => x === v).length;
+    const w = BC.wa; bcDropOuts(w);
+    const c = w.list[w.i], text = c ? bcFill(w.text, c) : '', cnt = (v) => w.st.filter(x => x === v).length;
     w.away = false;
     html = `${topbar('שליחה בוואטסאפ', '')}<div class="content bc-body">${bcSteps(2)}
       ${w.resumed ? '<p class="hint bc-resumed">ממשיכים מהמקום שבו עצרת. לשליחה חדשה: קודם "עצירה ורישום" למטה.</p>' : ''}
@@ -3105,7 +3197,7 @@ function sendView() {
         <a class="btn bc-wa" id="wa-open" href="${esc(waHref(c.phone, text))}" target="_blank" rel="noopener">${icon('wa')}פתיחה בוואטסאפ</a>
         <div class="bc-acts">${w.op[w.i] ? '<button type="button" class="btn" id="wa-next">נשלח, לבא בתור</button>' : ''}<button type="button" class="btn" id="wa-skip">דילוג</button></div></div>`
         : `<div class="bc-ok">סיימת את כל הרשימה.${cnt('skip') ? ' מי שדולג עדיין כאן למטה, ואפשר להחזיר אותו לתור.' : ''}</div>`}
-      <ul class="bc-st">${w.list.map((x, i) => `<li class="${i === w.i ? 'cur' : ''}"><span>${esc(x.name)}</span>${w.st[i] === 'ok' ? '<b class="s-ok">✓ נשלח</b>' : w.st[i] === 'skip' ? `<b class="s-skip">דולג</b><button type="button" class="link bc-unskip" data-unskip="${i}" aria-label="החזרת ${esc(x.name)} לתור">החזרה לתור</button>` : '<span class="s-wait">ממתין</span>'}</li>`).join('')}</ul>
+      <ul class="bc-st">${w.list.map((x, i) => `<li class="${i === w.i ? 'cur' : ''}"><span>${esc(x.name)}</span>${w.st[i] === 'ok' ? '<b class="s-ok">✓ נשלח</b>' : w.st[i] === 'skip' ? `<b class="s-skip">${bcIsOut(x.id) ? 'ביקש/ה הסרה</b>' : `דולג</b><button type="button" class="link bc-unskip" data-unskip="${i}" aria-label="החזרת ${esc(x.name)} לתור">החזרה לתור</button>`}` : '<span class="s-wait">ממתין</span>'}</li>`).join('')}</ul>
       <div class="bc-foot"><button type="button" class="btn ${c ? '' : 'primary'} block" id="wa-fin">${c ? 'עצירה ורישום מה שנשלח' : 'סיום ורישום'}</button></div></div>`;
   } else if (BC.step === 1) {   // step 2: the message
     const to = bcChosen(), noMail = to.filter(c => !bcHasMail(c)), mailTo = to.filter(bcHasMail), noMob = to.filter(c => !c.phone), waTo = to.filter(c => c.phone);
@@ -3117,15 +3209,17 @@ function sendView() {
         <br><button type="button" class="link" data-ch="wa">לשלוח לכולם בוואטסאפ במקום</button></div>` : ''}
       ${BC.ch === 'wa' && noMob.length ? `<div class="bc-warn"><b>ל־${noMob.length} מהנבחרים אין נייד, הם לא יקבלו בוואטסאפ:</b>${noMob.map(c => esc(c.name)).join(', ')}.</div>` : ''}
       ${BC.ch === 'mail' ? `<div class="field"><label for="bc-subj">נושא</label><input class="input" id="bc-subj" maxlength="300" value="${esc(BC.subj)}" placeholder="למשל: {שם}, נכסים חדשים באזור"></div>` : ''}
-      <div class="field"><label for="bc-txt">ההודעה</label><textarea class="input" id="bc-txt" rows="6" maxlength="10000" placeholder="${BC.ch === 'wa' ? 'למשל: היי {שם}, חג שמח! 🌼' : 'למשל: שלום {שם}, ...'}">${esc(BC.text)}</textarea>
+      <div class="field"><label for="bc-txt">ההודעה</label><textarea class="input" id="bc-txt" rows="6" maxlength="9900" placeholder="${BC.ch === 'wa' ? 'למשל: היי {שם}, חג שמח! 🌼' : 'למשל: שלום {שם}, ...'}">${esc(BC.text)}</textarea>
         <div class="bc-ins"><button type="button" class="btn" data-ins="{שם}">+ שם פרטי</button><button type="button" class="btn" data-ins="${esc(BC_SIG)}">+ חתימה</button><button type="button" class="btn" id="bc-emo-btn" aria-expanded="false" aria-controls="bc-emo">😊 אימוג׳י</button></div>
         <div class="bc-emo" id="bc-emo" role="group" aria-label="אימוג׳י" hidden>${BC_EMOJI.map(x => `<button type="button" class="btn" data-ins="${x}" aria-label="${x}">${x}</button>`).join('')}</div>
+        ${BC.ch === 'wa' ? `<p class="bc-note">נוסף לבד בסוף כל הודעת וואטסאפ: <b>${BC_BYE}</b></p>` : ''}
         ${BC.ch === 'mail' ? `<p class="hint">כל לקוח מקבל מייל נפרד עם השם שלו, מהמייל שלך${S.data.mailAccount ? ` (${fmt.ltr(S.data.mailAccount.email, '')})` : ''}. אף אחד לא רואה למי עוד נשלח.</p>` : ''}</div>
       <div class="field" id="bc-pv-box" ${ex && BC.text.trim() ? '' : 'hidden'}><span class="lbl" id="bc-pv-l">כך זה ייראה אצל ${esc(firstName(ex?.name))}</span><div class="bc-prev ${BC.ch === 'mail' ? 'mail' : ''}" id="bc-pv"></div></div>
       <div class="bc-foot"><button type="button" class="btn primary block" id="bc-send" ${n && BC.text.trim() && (BC.ch === 'wa' || BC.subj.trim()) ? '' : 'disabled'}>${BC.ch === 'wa' ? `${icon('wa')}התחלת שליחה בוואטסאפ (${n})` : `${icon('mail')}שליחת ${n} מיילים אישיים`}</button></div></div>`;
   } else {   // step 1: who gets it
     const list = bcPool(), on = list.filter(c => !BC.off.has(c.id)).length, f = BC.f, q = (BC.q || '').trim();
     const shown = bcShown(list), allShown = shown.length && shown.every(c => !BC.off.has(c.id));
+    const outs = bcOuts().length;
     const many = (lbl, arr, txt) => arr.length ? `${lbl}: ${arr.length === 1 ? esc(txt(arr[0])) : arr.length}` : `${lbl}: הכול`;
     html = `${topbar('שליחה לתפוצה', `#/m/${BC.from}`)}<div class="content bc-body">${bcSteps(0)}
       <div class="bc-flt" role="group" aria-label="סינון">
@@ -3136,6 +3230,7 @@ function sendView() {
         <button type="button" class="fchip" data-fa aria-pressed="${f.arch}">${f.arch ? 'ארכיון' : 'פעילים'}${icon('down')}</button>
       </div>
       ${f.cats.length && f.srcs.length ? '<p class="hint bc-or">ברשימה: כל מי שבקטגוריה שבחרת, וגם כל מי שמהמקור שבחרת.</p>' : ''}
+      ${outs ? `<p class="bc-note">${outs === 1 ? 'לקוח אחד ביקש הסרה ולא יקבל.' : `${outs} לקוחות ביקשו הסרה ולא יקבלו.`} <button type="button" class="link" id="bc-outs">מי?</button></p>` : ''}
       ${list.length ? `<label class="bc-q">${icon('search')}<input type="search" id="bc-q" value="${esc(BC.q || '')}" placeholder="חיפוש ברשימה: שם, טלפון או מייל" aria-label="חיפוש ברשימה" autocomplete="off"></label>` : ''}
       <div class="bc-sel"><b>נבחרו <bdi class="num">${on}</bdi> מתוך <bdi class="num">${list.length}</bdi>${q ? ` · מוצגים <bdi class="num">${shown.length}</bdi>` : ''}</b>
         ${shown.length ? `<button type="button" class="link" id="bc-all">${allShown ? (q ? 'ניקוי המוצגים' : 'ניקוי') : (q ? 'סימון המוצגים' : 'סימון הכול')}</button>` : ''}
@@ -3162,10 +3257,10 @@ function sendView() {
     }
     if (BC.step === 1) {
       const pvDraw = () => {
-        const to = bcChosen(), ex = BC.ch === 'mail' ? to.find(bcHasMail) : to[0], box = $('#bc-pv-box'), pv = $('#bc-pv');
+        const to = bcChosen(), ex = BC.ch === 'mail' ? to.find(bcHasMail) : to.find(c => c.phone), box = $('#bc-pv-box'), pv = $('#bc-pv');
         box.hidden = !(ex && BC.text.trim());
         if (!box.hidden) { $('#bc-pv-l').textContent = `כך זה ייראה אצל ${firstName(ex.name)}`;
-          pv.innerHTML = (BC.ch === 'mail' && BC.subj.trim() ? `<b>${esc(bcFill(BC.subj, ex))}</b>\n` : '') + esc(bcFill(BC.text, ex))
+          pv.innerHTML = (BC.ch === 'mail' && BC.subj.trim() ? `<b>${esc(bcFill(BC.subj, ex))}</b>\n` : '') + esc(bcFill(BC.ch === 'wa' ? bcWaBody(BC.text) : BC.text, ex))
             + (BC.ch === 'mail' ? '\n\n<small class="unsub">לא רוצה לקבל ממני מיילים? להסרה מהרשימה</small>' : ''); }
         const n = BC.ch === 'mail' ? to.filter(bcHasMail).length : to.length;
         $('#bc-send').disabled = !(n && BC.text.trim() && (BC.ch === 'wa' || BC.subj.trim()));
@@ -3200,6 +3295,7 @@ function sendView() {
       if (fs) return bcSourceSheet();
       if (e.target.closest('#bc-all')) { const l = bcShown(), all = l.every(c => !BC.off.has(c.id)); l.forEach(c => all ? BC.off.add(c.id) : BC.off.delete(c.id)); return render(); }
       if (e.target.closest('#bc-log')) return bcLogSheet();
+      if (e.target.closest('#bc-outs')) return bcOutsSheet();
       if (e.target.closest('#bc-next')) { BC.step = 1; return render(); }
     });
     main.addEventListener('change', (e) => { const pk = e.target.dataset?.pk; if (!pk) return;
@@ -3233,12 +3329,35 @@ function bcRestore() {   // once, after the app was closed or reloaded
   if (!d.wa) return;
   // a client removed since (or left without a mobile) drops out; the others keep their place
   const keep = d.wa.ids.map((id, i) => ({ c: contactById(id), i })).filter(x => x.c?.phone); if (!keep.length) return;
-  const w = { list: keep.map(x => x.c), st: keep.map(x => d.wa.st[x.i]), op: keep.map(x => !!d.wa.op[x.i]), i: keep.findIndex(x => x.i === d.wa.i), text: d.wa.text, logged: d.wa.logged || [], seg: d.wa.seg || null, resumed: true };
+  const w = { list: keep.map(x => x.c), st: keep.map(x => d.wa.st[x.i] || null), op: keep.map(x => !!d.wa.op[x.i]), i: keep.findIndex(x => x.i === d.wa.i), text: d.wa.text, logged: d.wa.logged || [], seg: d.wa.seg || null, resumed: true };
   if (w.i < 0 || w.st[w.i]) bcWaNext(w);
   BC.wa = w;
 }
 const bcForget = () => { BC = BC_FRESH(BC.from); bcSave(); };
 
+// "לא לשלוח תפוצה" / "החזרה לתפוצה" (030): the client's own setting, for every send.
+const bcIsOut = (id) => !!contactById(id)?.bc_optout_at;
+// whoever waits in an open WhatsApp queue and asked to be removed meanwhile (here or on another device) is skipped
+function bcDropOuts(w) {
+  let n = 0; w.list.forEach((x, i) => { if (!w.st[i] && bcIsOut(x.id)) { w.st[i] = 'skip'; n++; } });
+  if (n) { if (w.st[w.i]) bcWaNext(w); bcSave(); }
+}
+async function bcSetOut(c, out) {
+  try { await DB.bcOptOut(c.id, out); } catch (ex) { console.error(ex); toast('הפעולה נכשלה. נסי שוב.'); return false; }
+  await reload(); render(); return true;
+}
+async function bcToggleOut(c, out) {
+  if (await bcSetOut(c, out)) toast(out ? `${c.name}: לא תישלח יותר תפוצה` : `${c.name}: חזרה לתפוצה`, { label: 'ביטול', run: async () => { if (await bcSetOut(c, !out)) toast('בוטל'); } });
+}
+function bcOutsSheet() {
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<div class="td-sheet"><h2>לא מקבלים תפוצה</h2><p class="hint">מסמנים בכרטיס הלקוח: ⋮ ואז "לא לשלוח תפוצה".</p>
+    <ul class="bc-st">${bcOuts().map(c => `<li><span>${esc(c.name)}</span><button type="button" class="link bc-unskip" data-in="${c.id}">החזרה לתפוצה</button></li>`).join('')}</ul>
+    <div class="stack"><button type="button" class="link" id="bo-x">סגירה</button></div></div>`;
+  $('#bo-x').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) return dlg.close(); const b = e.target.closest('[data-in]'); if (!b) return; const c = contactById(b.dataset.in); dlg.close(); if (c) bcToggleOut(c, false); };
+  dlg.showModal();
+}
 function bcSourceSheet() {
   const dlg = $('#dlg'); dlg.oninput = null;
   const cnt = {}; for (const x of bcPeople()) if (x.c.lead_source_id) cnt[x.c.lead_source_id] = (cnt[x.c.lead_source_id] || 0) + 1;
@@ -3253,7 +3372,7 @@ function bcSourceSheet() {
 
 function bcWaStart() {
   const list = bcChosen().filter(c => c.phone); if (!list.length) return;   // no mobile (loaded from a file): no WhatsApp
-  BC.wa = { list, i: 0, st: list.map(() => null), op: list.map(() => false), text: BC.text.trim(), logged: [], seg: null }; bcSave(); render();
+  BC.wa = { list, i: 0, st: list.map(() => null), op: list.map(() => false), text: bcWaBody(BC.text), logged: [], seg: null }; bcSave(); render();
 }
 // the next one who waits: after this one, else from the top (a client who was returned to the queue), else the end
 function bcWaNext(w) { const n = w.st.findIndex((x, i) => i > w.i && !x), m = n < 0 ? w.st.findIndex(x => !x) : n; w.i = m < 0 ? w.list.length : m; }
@@ -3469,9 +3588,9 @@ function impAnalyse() {
   const cats = known(LISTS.category), srcs = known(LISTS.lead_source);
   // who is already in the app, the same way the database checks (026): by mobile; without one, by the other phone; with no phone, by name + email
   const keyOf = (x) => x.phone ? 'm:' + x.phone : x.phone2 ? 'p:' + x.phone2 : 'n:' + impKey(x.name) + '|' + (x.email || '');
-  const inApp = new Set(bcPeople().flatMap(({ c }) => [c.phone && 'm:' + c.phone, c.phone2 && 'p:' + c.phone2,
-    !c.phone && !c.phone2 && 'n:' + impKey(c.name) + '|' + (c.email || '')].filter(Boolean)));
-  const seen = new Set(), newCats = new Map(), newSrcs = new Map();
+  const inApp = new Map(bcPeople().flatMap(({ c, deals: ds }) => { const { mod, d } = ds.find(x => x.d.status === 'active') || ds[0], who = { name: c.name, mod, id: d.id };   // the card to open
+    return [c.phone && 'm:' + c.phone, c.phone2 && 'p:' + c.phone2, !c.phone && !c.phone2 && 'n:' + impKey(c.name) + '|' + (c.email || '')].filter(Boolean).map(k => [k, who]); }));
+  const seen = new Map(), newCats = new Map(), newSrcs = new Map();
   // a cell may hold several numbers / addresses (one per line, or separated by , ;)
   const parts = (s) => String(s || '').split(/[\n,;]+/).map(v => v.trim()).filter(Boolean);
   const rows = I.rows.map(r => {
@@ -3502,8 +3621,9 @@ function impAnalyse() {
     if (x.cat && cats.has(impKey(x.cat))) x.cat = cats.get(impKey(x.cat)); else if (x.cat) newCats.set(impKey(x.cat), x.cat);
     if (srcs.has(impKey(x.src))) x.src = srcs.get(impKey(x.src)); else newSrcs.set(impKey(x.src), x.src);
     const k = keyOf(x);
-    x.dup = inApp.has(k) ? 'כבר באפליקציה' : seen.has(k) ? 'מופיע פעמיים בקובץ' : '';
-    seen.add(k);
+    x.who = inApp.get(k); x.twin = x.who ? 0 : seen.get(k) || 0; x.same = x.phone ? 'אותו נייד' : x.phone2 ? 'אותו טלפון' : 'אותו שם';
+    x.dup = !!x.who || seen.has(k);
+    if (!seen.has(k)) seen.set(k, x.line);
     return x;
   });
   const ok = rows.filter(x => !x.dup), used = (set, k) => [...set.entries()].filter(([key]) => ok.some(x => impKey(x[k]) === key)).map(([, v]) => v);
@@ -3522,7 +3642,14 @@ function impTable(rows, withType = false) {
       <td>${x.phone2 ? ltr(x.phone2) : '—'}</td>
       <td>${x.mailBad ? miss('לא תקין', ltr(x.mailBad)) : x.fix ? `${ltr(x.email)}<small class="im-warn">אולי ${ltr(x.fix)}?</small>` : x.email ? ltr(x.email) : '—'}</td>
       <td>${x.cat ? esc(x.cat) : miss('חסר')}</td>${withType ? `<td>${x.type === 'owner' ? 'בעלים' : 'מתעניין'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
-}function importView() {
+}
+// the rows that do not load, and why: a client already in the app (a link to the card), or the same phone twice in the file
+function impDupTable(rows) {
+  return `<div class="im-table dups"><table><thead><tr><th>שורה</th><th>בקובץ</th><th>למה</th></tr></thead><tbody>${rows.map(x => `<tr><td class="num">${x.line || ''}</td>
+    <td>${esc(x.name)}<small>${fmt.ltr(x.phone || x.phone2 || x.email || '', '')}</small></td>
+    <td>${x.who ? `כבר באפליקציה<small><a href="#/m/${x.who.mod}/${x.who.id}">${esc(x.who.name)}</a> · ${x.who.mod === 'owner' ? 'בעלים' : 'מתעניין'}</small>` : `פעמיים בקובץ<small>${x.same} כמו בשורה <bdi class="num">${x.twin}</bdi></small>`}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function importView() {
   const I = IMP;
   if (!I) return { html: `${topbar('טעינת לקוחות', '#/settings')}<div class="content"><p class="state">בוחרים קובץ בהגדרות, בחלק "טעינת לקוחות מקובץ".</p></div>` };
   if (I.done) {
@@ -3557,13 +3684,12 @@ function impTable(rows, withType = false) {
   }
   const A = impAnalyse();
   return { html: `${I.auto ? topbar('טעינת לקוחות', '#/settings', 'חזרה להגדרות') : topbar('טעינת לקוחות', '#/import', 'חזרה להתאמה')}<div class="content bc-body">${top}
-    <div class="im-sum"><div class="g"><b class="num">${A.ok.length}</b> ייטענו</div>
-      ${A.issues.length ? `<div class="o"><b class="num">${A.issues.length}</b> מהן עם חוסרים: בטבלה למטה, לפי מספר השורה בקובץ. אפשר לתקן בקובץ ולבחור אותו שוב, או לטעון כך. השאר תקינות</div>` : ''}
-      ${A.dups.length ? `<div class="s"><span>ידלגו (כבר באפליקציה או פעמיים בקובץ), שורות <bdi class="num">${A.dups.map(x => x.line).join(', ')}</bdi></span></div>` : ''}</div>
+    <div class="im-sum"><div><b class="num">${I.rows.length}</b>שורות בקובץ</div><div class="g"><b class="num">${A.ok.length}</b>ייטענו</div><div class="${A.dups.length ? 'o' : ''}"><b class="num">${A.dups.length}</b>לא ייטענו</div></div>
+    ${A.dups.length ? `<h3 class="im-h">לא ייטענו (<bdi class="num">${A.dups.length}</bdi>)</h3><p class="hint">הלקוחות האלה לא ישתנו. ההערות והקטגוריה מהקובץ לא נכנסות לכרטיס שלהם.</p>${impDupTable(A.dups)}` : ''}
     ${A.newCats.length || A.newSrcs.length ? `<div class="im-new"><h3>יתווספו לאפליקציה</h3>
       ${A.newCats.length ? `<p>קטגוריה חדשה: <b>${A.newCats.map(esc).join(', ')}</b></p>` : ''}
       ${A.newSrcs.length ? `<p>מקור חדש: <b>${A.newSrcs.map(esc).join(', ')}</b></p>` : ''}</div>` : ''}
-    ${A.issues.length ? `<h3 class="im-h">שורות עם חוסרים</h3>${impTable(A.issues, I.map.includes('type'))}` : ''}
+    ${A.issues.length ? `<h3 class="im-h">ייטענו, אבל חסר בהן משהו (<bdi class="num">${A.issues.length}</bdi>)</h3><p class="hint">אפשר לתקן בקובץ ולבחור אותו שוב, או לטעון ולהשלים אחר כך.</p>${impTable(A.issues, I.map.includes('type'))}` : ''}
     <p class="hint">${I.map.includes('type') ? '' : `כולם ייכנסו כ${I.type === 'lead' ? 'מתעניינים' : 'בעלים'}. `}מי שיש לו שם חברה נשמר כ"חברה", השאר כ"פרטי". טלפונים נשמרים בפורמט אחיד (054-1234567).${I.map.includes('notes')
       ? ` מה שבעמודות ${I.map.map((k, i) => k === 'notes' ? `"${esc(I.cols[i].trim())}"` : '').filter(Boolean).join(', ')} ייכנס להערות של כל לקוח.` : ''}</p>
     <div class="bc-foot"><button type="button" class="btn primary block" id="im-load" ${A.ok.length ? '' : 'disabled'}>טעינת <bdi class="num">${A.ok.length}</bdi> לקוחות</button></div></div>`,
@@ -3706,7 +3832,8 @@ function cardView(module, id) {
   const d = findDeal(module, id), M = MODULES[module];
   if (!d) return { html: `${topbar(M.one, `#/m/${module}`)}<div class="content state">העסקה לא נמצאה.</div>` };
   const c = d.contact || {}, active = d.status === 'active';
-  const statusText = active ? 'פעילה' : d.status === 'closed' ? 'נסגרה' : 'לא רלוונטית';
+  const moved = !active && d.moved_to, other = module === 'lead' ? 'owner' : 'lead', toText = other === 'owner' ? 'בעלים' : 'מתעניינים';
+  const statusText = moved ? `הועבר ל${toText}` : active ? 'פעילה' : d.status === 'closed' ? 'נסגרה' : 'לא רלוונטית';
   const groups = { contact: [], property: [], location: [], money: [] };
   let sec = 'contact';
   const add = (k, v) => { if (v !== '' && v != null) groups[sec].push(`<dt>${k}</dt><dd>${v}</dd>`); };
@@ -3791,11 +3918,12 @@ function cardView(module, id) {
         <a class="ico-btn" href="${Phone.tel(c.phone)}" data-ret="call" aria-label="חיוג">${icon('phone')}</a>
         <a class="ico-btn wa" href="${Phone.wa(c.phone)}" target="_blank" rel="noopener" data-ret="wa" aria-label="וואטסאפ">${icon('wa')}</a>`
         : `<span class="chip nomob">חסר נייד</span><a class="add-mob" href="#/m/${module}/${d.id}/edit">הוספת נייד</a>`}</div>
-      <div class="card-meta"><span class="chip ${active ? 'active' : 'archived'}">${statusText}</span>${d.is_draft ? '<span class="chip draft">טיוטה</span>' : ''}${c.import_id ? `<span class="chip file">מקובץ · <bdi class="num">${dm(String(c.imported_at || c.created_at || '').slice(0, 10))}</bdi></span>` : ''}
+      <div class="card-meta"><span class="chip ${active ? 'active' : 'archived'}">${statusText}</span>${d.is_draft ? '<span class="chip draft">טיוטה</span>' : ''}${c.bc_optout_at ? '<span class="chip noout">לא מקבל/ת תפוצה</span>' : ''}${c.import_id ? `<span class="chip file">מקובץ · <bdi class="num">${dm(String(c.imported_at || c.created_at || '').slice(0, 10))}</bdi></span>` : ''}
         <span>${rowSummary(module, d).filter(Boolean).map(esc).join(' · ')}</span>
         ${fu ? `<button type="button" class="td-fu-pill" data-ctab="comm">פולואפ <span class="td-when ${fu.fu_date < todayISO() ? 'r' : ''} num">${dm(fu.fu_date)}</span></button>` : ''}</div>
     </div>
-    ${d.is_draft ? `<p class="draft-note">${d.contact?.import_id ? 'נטען מקובץ עם פרטי קשר בלבד' : 'נוצר מהחתמה עם שם וטלפון בלבד'}. השלימי את שאר הפרטים (✏️) ושמרי, והסימון יוסר.</p>` : ''}
+    ${moved ? `<p class="bc-note">הועבר ל${toText} ${bcDay(d.closed_at) === todayISO() ? 'היום' : `ב־${fmt.ltr(fmt.date(bcDay(d.closed_at)))}`}.${findDeal(other, d.moved_to) ? ` <a class="link" href="#/m/${other}/${d.moved_to}">לכרטיס החדש</a>` : ''}</p>` : ''}
+    ${d.is_draft && !moved ? `<p class="draft-note">${d.contact?.import_id ? 'נטען מקובץ עם פרטי קשר בלבד' : 'נוצר מהחתמה עם שם וטלפון בלבד'}. השלימי את שאר הפרטים (✏️) ושמרי, והסימון יוסר.</p>` : ''}
     <div class="tab-strip card-strip" role="tablist" aria-label="הכרטיס">${TABS.map(([k, l, n, hot]) =>
       `<button type="button" role="tab" data-ctab="${k}" aria-selected="${tab === k}">${l}${n ? `<span class="cnt num${hot ? ' hot' : ''}">${n}</span>` : ''}</button>`).join('')}</div>
     <div class="card-pane" role="tabpanel">${tab === 'comm' ? commHTML(module, d)
@@ -3809,6 +3937,8 @@ function cardView(module, id) {
     $('#card-actions').addEventListener('click', (e) => { const a = e.target.closest('[data-ret]'); if (a) returnPrompt({ contactId: d.contact_id, via: a.dataset.ret, module, dealId: d.id }); });
     $$('[data-ctab]').forEach(b => b.onclick = () => { CardTab[location.hash] = b.dataset.ctab; render(); });
     $('#card-menu').onclick = (e) => popMenu(e.currentTarget, [
+      ...(S.data.r30 ? [...(active ? [{ label: `העברה ל${toText}`, icon: 'swap', run: () => moveSheet(module, d) }] : []),
+        { label: c.bc_optout_at ? 'החזרה לתפוצה' : 'לא לשלוח תפוצה', icon: 'mute', run: () => bcToggleOut(c, !c.bc_optout_at) }, '-'] : []),
       ...(calOn() ? [{ label: 'קביעת פגישה', icon: 'cal', run: () => meetingSheet(null, { cid: d.contact_id }) }] : []),
       ...(module === 'owner' && active ? [{ label: 'שיתוף הנכס', icon: 'share', run: () => shareDialog(d) }] : []),
       { label: 'שכפול', icon: 'copy', run: () => { location.hash = `#/m/${module}/new/dup/${d.id}`; } },
@@ -3841,6 +3971,37 @@ async function setStatusWithUndo(module, d, status, msg, after) {
     try { await DB.setStatus(module, d.id, prev); await reload(); after(); toast('בוטל'); }
     catch (ex) { console.error(ex); toast('הביטול נכשל. נסי שוב.'); }
   } });
+}
+
+// "העברה לבעלים" / "העברה למתעניינים" (030): a new card on the other side with what is known; the old one goes to the archive
+function moveSheet(module, d) {
+  const own = module === 'lead', to = own ? 'owner' : 'lead', c = d.contact || {}, toText = own ? 'בעלים' : 'מתעניינים', kinds = new Set(), p = { module, deal_id: d.id, new_id: uuid() };
+  const dlg = $('#dlg'); dlg.oninput = null;
+  dlg.innerHTML = `<form class="td-sheet" id="mv-form"><h2>העברה ל${toText}</h2><p class="hint">${esc(c.name)}</p>
+    <ul class="mv-list"><li>שם וטלפון</li>${catText(d) ? `<li>קטגוריה: ${esc(catText(d))}</li>` : ''}${d.notes ? `<li>הערות: ${esc(d.notes)}</li>` : ''}<li>השיחות והפגישות נשארות בכרטיס</li></ul>
+    ${own ? `<div class="field"><span class="lbl">העסקה</span><div class="td-chips mv-chips"><button type="button" class="btn" data-k="sale" aria-pressed="false">מכירה</button><button type="button" class="btn" data-k="rent" aria-pressed="false">השכרה</button></div></div>
+      <div class="field"><label for="mv-txt">כתובת הנכס</label><input class="input" id="mv-txt" maxlength="300" autocomplete="off"></div>`
+      : '<div class="field"><label for="mv-txt">מה הלקוח מחפש?</label><input class="input" id="mv-txt" maxlength="1000" autocomplete="off"></div>'}
+    <p class="hint">אפשר להשאיר ריק ולהשלים אחר כך. עד אז הכרטיס יהיה בטיוטות.</p>
+    <p class="hint">${d.is_draft ? `הטיוטה תרד מרשימת ה${own ? 'מתעניינים' : 'בעלים'}.` : `הכרטיס הקודם ברשימת ה${own ? 'מתעניינים' : 'בעלים'} יעבור לארכיון.`}</p>
+    <div class="sheet-acts"><button type="button" class="btn" id="mv-x">ביטול</button><button type="submit" class="btn primary" id="mv-go">העברה</button></div></form>`;
+  $('#mv-x').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) return dlg.close(); const b = e.target.closest('[data-k]'); if (!b) return;
+    const k = b.dataset.k; kinds.has(k) ? kinds.delete(k) : kinds.add(k); b.setAttribute('aria-pressed', String(kinds.has(k))); };
+  // the old card's screen is replaced, so "back" does not lead to a draft that is gone
+  const show = async (hash) => { await reload(); if (location.hash === hash) render(); else location.replace(hash); };
+  const err = (ex, t) => { console.error(ex); toast(/[֐-׿]/.test(ex.message || '') ? ex.message : t); };
+  $('#mv-form').onsubmit = async (e) => {
+    e.preventDefault(); $('#mv-go').disabled = true;
+    const v = $('#mv-txt').value.trim();
+    try { await DB.moveDeal({ ...p, ...(own ? { kind: kinds.size === 2 ? 'both' : [...kinds][0] || null, address: v || null } : { looking: v || null }) }); }
+    catch (ex) { err(ex, 'ההעברה נכשלה. נסי שוב.'); const b = $('#mv-go'); if (b) b.disabled = false; return; }
+    dlg.close(); await show(`#/m/${to}/${p.new_id}`);
+    toast(`${c.name}: הועבר ל${toText}`, { label: 'ביטול', run: async () => {
+      try { await DB.moveUndo(p); } catch (ex) { return err(ex, 'הביטול נכשל. נסי שוב.'); }
+      await show(`#/m/${module}/${d.id}`); toast('ההעברה בוטלה'); } });
+  };
+  dlg.showModal();
 }
 
 function closeDialog(module, d, after = render) {

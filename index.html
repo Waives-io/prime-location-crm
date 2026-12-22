@@ -945,8 +945,7 @@ body[data-screen=card] .content{padding-top:12px}
 .bc-steps span{flex:1;text-align:center;padding:6px 4px;border-bottom:3px solid var(--line)}
 .bc-steps span.on{color:var(--ink);border-color:var(--yellow)}
 .bc-steps span.done{color:var(--charcoal);border-color:var(--ink)}
-.bc-flt{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
-.bc-flt::-webkit-scrollbar{display:none}
+.bc-flt{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 8px}
 .bc-flt .fchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .bc-sel{display:flex;align-items:center;gap:12px;padding:8px 2px;border-block:1px solid var(--line);font-size:.92rem}
 .bc-sel b{flex:1}
@@ -984,12 +983,13 @@ body[data-screen=card] .content{padding-top:12px}
 .bc-sendprog{margin:10px 0}
 .bc-wacard{border:2px solid var(--ink);border-radius:18px;padding:14px;margin-top:10px;box-shadow:3px 3px 0 var(--ink)}
 .bc-wacard h2{margin:0;font-size:1.25rem}
-.bc-wacard .ph{color:var(--charcoal);font-size:.92rem}
+.bc-wacard .tel{color:var(--charcoal);font-size:.92rem}
 .btn.bc-wa{display:flex;justify-content:center;width:100%;margin-top:12px;background:#1F8A4C;border-color:#1F8A4C;color:#fff;text-decoration:none}
 .bc-acts{display:flex;gap:8px;margin-top:8px}.bc-acts .btn{flex:1;justify-content:center}
 .bc-st{list-style:none;margin:10px 0 0;padding:0;font-size:.9rem}
 .bc-st li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line)}
-.bc-st li>span{flex:1;min-width:0}.bc-st li small{display:block;color:var(--error);font-size:.8rem}
+.bc-st li>span{flex:1;min-width:0}.bc-st li>.s-wait{flex:none}.bc-st li small{display:block;color:var(--error);font-size:.8rem}
+.bc-st .bc-unskip{min-height:44px;margin:-10px 0;padding:0 4px;color:var(--ink);font-weight:700}
 .bc-st li.cur{background:#FFF8C9;border-radius:8px}
 .bc-st .s-ok{color:var(--band-green)}.bc-st .s-skip,.bc-st .s-wait{color:#6b6b68}.bc-st .s-bad{color:var(--error)}
 .bc-log{list-style:none;margin:0 0 8px;padding:0;max-height:60vh;overflow:auto}
@@ -1094,22 +1094,23 @@ const Phone = {
   isMobile: (p) => /^05\d-/.test(p || ''),
   errorAny: 'המספר לא נראה תקין. נייד: 10 ספרות (050-1234567). קווי: 9 ספרות (03-1234567).',
   error: 'מספר נייד צריך להכיל 10 ספרות ולהתחיל ב-05',
-  wa: (p) => 'https://wa.me/972' + p.replace(/\D/g, '').slice(1),
+  // not wa.me: its redirect turns every emoji of the text into "�" (2026-12-22); this is the address it redirects to
+  wa: (p) => 'https://api.whatsapp.com/send/?phone=972' + p.replace(/\D/g, '').slice(1),
   tel: (p) => 'tel:' + p.replace(/\D/g, ''),
 };
 // WhatsApp on a phone opens straight in the app (whatsapp://send), with no browser tab in between that reloads WhatsApp
-// each time. On a computer it stays wa.me in a new tab: WhatsApp Web's security header (COOP) stops any site from reusing its tab.
-// Links keep their wa.me href; one click handler routes them on a phone.
+// each time. On a computer it is WhatsApp's page in a new tab: WhatsApp Web's security header (COOP) stops any site from reusing its tab.
+// Links keep their web address; one click handler routes them on a phone.
 const IS_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 const waApp = (url) => {
   const u = new URL(url), t = u.searchParams.get('text');
-  return 'whatsapp://send?phone=' + u.pathname.replace(/\D/g, '') + (t ? '&text=' + encodeURIComponent(t) : '');
+  return 'whatsapp://send?phone=' + u.searchParams.get('phone') + (t ? '&text=' + encodeURIComponent(t) : '');
 };
 function openWa(url) { if (IS_PHONE) location.href = waApp(url); else window.open(url, '_blank', 'noopener'); }
 // the same, for a message whose text is only known after an await (a signing or share link)
 async function openWaLater(getUrl) { if (IS_PHONE) location.href = waApp(await getUrl()); else await openLater(getUrl); }
 document.addEventListener('click', (e) => {
-  const a = IS_PHONE && e.target.closest?.('a[href^="https://wa.me/"]');
+  const a = IS_PHONE && e.target.closest?.('a[href^="https://api.whatsapp.com/send"]');
   if (!a || e.defaultPrevented) return;
   e.preventDefault(); location.href = waApp(a.href);
 });
@@ -1544,7 +1545,7 @@ async function render() {
   if (MAIL_BACK.v) mailBack();   // back from Google's consent screen (023)
   if (!GEV.started && gcalOn()) { GEV.started = true; gSync(); }   // meetings changed elsewhere / never copied → to Google (024)
   const r = parseRoute();
-  if (r.name !== 'send' && BC.wa) bcWaFinish(true);   // left WhatsApp one by one midway: log what was sent
+  if (r.name !== 'send' && BC.wa) bcWaLeave();   // left WhatsApp one by one midway: log what was sent, keep the queue
   const here = location.hash || '#/', y0 = window.scrollY, same = Scroll.last === here; Scroll.last = here;
   document.body.dataset.screen = r.name;
   if (r.name !== 'form' && formDiscard) { formDiscard(); formDiscard = null; }
@@ -1597,7 +1598,7 @@ const topbar = (title, backHref, backText = 'חזרה', action = '') => `<header
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act="logout"]');
-  if (b) { Photos.clear(); await DB.signOut(); S.session = null; S.data = null; S.member = null; location.hash = '#/'; render(); }
+  if (b) { Photos.clear(); BC = BC_FRESH(); bcSave(); await DB.signOut(); S.session = null; S.data = null; S.member = null; location.hash = '#/'; render(); }
   if (e.target.closest('[data-act="password"]')) passwordDialog();
 });
 
@@ -1755,7 +1756,7 @@ function rowMsg(r) {
   if (r.kind === 'nocontact') return `היי ${f}, מה שלומך?\nרציתי לבדוק אם יש משהו חדש אצלך, ואם אפשר לעזור.${SIG}`;
   return `היי ${f}, מה שלומך?\nחוזרת אלייך לגבי מה שדיברנו.${SIG}`;
 }
-const waHref = (phone, text = '') => Phone.wa(phone || '') + (text ? '?text=' + encodeURIComponent(text) : '');
+const waHref = (phone, text = '') => Phone.wa(phone || '') + (text ? '&text=' + encodeURIComponent(text) : '');
 // a tick at the start of every to-do row; one "בוצע (n)" button in the section heading closes the ticked ones (round 2)
 const tickHTML = (key, label) => `<label class="tick"><input type="checkbox" data-sel="${esc(key)}" ${TD.sel.has(key) ? 'checked' : ''} aria-label="${label}"></label>`;
 function tdRowHTML(r) {
@@ -2777,7 +2778,7 @@ function mountMatchList(ul, list, redraw) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const m = list().find(x => x.key === b.closest('[data-key]').dataset.key); if (!m) return;
     if (b.dataset.a === 'why') return m.score == null ? toast(m.reasons[0]) : whyDialog(m);
-    if (b.dataset.a === 'wa') return openWa(Phone.wa(m.lead.contact?.phone || '') + '?text=' + encodeURIComponent(matchWaText(m.lead, m.owner)));
+    if (b.dataset.a === 'wa') return openWa(Phone.wa(m.lead.contact?.phone || '') + '&text=' + encodeURIComponent(matchWaText(m.lead, m.owner)));
     if (b.dataset.a === 'dismiss') return dismissDialog(m, redraw);
     if (b.dataset.a === 'restore') return restoreMatch(m.key, redraw);
     if (b.dataset.a === 'progress') return setProgress(m.key, true, redraw, b);
@@ -2900,7 +2901,7 @@ function multiSignDialog(l, props) {
       await openWaLater(async () => {
         const res = await DB.createSigning({ kind: 'client_order', lead_id: l.id, owner_deal_ids: props.map(o => o.id),
           fee_sale: hasS ? val('mss_fs', true) : null, fee_rent: hasR ? val('mss_fr', false) : null });
-        return Phone.wa(c.phone) + '?text=' + encodeURIComponent(signWaText(c.name, teaserOf(props[0]), `${SIGN_PAGE}?t=${res.token}`, n));
+        return Phone.wa(c.phone) + '&text=' + encodeURIComponent(signWaText(c.name, teaserOf(props[0]), `${SIGN_PAGE}?t=${res.token}`, n));
       });
       Object.assign(S.data, await DB.loadSigning());
       Pick.ids.clear(); dlg.close();
@@ -3089,19 +3090,22 @@ const bcDay = (ts) => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.
 
 function sendView() {
   if (!BC.f) BC = BC_FRESH();
+  bcRestore();
   const back = (txt) => topbar('שליחה לתפוצה', '#/send', txt);
   let html;
   if (BC.wa) {   // step 3: WhatsApp, one by one
-    const w = BC.wa, c = w.list[w.i], done = w.st.filter(Boolean).length;
+    const w = BC.wa, c = w.list[w.i], text = c ? bcFill(w.text, c) : '', cnt = (v) => w.st.filter(x => x === v).length;
+    w.away = false;
     html = `${topbar('שליחה בוואטסאפ', '')}<div class="content bc-body">${bcSteps(2)}
-      <p class="bc-count"><bdi class="num">${Math.min(w.i + 1, w.list.length)}</bdi> מתוך <bdi class="num">${w.list.length}</bdi> · נשלחו <bdi class="num">${w.st.filter(x => x === 'ok').length}</bdi></p>
-      <div class="bc-prog"><i style="width:${done / w.list.length * 100}%"></i></div>
-      ${c ? `<div class="bc-wacard"><h2>${esc(c.name)}</h2><div class="ph">${fmt.ltr(c.phone)}</div>
-        <div class="bc-prev">${esc(bcFill(BC.text, c))}</div>
-        <a class="btn bc-wa" id="wa-open" href="${Phone.wa(c.phone)}?text=${encodeURIComponent(bcFill(BC.text, c))}" target="_blank" rel="noopener">${icon('wa')}פתיחה בוואטסאפ</a>
-        <div class="bc-acts"><button type="button" class="btn" id="wa-next">${w.opened ? 'נשלח, לבא בתור' : 'הבא'}</button><button type="button" class="btn" id="wa-skip">דילוג</button></div></div>`
-        : '<div class="bc-ok">סיימת את כל הרשימה.</div>'}
-      <ul class="bc-st">${w.list.map((x, i) => `<li class="${i === w.i ? 'cur' : ''}"><span>${esc(x.name)}</span>${w.st[i] === 'ok' ? '<b class="s-ok">✓ נשלח</b>' : w.st[i] === 'skip' ? '<b class="s-skip">דולג</b>' : '<span class="s-wait">ממתין</span>'}</li>`).join('')}</ul>
+      ${w.resumed ? '<p class="hint bc-resumed">ממשיכים מהמקום שבו עצרת. לשליחה חדשה: קודם "עצירה ורישום" למטה.</p>' : ''}
+      <p class="bc-count">נשלחו <bdi class="num">${cnt('ok')}</bdi> מתוך <bdi class="num">${w.list.length}</bdi> · ממתינים <bdi class="num">${cnt(null)}</bdi>${cnt('skip') ? ` · דולגו <bdi class="num">${cnt('skip')}</bdi>` : ''}</p>
+      <div class="bc-prog"><i style="width:${(w.list.length - cnt(null)) / w.list.length * 100}%"></i></div>
+      ${c ? `<div class="bc-wacard"><h2>${esc(c.name)}</h2><div class="tel">${fmt.ltr(c.phone)}</div>
+        <div class="bc-prev">${esc(text)}</div>
+        <a class="btn bc-wa" id="wa-open" href="${esc(waHref(c.phone, text))}" target="_blank" rel="noopener">${icon('wa')}פתיחה בוואטסאפ</a>
+        <div class="bc-acts">${w.op[w.i] ? '<button type="button" class="btn" id="wa-next">נשלח, לבא בתור</button>' : ''}<button type="button" class="btn" id="wa-skip">דילוג</button></div></div>`
+        : `<div class="bc-ok">סיימת את כל הרשימה.${cnt('skip') ? ' מי שדולג עדיין כאן למטה, ואפשר להחזיר אותו לתור.' : ''}</div>`}
+      <ul class="bc-st">${w.list.map((x, i) => `<li class="${i === w.i ? 'cur' : ''}"><span>${esc(x.name)}</span>${w.st[i] === 'ok' ? '<b class="s-ok">✓ נשלח</b>' : w.st[i] === 'skip' ? `<b class="s-skip">דולג</b><button type="button" class="link bc-unskip" data-unskip="${i}" aria-label="החזרת ${esc(x.name)} לתור">החזרה לתור</button>` : '<span class="s-wait">ממתין</span>'}</li>`).join('')}</ul>
       <div class="bc-foot"><button type="button" class="btn ${c ? '' : 'primary'} block" id="wa-fin">${c ? 'עצירה ורישום מה שנשלח' : 'סיום ורישום'}</button></div></div>`;
   } else if (BC.step === 1) {   // step 2: the message
     const to = bcChosen(), noMail = to.filter(c => !bcHasMail(c)), mailTo = to.filter(bcHasMail), noMob = to.filter(c => !c.phone), waTo = to.filter(c => c.phone);
@@ -3122,7 +3126,7 @@ function sendView() {
   } else {   // step 1: who gets it
     const list = bcPool(), on = list.filter(c => !BC.off.has(c.id)).length, f = BC.f, q = (BC.q || '').trim();
     const shown = bcShown(list), allShown = shown.length && shown.every(c => !BC.off.has(c.id));
-    const many = (lbl, arr, txt) => arr.length ? `${lbl}: ${arr.length === 1 ? esc(txt(arr[0])) : arr.length}` : lbl;
+    const many = (lbl, arr, txt) => arr.length ? `${lbl}: ${arr.length === 1 ? esc(txt(arr[0])) : arr.length}` : `${lbl}: הכול`;
     html = `${topbar('שליחה לתפוצה', `#/m/${BC.from}`)}<div class="content bc-body">${bcSteps(0)}
       <div class="bc-flt" role="group" aria-label="סינון">
         <button type="button" class="fchip" data-ft="lead" aria-pressed="${f.types.includes('lead')}">מתעניינים</button>
@@ -3147,9 +3151,12 @@ function sendView() {
     $('.topbar a.back[href="#/send"]')?.addEventListener('click', (e) => { e.preventDefault(); BC.step = Math.max(0, BC.step - 1); render(); });
     if (BC.wa) {
       const w = BC.wa;
-      $('#wa-open')?.addEventListener('click', () => { w.opened = true; setTimeout(render, 300); });
-      $('#wa-next')?.addEventListener('click', () => { w.st[w.i] = w.opened ? 'ok' : 'skip'; w.i++; w.opened = false; render(); });
-      $('#wa-skip')?.addEventListener('click', () => { w.st[w.i] = 'skip'; w.i++; w.opened = false; render(); });
+      const mark = (v) => { w.st[w.i] = v; bcWaNext(w); bcSave(); render(); };
+      const unskip = (i) => { if (BC.wa !== w || w.st[i] !== 'skip') return; w.st[i] = null; w.i = i; bcSave(); render(); };   // back in the queue, and first
+      $('#wa-open')?.addEventListener('click', () => { w.op[w.i] = true; bcSave(); setTimeout(render, 300); });
+      $('#wa-next')?.addEventListener('click', () => mark('ok'));
+      $('#wa-skip')?.addEventListener('click', () => { const i = w.i; mark('skip'); toast(`דילגת על ${w.list[i].name}`, { label: 'החזרה לתור', run: () => unskip(i) }); });
+      $('.bc-st').addEventListener('click', (e) => { const u = e.target.closest('[data-unskip]'); if (u) { unskip(+u.dataset.unskip); window.scrollTo({ top: 0, behavior: 'instant' }); } });
       $('#wa-fin').onclick = () => bcWaFinish();
       return;
     }
@@ -3163,7 +3170,7 @@ function sendView() {
         const n = BC.ch === 'mail' ? to.filter(bcHasMail).length : to.length;
         $('#bc-send').disabled = !(n && BC.text.trim() && (BC.ch === 'wa' || BC.subj.trim()));
       };
-      main.addEventListener('input', (e) => { if (e.target.id === 'bc-txt') BC.text = e.target.value; else if (e.target.id === 'bc-subj') BC.subj = e.target.value; else return; pvDraw(); });
+      main.addEventListener('input', (e) => { if (e.target.id === 'bc-txt') BC.text = e.target.value; else if (e.target.id === 'bc-subj') BC.subj = e.target.value; else return; bcSave(); pvDraw(); });
       // + שם / חתימה / an emoji go where the cursor was: the subject or the message (the message by default)
       let into = 'bc-txt';
       main.addEventListener('focusin', (e) => { if (e.target.id === 'bc-txt' || e.target.id === 'bc-subj') into = e.target.id; });
@@ -3174,6 +3181,7 @@ function sendView() {
         const ta = (ins.dataset.ins !== BC_SIG && $('#' + into)) || $('#bc-txt'), p = ta.selectionStart ?? ta.value.length, v = ins.dataset.ins;
         ta.value = ta.value.slice(0, p) + v + ta.value.slice(ta.selectionEnd ?? p);
         if (ta.id === 'bc-subj') BC.subj = ta.value; else BC.text = ta.value;
+        bcSave();
         ta.focus({ preventScroll: true }); ta.selectionStart = ta.selectionEnd = p + v.length; pvDraw();
       });
       $('#bc-send').onclick = () => BC.ch === 'wa' ? bcWaStart() : bcMailStart();
@@ -3202,7 +3210,34 @@ function sendView() {
   };
   return { html, mount };
 }
-document.addEventListener('click', (e) => { const a = e.target.closest('a.bc-send'); if (a) BC = BC_FRESH(a.dataset.from); }, true);
+// a new send starts from all clients; an unfinished WhatsApp run goes on, and a message that was not sent yet is still there
+document.addEventListener('click', (e) => { const a = e.target.closest('a.bc-send'); if (!a) return;
+  if (BC.wa) { BC.from = a.dataset.from; BC.wa.resumed = true; } else BC = { ...BC_FRESH(a.dataset.from), text: BC.text, subj: BC.subj, ch: BC.ch }; }, true);
+// what she wrote and the WhatsApp queue, kept on this device until the send is finished (client ids only, no names or phones)
+const BC_KEY = 'pl-bc-run';
+let bcRestored = false;
+function bcSave() {
+  try {
+    const w = BC.wa;
+    if (!w && !BC.text.trim() && !BC.subj.trim()) return localStorage.removeItem(BC_KEY);
+    localStorage.setItem(BC_KEY, JSON.stringify({ text: BC.text, subj: BC.subj, ch: BC.ch, from: BC.from,
+      wa: w && { ids: w.list.map(c => c.id), st: w.st, op: w.op, i: w.i, text: w.text, logged: w.logged, seg: w.seg } }));
+  } catch {}
+}
+function bcRestore() {   // once, after the app was closed or reloaded
+  if (bcRestored) return; bcRestored = true;
+  if (BC.wa || BC.text || BC.subj) return;
+  let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch {}
+  if (!d) return;
+  Object.assign(BC, { text: d.text || '', subj: d.subj || '', ch: d.ch === 'mail' ? 'mail' : 'wa' });
+  if (!d.wa) return;
+  // a client removed since (or left without a mobile) drops out; the others keep their place
+  const keep = d.wa.ids.map((id, i) => ({ c: contactById(id), i })).filter(x => x.c?.phone); if (!keep.length) return;
+  const w = { list: keep.map(x => x.c), st: keep.map(x => d.wa.st[x.i]), op: keep.map(x => !!d.wa.op[x.i]), i: keep.findIndex(x => x.i === d.wa.i), text: d.wa.text, logged: d.wa.logged || [], seg: d.wa.seg || null, resumed: true };
+  if (w.i < 0 || w.st[w.i]) bcWaNext(w);
+  BC.wa = w;
+}
+const bcForget = () => { BC = BC_FRESH(BC.from); bcSave(); };
 
 function bcSourceSheet() {
   const dlg = $('#dlg'); dlg.oninput = null;
@@ -3218,19 +3253,40 @@ function bcSourceSheet() {
 
 function bcWaStart() {
   const list = bcChosen().filter(c => c.phone); if (!list.length) return;   // no mobile (loaded from a file): no WhatsApp
-  BC.wa = { id: uuid(), list, i: 0, st: list.map(() => null), opened: false }; render();
+  BC.wa = { list, i: 0, st: list.map(() => null), op: list.map(() => false), text: BC.text.trim(), logged: [], seg: null }; bcSave(); render();
 }
-// stop / finish: log who got it (the "שליחות קודמות" list and each client's card); leaving the screen logs too
+// the next one who waits: after this one, else from the top (a client who was returned to the queue), else the end
+function bcWaNext(w) { const n = w.st.findIndex((x, i) => i > w.i && !x), m = n < 0 ? w.st.findIndex(x => !x) : n; w.i = m < 0 ? w.list.length : m; }
+// logs those marked "נשלח" and not logged yet. A part that did not get through keeps its id and is sent again first, so
+// nobody is logged twice; one at a time
+function bcWaLog(w, rest = []) {
+  const send = async () => { await DB.waLog({ id: w.seg.id, body: w.text, to: w.seg.to, sent: w.seg.sent }); w.logged.push(...w.seg.sent); w.seg = null; if (BC.wa === w) bcSave(); };
+  return w.q = (w.q || Promise.resolve()).catch(() => {}).then(async () => {
+    if (w.seg) await send();
+    const sent = w.list.filter((c, i) => w.st[i] === 'ok' && !w.logged.includes(c.id)).map(c => c.id); if (!sent.length) return;
+    w.seg = { id: uuid(), to: [...sent, ...rest], sent }; if (BC.wa === w) bcSave();
+    await send();
+  });
+}
+// left the screen midway: who got it is logged (the client's card, "שליחות קודמות"); the queue waits for her
+async function bcWaLeave() {
+  const w = BC.wa; if (!w || w.away || w.saving) return;
+  w.away = true;
+  const left = w.st.filter(x => x !== 'ok').length;
+  if (!left) return bcWaFinish(true);
+  toast(`השליחה נשמרה. נשארו ${left}: "תפוצה" ממשיכה מאותו מקום`);
+  try { await bcWaLog(w); await bcReload(); } catch (ex) { console.error(ex); }   // tried again when she goes on or finishes
+}
 async function bcWaFinish(silent = false) {
   const w = BC.wa; if (!w || w.saving) return;
-  const sent = w.list.filter((_, i) => w.st[i] === 'ok').map(c => c.id);
-  if (!sent.length) { BC.wa = null; if (!silent) { render(); toast('לא נשלח לאף אחד, לא נרשם כלום'); } return; }
+  const n = w.st.filter(x => x === 'ok').length;
+  if (!n) { BC.wa = null; BC.step = w.resumed ? 0 : 1; bcSave(); render(); toast('לא נשלח לאף אחד, לא נרשם כלום'); return; }   // the text stays, to edit or send
   w.saving = true;
-  try { await DB.waLog({ id: w.id, body: BC.text.trim(), to: w.list.map(c => c.id), sent }); }
+  try { await bcWaLog(w, w.list.filter((_, i) => w.st[i] !== 'ok').map(c => c.id)); }
   catch (ex) { console.error(ex); w.saving = false; if (!silent) toast('הרישום נכשל. נסי שוב.'); return; }
-  await bcReload(); const from = BC.from; BC = BC_FRESH(from);
+  const from = BC.from; bcForget(); await bcReload();
   if (!silent) go(`#/m/${from}`);
-  toast(`נרשם: וואטסאפ ל־${sent.length} לקוחות. מופיע ב"שליחות קודמות" ובכרטיס של כל אחד`);
+  toast(`נרשם: וואטסאפ ל־${n} לקוחות. מופיע ב"שליחות קודמות" ובכרטיס של כל אחד`);
 }
 async function bcReload() { try { Object.assign(S.data, await DB.loadBroadcasts()); } catch (ex) { console.warn('broadcasts', ex); } }
 
@@ -3276,7 +3332,7 @@ function bcMailStart() {
       $('#mp i').style.width = (all ? (c.sent + c.failed) / all * 100 : 100) + '%'; $('#mp-t').textContent = `נשלחו ${c.sent} מתוך ${all}`; });
     BC.sending = false; dlg.close(); await bcReload();
     // stopped midway: the rest wait in "שליחות קודמות", which is on the first step
-    const from = BC.from; BC = BC_FRESH(from); go(r.ok ? `#/m/${from}` : '#/send');
+    const from = BC.from; bcForget(); go(r.ok ? `#/m/${from}` : '#/send');
     toast(r.msg);
   };
   dlg.showModal();
@@ -3973,7 +4029,7 @@ function mountSigningSection(module, d) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const r = signings().find(x => x.id === b.closest('[data-id]').dataset.id); if (!r) return;
     if (b.dataset.a === 'pdf') return openSignedPdf(r);
-    if (b.dataset.a === 'wa') return openWa(Phone.wa(r.contact?.phone || '') + '?text=' + encodeURIComponent(waTextFor(r)));
+    if (b.dataset.a === 'wa') return openWa(Phone.wa(r.contact?.phone || '') + '&text=' + encodeURIComponent(waTextFor(r)));
     if (b.dataset.a === 'copy') {
       try { await navigator.clipboard.writeText(signLink(r)); toast('הקישור הועתק'); } catch { prompt('העתיקי את הקישור:', signLink(r)); }
       return;
@@ -4105,7 +4161,7 @@ function signingDialog(d, kind = 'client_order') {
       await openWaLater(async () => {
         res = await DB.createSigning(p);
         const link = `${SIGN_PAGE}?t=${res.token}`;
-        return Phone.wa(target.phone) + '?text=' + encodeURIComponent(coop ? coopWaText(target.name, link) : signWaText(target.name, teaser, link));
+        return Phone.wa(target.phone) + '&text=' + encodeURIComponent(coop ? coopWaText(target.name, link) : signWaText(target.name, teaser, link));
       });
       if (res.draft_created) await reload(); else Object.assign(S.data, await DB.loadSigning());
       dlg.close();
@@ -4205,7 +4261,7 @@ function ownerSigningDialog(d) {
       await openWaLater(async () => {
         const res = await DB.createSigning({ owner_deal_id: d.id, kind: 'owner_order', price: pv, excl_months: O.excl ? O.months : 0, excl_start: O.excl ? O.start : null,
           ...(both ? { fee_sale: feeVal('os_fee', true), fee_rent: feeVal('os_rfee', false), rent_price: rv } : { fee_value: feeVal('os_fee', sale) }) });
-        return Phone.wa(c.phone) + '?text=' + encodeURIComponent(ownerWaText(d.address, d.description, `${SIGN_PAGE}?t=${res.token}`));
+        return Phone.wa(c.phone) + '&text=' + encodeURIComponent(ownerWaText(d.address, d.description, `${SIGN_PAGE}?t=${res.token}`));
       });
       Object.assign(S.data, await DB.loadSigning());
       dlg.close(); toast('הקישור נוצר. אם ההודעה לא נשלחה, אפשר "שליחה שוב בוואטסאפ".');
@@ -4223,9 +4279,10 @@ function ownerSigningDialog(d) {
 // the lead gets a link to a small page: the chosen photos, purpose, size, deal type and price. Never the address or the owner.
 const shares = () => S.data?.shares || [];
 const shekel = (n) => `\u200e${Math.round(Number(n)).toLocaleString('en-US')} ₪`;
+const SITE_URL = 'https://prime-location.co.il/';
 function shareWaText(name, o, link) {
   const p = priceText(o, shekel), price = p ? `, ${p}` : '';
-  return `היי ${firstName(name)}, יש לי נכס שיכול להתאים לך: ${ownerShort(o)}${price}.\nלתמונות ופרטים: ${link}\n\nליאה ארז, פריים לוקיישן`;
+  return `היי ${firstName(name)}, יש לי נכס שיכול להתאים לך: ${ownerShort(o)}${price}.\nלתמונות ופרטים: ${link}\n\nליאה ארז, פריים לוקיישן\n${SITE_URL}`;
 }
 const shortTime = (iso) => ilTime(iso).slice(0, 16);
 function sharesSectionHTML(module, d) {
@@ -4322,7 +4379,7 @@ function shareDialog(o) {
       let res;
       await openWaLater(async () => {
         res = await DB.createShare(p);
-        return Phone.wa(target.phone) + '?text=' + encodeURIComponent(shareWaText(target.name, o, `${SHARE_PAGE}?s=${res.token}`));
+        return Phone.wa(target.phone) + '&text=' + encodeURIComponent(shareWaText(target.name, o, `${SHARE_PAGE}?s=${res.token}`));
       });
       if (res.draft_created) await reload(); else S.data.shares = await DB.loadShares();
       dlg.close();

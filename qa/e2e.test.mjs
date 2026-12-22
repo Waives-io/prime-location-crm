@@ -269,7 +269,7 @@ try {
   assert.match(await text('.dl'), /\$ 1,500,000 סה״כ/);
   assert.match(await text('.dl'), /אזור התעשייה חולון/);
   ok('budget in $ shown on the card; lead keeps the address / area');
-  assert.equal(await page.getAttribute('.card-phone a.wa', 'href'), 'https://wa.me/972521110002');
+  assert.equal(await page.getAttribute('.card-phone a.wa', 'href'), 'https://api.whatsapp.com/send/?phone=972521110002');
   assert.equal(await page.getAttribute('.card-phone a[data-ret=call]', 'href'), 'tel:0521110002');
   ok('card: details, WhatsApp wa.me/972… and tel: links');
   await shot('06-card-lead', true);

@@ -1,5 +1,5 @@
 // Headless QA: on a phone WhatsApp opens straight in the app (whatsapp://send), with no browser tab in between;
-// on a computer it stays wa.me in a new tab.
+// on a computer it is WhatsApp's page in a new tab.
 // Usage: node app-wa.test.mjs
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -25,7 +25,7 @@ async function open(ctxOpts) {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', ...ctxOpts });
   await ctx.addInitScript(() => { window.PL_APP = { govmapToken: '' }; });
   await ctx.addInitScript({ path: fileURLToPath(new URL('./local-db.js', import.meta.url)) });
-  await ctx.route('https://wa.me/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
+  await ctx.route('https://api.whatsapp.com/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(BASE + '#/m/lead');
@@ -36,21 +36,21 @@ async function open(ctxOpts) {
 }
 
 try {
-  // ── computer: unchanged, wa.me in a new tab ──
+  // ── computer: WhatsApp's page in a new tab (not wa.me, which breaks emoji) ──
   {
     const { ctx, page, errors } = await open({});
-    assert.match(await page.getAttribute('.card-phone a.wa', 'href'), /^https:\/\/wa\.me\/972\d+$/, 'the link itself is unchanged');
+    assert.match(await page.getAttribute('.card-phone a.wa', 'href'), /^https:\/\/api\.whatsapp\.com\/send\/\?phone=972\d+$/, 'the address that keeps emoji');
     const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('.card-phone a.wa')]);
-    await pop.waitForURL(/wa\.me\/972/);
+    await pop.waitForURL(/api\.whatsapp\.com\/send\/\?phone=972/);
     assert.deepEqual(errors, []);
-    ok('computer: wa.me in a new tab, as before');
+    ok('computer: api.whatsapp.com in a new tab');
     await ctx.close();
   }
   // ── phone: straight into the app ──
   {
     const { ctx, page, errors } = await open({ userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', hasTouch: true, isMobile: true });
-    assert.equal(await page.evaluate(() => waApp('https://wa.me/972541110001?text=' + encodeURIComponent('היי & שלום'))),
-      'whatsapp://send?phone=972541110001&text=' + encodeURIComponent('היי & שלום'));
+    assert.equal(await page.evaluate(() => waApp(waHref('054-1110001', 'היי & שלום 😊'))),
+      'whatsapp://send?phone=972541110001&text=' + encodeURIComponent('היי & שלום 😊'));
     let popped = false; ctx.on('page', () => { popped = true; });
     await page.click('.card-phone a.wa'); await page.waitForTimeout(600);
     assert.equal(popped, false, 'no browser tab on a phone');

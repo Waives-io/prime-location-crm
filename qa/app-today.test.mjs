@@ -44,7 +44,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-await page.route(/wa\.me|tel:/, r => r.fulfill({ status: 204, body: '' }));
+await page.route(/api\.whatsapp\.com|tel:/, r => r.fulfill({ status: 204, body: '' }));
 await ctx.on('page', p => { if (p !== page) p.close(); });   // WhatsApp opens in a new tab: closed
 
 let pass = 0;

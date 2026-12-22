@@ -23,7 +23,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'he-IL' });
 await ctx.addInitScript(() => { window.PL_APP = { govmapToken: '', features: { signing: true } }; });
 await ctx.addInitScript({ path: fileURLToPath(new URL('./local-db.js', import.meta.url)) });
-await ctx.route('https://wa.me/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
+await ctx.route('https://api.whatsapp.com/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
 await ctx.route(/openstreetmap|komoot|tile/, r => r.fulfill({ status: 204, body: '' }));
 const page = await ctx.newPage();
 const errors = [];
@@ -76,9 +76,9 @@ try {
   await shot('s02-send-sheet', true);
 
   const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#sg-send')]);
-  await pop.waitForURL(/wa\.me/);
+  await pop.waitForURL(/api\.whatsapp\.com/);
   const wa = new URL(pop.url());
-  assert.equal(wa.pathname, '/972541110001');
+  assert.equal(wa.searchParams.get('phone'), '972541110001');
   const msg = wa.searchParams.get('text');
   assert.match(msg, /^שלום יוסי,/); assert.match(msg, /sign\.html\?t=tok/); assert.match(msg, /ליאה ארז, פריים לוקיישן$/);
   assert.ok(!msg.includes('לכיש'), 'the WhatsApp text must not include the address');
@@ -141,7 +141,7 @@ try {
   await page.fill('#sg_name', 'משה מתווך');
   await shot('s08-coop-sheet', true);
   const [pop3] = await Promise.all([page.waitForEvent('popup'), page.click('#sg-send')]);
-  await pop3.waitForURL(/wa\.me/);
+  await pop3.waitForURL(/api\.whatsapp\.com/);
   const m3 = new URL(pop3.url()).searchParams.get('text'); await pop3.close();
   assert.match(m3, /^היי משה, מצורף הסכם לחתימה\n\nלצפייה בהסכם: \S+sign\.html\?t=tok\S+\n\nלאחר החתימה, לחיצה על הלינק ⬆️ תעביר אותך להסכם החתום\.\n\nבברכה,\nליאה ארז$/);
   const call3 = await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.signing).at(-1).signing);
@@ -204,9 +204,9 @@ try {
   ok('owner sheet: "תיווך" or "תיווך + בלעדיות" (default), 3 / 6 / 9 months from today or later, the end date shown; a past start is refused; the message preview has the description');
   await shot('s11-owner-sheet', true);
   const [pop5] = await Promise.all([page.waitForEvent('popup'), page.click('#os-send')]);
-  await pop5.waitForURL(/wa\.me/);
+  await pop5.waitForURL(/api\.whatsapp\.com/);
   const w5 = new URL(pop5.url()); await pop5.close();
-  assert.equal(w5.pathname, '/972521110002');
+  assert.equal(w5.searchParams.get('phone'), '972521110002');
   assert.match(w5.searchParams.get('text'), /^מצורף הסכם לחתימה בכתובת:\n\n1\. שדרות לכיש 40, קריית גת\nחנות ברחוב ראשי\n\nלצפייה בהסכם: \S+sign\.html\?t=tok\S+\n\nלאחר החתימה, לחיצה על הלינק ⬆️ תעביר אותך להסכם החתום\.\n\nבברכה,\nפריים לוקיישן$/);
   const call5 = await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.signing).at(-1).signing);
   assert.deepEqual([call5.kind, call5.fee_value, call5.price, call5.excl_months, call5.excl_start], ['owner_order', 1, 13000, 6, D.t]);
@@ -265,11 +265,11 @@ try {
   await page.locator('.sh-ph input').nth(1).uncheck();
   await shot('s13-share-sheet', true);
   const [pop7] = await Promise.all([page.waitForEvent('popup'), page.click('#sh-send')]);
-  await pop7.waitForURL(/wa\.me/);
+  await pop7.waitForURL(/api\.whatsapp\.com/);
   const w7 = new URL(pop7.url()); await pop7.close();
   const t7 = w7.searchParams.get('text');
-  assert.equal(w7.pathname, '/972541110001');
-  assert.match(t7, /^היי יוסי, יש לי נכס שיכול להתאים לך: חנות · 120 מ״ר · השכרה, ‎2,400,000 ₪ לחודש\.\nלתמונות ופרטים: \S+p\.html\?s=shr\S+\n\nליאה ארז, פריים לוקיישן$/);
+  assert.equal(w7.searchParams.get('phone'), '972541110001');
+  assert.match(t7, /^היי יוסי, יש לי נכס שיכול להתאים לך: חנות · 120 מ״ר · השכרה, ‎2,400,000 ₪ לחודש\.\nלתמונות ופרטים: \S+p\.html\?s=shr\S+\n\nליאה ארז, פריים לוקיישן\nhttps:\/\/prime-location\.co\.il\/$/);
   assert.ok(!/לכיש|קריית גת|מירב|ברחוב ראשי/.test(t7), 'no address, owner or description in the message');
   const call7 = await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.share).at(-1).share);
   assert.equal(call7.photos.length, 1); assert.ok(call7.photos[0].endsWith('/p1.jpg')); assert.ok(call7.lead_id && !call7.contact);

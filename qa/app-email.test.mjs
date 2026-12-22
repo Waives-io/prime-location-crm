@@ -23,7 +23,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'he-IL' });
 await ctx.addInitScript(() => { window.PL_APP = { govmapToken: '', features: { signing: true } }; });
 await ctx.addInitScript({ path: fileURLToPath(new URL('./local-db.js', import.meta.url)) });
-await ctx.route('https://wa.me/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
+await ctx.route('https://api.whatsapp.com/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
 await ctx.route(/openstreetmap|komoot|tile/, r => r.fulfill({ status: 204, body: '' }));
 const page = await ctx.newPage();
 const errors = [];

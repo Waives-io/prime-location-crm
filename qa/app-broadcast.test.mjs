@@ -42,7 +42,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-await page.route(/wa\.me/, r => r.fulfill({ status: 204, body: '' }));
+await page.route(/api\.whatsapp\.com/, r => r.fulfill({ status: 204, body: '' }));
 ctx.on('page', p => { if (p !== page) p.close(); });   // WhatsApp opens in a new tab: closed
 
 let pass = 0;
@@ -78,6 +78,8 @@ try {
   await page.click('a.bc-send'); await page.waitForSelector('.bc-rows');
   assert.deepEqual((await names()).sort(), ['דוד לוי', 'יוסי אברהם', 'רונית שמש', 'מירב כהן'].sort());
   assert.match(await page.textContent('.bc-rows'), /אין מייל/);
+  assert.match(await page.textContent('.bc-flt'), /קטגוריה: הכול[\s\S]*מקור: הכול/); assert.ok(await noHScroll());
+  await shot('bc-1a-default');
   await page.click('[data-ft="owner"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 3);
   assert.ok(!(await names()).includes('מירב כהן'));
   await page.click('[data-ft="owner"]'); await page.waitForFunction(() => document.querySelectorAll('.bc-rows li').length === 4);
@@ -128,13 +130,20 @@ try {
   // ── step 3: WhatsApp one by one ──
   await page.click('#bc-send'); await page.waitForSelector('.bc-wacard');
   const first = await page.textContent('.bc-wacard h2');
-  assert.match(await page.getAttribute('#wa-open', 'href'), /wa\.me\/972\d+\?text=/);
-  assert.equal(await page.textContent('#wa-next'), 'הבא');
+  assert.match(await page.getAttribute('#wa-open', 'href'), /^https:\/\/api\.whatsapp\.com\/send\/\?phone=972\d+&text=/);
+  assert.equal(await page.locator('#wa-next').count(), 0);   // before WhatsApp was opened there is only "דילוג"
   await page.click('#wa-open'); await page.waitForSelector('#wa-next:text-is("נשלח, לבא בתור")');
   await page.click('#wa-next'); await page.waitForFunction((n) => document.querySelector('.bc-wacard h2')?.textContent !== n, first);
+  const second = await page.textContent('.bc-wacard h2');
+  await page.click('#wa-skip'); await page.waitForSelector('.bc-ok');
+  // a skip can be taken back: from the list, and from the toast
+  await page.click('[data-unskip]'); await page.waitForSelector('.bc-wacard'); assert.equal(await page.textContent('.bc-wacard h2'), second);
+  assert.match(await page.textContent('.bc-prev'), /חג שמח/);
+  await page.click('#wa-skip'); await page.waitForSelector('.bc-ok'); await shot('bc-3-wa', true);
+  await page.click('#toast .toast-act'); await page.waitForSelector('.bc-wacard'); assert.equal(await page.textContent('.bc-wacard h2'), second);
+  ok('a skipped client goes back to the queue (list button, toast), with the same text');
   await page.click('#wa-skip'); await page.waitForSelector('.bc-ok');
   assert.match(await page.textContent('.bc-st'), /✓ נשלח[\s\S]*דולג/);
-  await shot('bc-3-wa');
   await page.click('#wa-fin'); await waitToast(/נרשם: וואטסאפ ל־1/);
   assert.match(page.url(), /#\/m\/lead$/);
   const wa = (await calls()).find(c => c.waLog).waLog;
@@ -154,11 +163,26 @@ try {
   ok('"שליחות קודמות": the list and who got it');
 
   // leaving mid-way logs automatically
-  await page.click('#bc-next'); await page.fill('#bc-txt', 'בדיקה {שם}'); await page.click('#bc-send'); await page.waitForSelector('.bc-wacard');
+  await page.click('#bc-next'); await page.fill('#bc-txt', 'בדיקה 😊 {שם}'); await page.click('#bc-send'); await page.waitForSelector('.bc-wacard');
   await page.click('#wa-open'); await page.click('#wa-next');
   await page.evaluate(() => { location.hash = '#/m/owner'; });
   await page.waitForFunction(() => PL_TEST_DB.calls.filter(c => c.waLog).length === 2 && S.data.broadcasts.length === 2, null, { timeout: 5000 });
   ok('leaving the WhatsApp screen logs what was sent');
+  // … and the queue waits: "תפוצה" goes on from the same place, also after the app was closed (the storage has ids only)
+  await page.click('a.bc-send'); await page.waitForSelector('.bc-wacard');
+  assert.match(await page.textContent('.bc-count'), /נשלחו\s*1\s*מתוך\s*4/); assert.match(await page.textContent('.bc-prev'), /בדיקה 😊/);
+  assert.ok((await page.getAttribute('#wa-open', 'href')).includes(encodeURIComponent('😊')));
+  await shot('bc-3b-resumed', true);
+  const kept = await page.evaluate(() => localStorage.getItem('pl-bc-run'));
+  assert.ok(!/05\d-|יוסי|דוד|רונית|מירב/.test(kept), kept);
+  await page.evaluate(() => { BC = BC_FRESH(); bcRestored = false; return render(); });   // as after a reload (the mock db is new on a real one)
+  await page.waitForSelector('.bc-wacard'); assert.match(await page.textContent('.bc-count'), /נשלחו\s*1\s*מתוך\s*4/);
+  await page.click('#wa-open'); await page.waitForSelector('#wa-next'); await page.click('#wa-next');
+  await page.click('#wa-fin'); await waitToast(/נרשם: וואטסאפ ל־2/);
+  const parts = (await calls()).filter(c => c.waLog).slice(1).map(c => c.waLog);
+  assert.deepEqual(parts.map(p => p.sent.length), [1, 1]); assert.notEqual(parts[0].sent[0], parts[1].sent[0]);   // nobody is logged twice
+  assert.equal(await page.evaluate(() => localStorage.getItem('pl-bc-run')), null);
+  ok('the queue and the text survive leaving and closing the app; the rest is logged once; then all is cleared');
 
   // ── mail: not connected → connect sheet, the draft is kept for the way back ──
   await page.evaluate(() => { location.hash = '#/m/lead'; }); await page.click('a.bc-send');

@@ -25,7 +25,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, locale: 'he-IL', timezoneId: 'Asia/Jerusalem' });
 await ctx.addInitScript(() => { window.PL_APP = { govmapToken: '', features: { signing: true } }; });
 await ctx.addInitScript({ path: fileURLToPath(new URL('./local-db.js', import.meta.url)) });
-await ctx.route('https://wa.me/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
+await ctx.route('https://api.whatsapp.com/**', r => r.fulfill({ contentType: 'text/html', body: '<p>wa</p>' }));
 await ctx.route(/openstreetmap|komoot|tile/, r => r.fulfill({ status: 204, body: '' }));
 const page = await ctx.newPage();
 const errors = [];
@@ -80,7 +80,7 @@ try {
   assert.match(line, /במכירה: סך של 2% מהמחיר הכולל של הנכס/); assert.match(line, /בהשכרה: סך של חודש שכירות אחד/);
   await page.click('[data-excl="0"]');
   await shot('m02-owner-both', true);
-  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#os-send')]); await pop.waitForURL(/wa\.me/); await pop.close();
+  const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#os-send')]); await pop.waitForURL(/api\.whatsapp\.com/); await pop.close();
   const oc = await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.signing).at(-1).signing);
   assert.deepEqual([oc.fee_sale, oc.fee_rent, oc.rent_price, oc.price, 'fee_value' in oc], [2, 1, 9500, 2100000, false]);
   await page.waitForSelector('.sg-row');
@@ -133,7 +133,7 @@ try {
   assert.match(await page.innerText('#mss-line'), feeId === 'mss_fr' ? /בהשכרה: סך של 2 חודשי שכירות/ : /בקניה: סך של 2\.5%/);
   await shot('m04-sheet', true);
   const [pop2] = await Promise.all([page.waitForEvent('popup'), page.click('#mss-send')]);
-  await pop2.waitForURL(/wa\.me/); const wa = decodeURIComponent(pop2.url()); await pop2.close();
+  await pop2.waitForURL(/api\.whatsapp\.com/); const wa = decodeURIComponent(pop2.url()); await pop2.close();
   assert.match(wa, /לפרטי 2 נכסים/);
   for (const o of picked) for (const w of String(o.address || '').split(/[\s,]+/).filter(w => w.length >= 3 && !/\d/.test(w))) assert.ok(!wa.includes(w), 'address word in the WhatsApp: ' + w);
   const mc = await page.evaluate(() => PL_TEST_DB.calls.filter(c => c.signing).at(-1).signing);

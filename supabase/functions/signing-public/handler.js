@@ -47,7 +47,7 @@ const pickItems = (items, withAddress) => Array.isArray(items) && items.length >
  *   upload(bucket, path, bytes, contentType)          – storage upload (no overwrite)
  *   signedUrl(bucket, path, seconds) → url
  *   remove(bucket, paths)
- *   fonts: { regular: Uint8Array, bold: Uint8Array }, pdfLib, fontkit, b64decode(str) → Uint8Array,
+ *   fonts: { regular: Uint8Array, bold: Uint8Array }, logo?: Uint8Array (PNG), pdfLib, fontkit, b64decode(str) → Uint8Array,
  *   sha256(bytes) → ArrayBuffer, allowedOrigins?: string[]
  * }
  */
@@ -123,7 +123,7 @@ export async function handle(req, deps) {
       const nonce = hex(crypto.getRandomValues(new Uint8Array(4)));
       const base = `${r.owner_deal_id}/${r.id}-${nonce}`;
       const pdf = await (r.kind === 'owner_order' ? buildOwnerPdf : buildAgreementPdf)({
-        pdfLib: deps.pdfLib, fontkit: deps.fontkit, fonts: deps.fonts, signaturePng: sig,
+        pdfLib: deps.pdfLib, fontkit: deps.fontkit, fonts: deps.fonts, logo: deps.logo, signaturePng: sig,
         office: { office_name: t.office_name, broker_name: t.broker_name, broker_license: t.broker_license, phone: begin.office_phone || null },
         agreementNo: r.agreement_no, title: begin.title ?? t.title, body: begin.body ?? t.body, teaser: r.teaser_snapshot, address: r.address_snapshot, kind: r.kind,
         items: Array.isArray(r.items) && r.items.length > 1 ? r.items : null,

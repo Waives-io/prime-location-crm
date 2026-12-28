@@ -7,6 +7,7 @@ import * as pdfLib from 'npm:pdf-lib@1.17.1';
 import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import { handle } from './handler.js';
 import { BODY_REGULAR, BODY_BOLD, HEADING } from './fonts.js';
+import { LOGO } from './logo.js';
 
 const b64decode = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const b64encode = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
@@ -32,7 +33,7 @@ const deps = {
     return data.signedUrl;
   },
   async remove(bucket: string, paths: string[]) { await sb.storage.from(bucket).remove(paths); },
-  fonts, pdfLib, fontkit, b64decode,
+  fonts, logo: b64decode(LOGO), pdfLib, fontkit, b64decode,
   sha256: (bytes: Uint8Array) => crypto.subtle.digest('SHA-256', bytes),
 
   // Resend, account opened with the broker's own email: without a domain it may send only to that address (which is the point)

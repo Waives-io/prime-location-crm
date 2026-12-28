@@ -50,6 +50,11 @@ export function wrap(text, font, size, width) {
   return out;
 }
 
+// the office logo at the top left of a page (without one, the page looks as it did before)
+function drawLogo(page, img, { x, top, height }) {
+  if (img) page.drawImage(img, { x, y: top - height, width: img.width * height / img.height, height });
+}
+
 export const ilTime = (iso) => {
   if (!iso) return '—';
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -74,7 +79,7 @@ export function teaserLines(t = {}) {
   return rows;
 }
 
-export async function buildAgreementPdf({ pdfLib, fontkit, fonts, signaturePng, office, agreementNo, title, body, teaser, address, signer, audit, kind, items }) {
+export async function buildAgreementPdf({ pdfLib, fontkit, fonts, logo, signaturePng, office, agreementNo, title, body, teaser, address, signer, audit, kind, items }) {
   const coop = kind === 'broker_coop';
   const { PDFDocument, rgb } = pdfLib;
   const doc = await PDFDocument.create();
@@ -109,6 +114,7 @@ export async function buildAgreementPdf({ pdfLib, fontkit, fonts, signaturePng, 
   newPage();
   // header
   page.drawRectangle({ x: 0, y: H - 10, width: W, height: 10, color: YELLOW });
+  drawLogo(page, logo ? await doc.embedPng(logo) : null, { x: M, top: H - 26, height: 84 });
   right(office.office_name, { font: head, size: 20 }); y -= 22;
   right(`${office.broker_name} · רשיון תיווך: ${office.broker_license}`, { size: 11, color: GREY }); y -= 30;
   right(title, { font: head, size: 16 }); y -= 20;
@@ -198,7 +204,7 @@ export function wrapRuns(para, mark, reg, bold, size, width) {
  * broker line, the title and agreement number, the client and property boxes, the sections, and the one signature + date.
  * body: page 1 text, then a line "## <title of page 2>", then page 2 text.
  */
-export async function buildOwnerPdf({ pdfLib, fontkit, fonts, signaturePng, office, agreementNo, title, body, teaser, address, signer, audit }) {
+export async function buildOwnerPdf({ pdfLib, fontkit, fonts, logo, signaturePng, office, agreementNo, title, body, teaser, address, signer, audit }) {
   const { PDFDocument, rgb } = pdfLib;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
@@ -208,7 +214,7 @@ export async function buildOwnerPdf({ pdfLib, fontkit, fonts, signaturePng, offi
   doc.setTitle(`${title} ${agreementNo}`); doc.setAuthor(office.office_name); doc.setLanguage('he');
   const W = 595.28, H = 841.89, M = 42, R = W - M, INK = rgb(0.1, 0.1, 0.1), GREY = rgb(0.42, 0.42, 0.42),
     BOX = rgb(0.95, 0.95, 0.94), ACCENT = rgb(0.86, 0.33, 0.42), YELLOW = rgb(1, 0.83, 0);
-  const png = await doc.embedPng(signaturePng);
+  const png = await doc.embedPng(signaturePng), logoImg = logo ? await doc.embedPng(logo) : null;
   let page, y;
   const text = (t, { font = reg, size = 9.5, color = INK, x = R, align = 'right' } = {}) => {
     const v = toGlyphOrder(String(t ?? '')), w = font.widthOfTextAtSize(v, size);
@@ -226,6 +232,7 @@ export async function buildOwnerPdf({ pdfLib, fontkit, fonts, signaturePng, offi
   const header = (pageTitle) => {
     page = doc.addPage([W, H]); y = H - 10;
     page.drawRectangle({ x: 0, y: H - 8, width: W, height: 8, color: YELLOW });
+    drawLogo(page, logoImg, { x: M, top: H - 14, height: 62 });
     y = H - 46;
     text(office.office_name, { font: head, size: 15 });
     text(`${office.broker_name} • רשיון תיווך: ${office.broker_license}${office.phone ? ` • טלפון: ${office.phone}` : ''}`, { size: 9.5, color: GREY, x: R - head.widthOfTextAtSize(toGlyphOrder(office.office_name), 15) - 14 });

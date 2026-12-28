@@ -4813,11 +4813,12 @@ function formView(r) {
   <form class="content" id="deal-form" novalidate>
     <section class="form-section"><h2>פרטי לקוח</h2>
       ${field('phone', 'טלפון נייד', `<div class="add-inline phone-box" style="margin:0"><input class="input num" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-0000000" value="${esc(c.phone)}">
-        <button type="button" class="btn" id="pick-contact" hidden>מאנשי הקשר</button></div>`, { required: !noMob, hint: noMob ? '' : 'אפשר להדביק מספר שהועתק מאנשי הקשר' })}
-      ${noMob ? '<p class="warn" id="nomob-note">חסר נייד: אפשר לשמור גם בלי, אבל בלי נייד אין וואטסאפ, החתמה ושליחה לתפוצה בוואטסאפ.</p>' : ''}
+        <button type="button" class="btn" id="pick-contact" hidden>מאנשי הקשר</button></div>`, { required: !noMob, hint: noMob ? '' : 'אין נייד? השאירי ריק ומלאי "טלפון נוסף"' })}
+      <p class="warn" id="nomob-note" ${noMob ? '' : 'hidden'}>חסר נייד: אפשר לשמור גם בלי, אבל בלי נייד אין וואטסאפ, החתמה ושליחה לתפוצה בוואטסאפ.</p>
       <p class="note" id="existing-note" hidden aria-live="polite">לקוח קיים – אין צורך למלא שוב פרטים</p>
       ${field('name', 'שם', textInput('name', c.name, 'autocomplete="name"'), { required: true })}
-      ${field('phone2', 'טלפון נוסף', `<input class="input num" id="phone2" name="phone2" type="tel" inputmode="tel" autocomplete="off" dir="ltr" placeholder="03-1234567" value="${esc(c.phone2)}">`, { hint: 'לא חובה: נייד, עבודה או בית' })}
+      ${field('phone2', 'טלפון נוסף', `<input class="input num" id="phone2" name="phone2" type="tel" inputmode="tel" autocomplete="off" dir="ltr" placeholder="03-1234567" value="${esc(c.phone2)}">`, { hint: 'קווי, עבודה, בית או נייד שני' })}
+      <p class="note" id="phone2-note" hidden aria-live="polite"></p>
       ${field('email', 'מייל', textInput('email', c.email, 'inputmode="email" autocomplete="email" dir="ltr" placeholder="name@gmail.com" spellcheck="false" autocapitalize="off" aria-describedby="email-warn"')
         + '<p class="warn" id="email-warn" aria-live="polite"></p>')}
       ${isLead ? field('caddr', 'כתובת הלקוח/ה', `<input class="input" id="caddr" name="caddr" type="search" autocomplete="off" enterkeyhint="search" placeholder="רחוב, מספר ועיר" value="${esc(c.address)}">
@@ -4857,6 +4858,9 @@ function formView(r) {
 function mountForm({ module, mode, dealId, src, lat, lng }) {
   const form = $('#deal-form'), isLead = module === 'lead';
   const own = src?.contact || {}, noMob = mode !== 'new' && !!own.id && !own.phone;   // saved without a mobile, by its id (026)
+  // a client with only a landline (031): no mobile, a valid extra phone. Editing keeps the same client; anything else is a new one (the id is made once, so a retry never adds twice)
+  const noMobId = noMob || (mode === 'edit' && own.id) ? own.id : uuid();
+  const byPhone2 = () => !val('phone').trim() && !!Phone.normalizeAny(val('phone2'));
   Dirty.on = false; Dirty.hash = location.hash;
   form.addEventListener('input', () => { Dirty.on = true; });
   form.addEventListener('change', () => { Dirty.on = true; });
@@ -4870,6 +4874,8 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
 
   /* visibility */
   const sync = () => {
+    $('#nomob-note').hidden = !!val('phone').trim() || !(noMob || (byPhone2() && !Phone.isMobile(Phone.normalizeAny(val('phone2')))));
+    const req = form.querySelector('[data-field=phone] > label .req'); if (req) req.hidden = byPhone2();
     $$('.company-only', form).forEach(el => el.hidden = radio('entity_type') !== 'company');
     $$('.not-company', form).forEach(el => el.hidden = radio('entity_type') === 'company');
     $$('.broker-only', form).forEach(el => el.hidden = radio('entity_type') !== 'broker');
@@ -4895,7 +4901,10 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   /* validation */
   // Only phone + name are required. Other fields are optional, but a number that was typed must be > 0.
   const rules = {
-    phone: () => (noMob && !val('phone').trim()) || Phone.normalize(val('phone')) ? '' : Phone.error,
+    phone: () => { const v = val('phone').trim(), any = Phone.normalizeAny(v);
+      if (Phone.normalize(v) || (noMob && !v && !(own.phone2 && !val('phone2').trim()))) return '';   // a client from a file may have no phone at all; a landline is not simply erased
+      if (!v && byPhone2()) return Phone.isMobile(Phone.normalizeAny(val('phone2'))) ? 'המספר ב"טלפון נוסף" הוא נייד. כתבי אותו כאן' : '';
+      return any ? 'זה לא מספר נייד. כתבי אותו ב"טלפון נוסף" והשאירי כאן ריק' : v ? Phone.error : 'יש למלא נייד, או "טלפון נוסף" אם אין נייד'; },
     phone2: () => !val('phone2').trim() || Phone.normalizeAny(val('phone2')) ? '' : Phone.errorAny,
     name: () => val('name').trim() ? '' : 'יש למלא שם',
     company_name: () => radio('entity_type') !== 'company' || val('company_name').trim() ? '' : 'יש למלא שם חברה',
@@ -4932,6 +4941,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   form.addEventListener('focusout', (e) => { const id = fieldIdOf(e.target); if (id && !id.startsWith('nf_')) { touched.add(id); check(id); } });
   form.addEventListener('input', (e) => {
     const id = fieldIdOf(e.target);
+    if (id === 'phone2' && form.querySelector('[data-field=phone]').classList.contains('invalid')) check('phone');   // one of the two is enough
     if (e.target.dataset.money !== undefined) { /* keep digits while typing */ }
     if (id && form.querySelector(`[data-field="${id}"]`)?.classList.contains('invalid')) check(id);
     sync();
@@ -5045,7 +5055,11 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
   }));
   // the extra phone too: "+972 52-500-0616" (pasted, or typed) shows as 052-5000616 right away (Leah, 2026-12-17)
   const phone2El = form.elements.phone2;
-  if (phone2El) { const tidy = () => { const p = Phone.normalizeAny(phone2El.value); if (p) phone2El.value = p; };
+  // the same landline on another client is fine (an office line), but Leah should know
+  const samePhone2 = () => { const note = $('#phone2-note'), p = byPhone2() && Phone.normalizeAny(phone2El.value); let hit = null;
+    if (p) for (const m of ['lead', 'owner']) hit ||= deals(m).filter(d => d.contact?.phone2 === p && d.contact_id !== own.id).map(d => ({ m, d }))[0];
+    note.hidden = !hit; note.innerHTML = hit ? `הטלפון הזה כבר רשום אצל <a class="link" href="#/m/${hit.m}/${hit.d.id}">${esc(hit.d.contact.name)}</a>. שמירה תיצור לקוח נוסף.` : ''; };
+  if (phone2El) { const tidy = () => { const p = Phone.normalizeAny(phone2El.value); if (p) phone2El.value = p; samePhone2(); sync(); };
     phone2El.addEventListener('paste', () => setTimeout(tidy)); phone2El.addEventListener('blur', tidy); }
   // Android Chrome (and Safari with the Contact Picker flag): pick from the phone's contacts
   const pickBtn = $('#pick-contact');
@@ -5343,7 +5357,8 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
       if (v !== '' && v != null) custom[f.key] = f.type === 'number' ? parseNum(v) : v;
     }
     const et = radio('entity_type') || 'private';
-    const contact = { v: 2, ...(noMob ? { id: own.id } : {}), phone: Phone.normalize(val('phone')), name: val('name').trim(), entity_type: et,
+    const none = !val('phone').trim();
+    const contact = { v: 2, ...(noMob ? { id: own.id } : {}), ...(none ? { id: noMobId, no_mobile: true, ...(mode === 'edit' && own.phone ? { remove_mobile: true } : {}) } : {}), phone: Phone.normalize(val('phone')), name: val('name').trim(), entity_type: et,
       company_name: et === 'company' ? val('company_name').trim() : null,
       company_number: et === 'company' ? val('company_number').trim() || null : null,
       broker_license: et === 'broker' ? val('broker_license').trim() || null : null };
@@ -5409,7 +5424,7 @@ function mountForm({ module, mode, dealId, src, lat, lng }) {
       go(`#/m/${module}/${dealId}`);
     } catch (ex) {
       console.error(ex);
-      const msg = ex?.message?.includes('10 ספרות') ? Phone.error : 'השמירה נכשלה. בדקי את החיבור ונסי שוב – כל מה שהוקלד נשמר בטופס.';
+      const msg = ex?.message?.includes('10 ספרות') ? Phone.error : ex?.message?.includes('נייד בינתיים') ? ex.message : 'השמירה נכשלה. בדקי את החיבור ונסי שוב – כל מה שהוקלד נשמר בטופס.';
       toast(msg);
       saving = false; btn.disabled = false; btn.textContent = 'שמירה';
     }

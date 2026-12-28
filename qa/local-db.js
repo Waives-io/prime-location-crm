@@ -41,8 +41,11 @@
   const join = (rows) => rows.map(r => ({ ...clone(r), contact: clone({ ...(window.PL_TEST_NO_030 ? {} : { bc_optout_at: null }), ...db.contacts.find(c => c.id === r.contact_id) }) }));
   const upsertContact = (c) => {
     // 026: a contact without a mobile is saved by its id; it may get a mobile later (same contact)
-    const own = c.id && db.contacts.find(x => x.id === c.id && !x.phone);
+    // 031: no mobile but a valid extra phone: a new client (c.id from the form), or the mobile is taken off an existing one
+    let own = c.id && db.contacts.find(x => x.id === c.id && (!x.phone || (c.remove_mobile && c.phone2)));
+    if (!own && c.no_mobile && c.phone2 && c.id && !db.contacts.some(x => x.id === c.id)) db.contacts.push(own = { id: c.id, created_at: now() });
     if (!String(c.phone || '').trim() && !own) norm('');
+    if (own && c.no_mobile && c.phone2) own.phone = null;
     const phone = String(c.phone || '').trim() ? norm(c.phone) : null;
     if (!c.name?.trim()) throw new Error('name required');
     if (c.entity_type === 'company' && !c.company_name?.trim()) throw new Error('company required');

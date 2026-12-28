@@ -1264,6 +1264,9 @@ function supabaseDB() {
       const v = must(set); if (!v) throw Object.assign(new Error('today settings missing'), { code: 'NO_TODAY' });
       return { calls: must(calls), marks: must(marks), todaySettings: v.value };
     },
+    // leads from a Meta form (032): written only by the server; the lead's card and "היום" read them
+    async loadCampaigns() { const out = [];
+      for (let i = 0; ; i += 1000) { const r = must(await sb.from('campaign_leads').select('id, lead_deal_id, contact_id, campaign, form_name, phone_raw, review, received_at').not('lead_deal_id', 'is', null).order('received_at').order('id').range(i, i + 999)); out.push(...r); if (r.length < 1000) return out; } },
     async callSave(p) { return must(await sb.rpc('call_save', { p })); },
     async callDelete(id) { return must(await sb.rpc('call_delete', { p_id: id })); },
     async callRestore(row) { return must(await sb.rpc('call_restore', { p: row })); },
@@ -1359,11 +1362,13 @@ async function reload() {
   try {
     S.data = await DB.loadAll();
     Object.assign(S.data, { signing: [], notifications: [], shares: [], docs: [], matchSettings: null, priceEstimate: null, dismissals: [], progress: [],
-      calls: [], marks: [], todaySettings: null, todayOk: false, partial: [], meetings: [], meetOk: false, broadcasts: [], bsends: [], mailAccount: null, bcOk: false });
+      calls: [], marks: [], todaySettings: null, todayOk: false, partial: [], meetings: [], meetOk: false, broadcasts: [], bsends: [], mailAccount: null, bcOk: false, campaigns: [] });
     // the rest loads in parallel and never blocks the CRM: whatever fails keeps its empty default (the bell stays empty, etc.);
     // "היום" says so when one of its sources is missing (partial), instead of a false "סיימת"
-    const [sg, sh, dc, mt, td, mg, bc] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches(), DB.loadToday(),
-      FEATURES.meetings ? DB.loadMeetings() : Promise.reject(Object.assign(new Error('off'), { code: 'OFF' })), DB.loadBroadcasts()]);
+    const [sg, sh, dc, mt, td, mg, bc, cl] = await Promise.allSettled([FEATURES.signing ? DB.loadSigning() : {}, DB.loadShares(), DB.loadDocs(), DB.loadMatches(), DB.loadToday(),
+      FEATURES.meetings ? DB.loadMeetings() : Promise.reject(Object.assign(new Error('off'), { code: 'OFF' })), DB.loadBroadcasts(), DB.loadCampaigns()]);
+    if (cl.status === 'fulfilled') S.data.campaigns = cl.value;
+    else if (!['42P01', 'PGRST205'].includes(cl.reason?.code)) { console.warn('campaigns', cl.reason); S.data.partial.push('campaigns'); }   // 032 not run yet: nothing shows
     if (bc.status === 'fulfilled') Object.assign(S.data, bc.value, { bcOk: true });
     else if (!['42P01', 'PGRST205', 'PGRST202', '42883'].includes(bc.reason?.code)) { console.warn('broadcasts', bc.reason); S.data.bcOk = true; }
     if (mg.status === 'fulfilled') Object.assign(S.data, { meetings: mg.value.map(meetRow), meetOk: true });
@@ -1562,7 +1567,7 @@ window.addEventListener('hashchange', (e) => {
     Dirty.on = false;
   }
   let from = ''; try { from = new URL(e.oldURL).hash || '#/'; noteBack(from, location.hash); } catch {}
-  if (isCardHash(location.hash) && !Scroll.going_back && !from.startsWith(location.hash + '/')) CardTab[location.hash] = from === '#/' ? 'comm' : 'info';
+  if (isCardHash(location.hash) && !Scroll.going_back && !from.startsWith(location.hash + '/')) CardTab[location.hash] = from === '#/' && !freshCampaign(location.hash) ? 'comm' : 'info';
   noteScroll(from, location.hash || '#/');
   render();
 });
@@ -1742,8 +1747,8 @@ const TD_WIDE = matchMedia('(min-width:1100px)');
 TD_WIDE.addEventListener('change', () => { if (S.data && parseRoute().name === 'home' && todayOn() && !$('#dlg').open) render(); });
 let tdCol = new Map();   // row key → the part it is in: 'tasks' | 'contact' ("בוצע" closes only its own part's ticks)
 const tdTicked = (col) => [...TD.sel].filter(k => tdCol.get(k) === col);
-const TD_KIND = { fu: 'פולואפ', bday: 'יום הולדת', deadline: 'דדליין', excl: 'בלעדיות', sign: 'חתימה', match: 'התאמה', share: 'שיתוף', nocontact: 'בלי קשר' };
-const TD_CONTACT = new Set(['fu', 'nocontact', 'deadline']);   // ✓ on these also writes a line in the call log ("קשר אחרון" moves)
+const TD_KIND = { fu: 'פולואפ', bday: 'יום הולדת', deadline: 'דדליין', excl: 'בלעדיות', sign: 'חתימה', match: 'התאמה', share: 'שיתוף', nocontact: 'בלי קשר', newlead: 'ליד חדש' };
+const TD_CONTACT = new Set(['fu', 'nocontact', 'deadline', 'newlead']);   // ✓ on these also writes a line in the call log ("קשר אחרון" moves)
 const CALL_TYPES = ['שיחה', 'וואטסאפ', 'פגישה'];
 const SIG = '\n\nליאה ארז, פריים לוקיישן';
 const todayOn = () => S.data?.todayOk === true;
@@ -1757,7 +1762,13 @@ const callsOf = (cid) => (S.data?.calls || []).filter(c => c.contact_id === cid)
 const openFuOf = (cid) => callsOf(cid).find(c => c.fu_date && !c.fu_closed_at);
 const contactById = (id) => { for (const m of ['lead', 'owner']) { const d = deals(m).find(x => x.contact_id === id); if (d?.contact) return d.contact; } return null; };
 // matches is a getter: the match pass runs only when the rows read it (not for past days)
-const todayInput = () => ({ lead: deals('lead'), owner: deals('owner'), calls: S.data.calls, marks: S.data.marks, signing: signings(), shares: shares(),
+const campaignOf = (d) => (S.data?.campaigns || []).find(x => x.lead_deal_id === d.id);
+const campaignText = (x) => [x.campaign, x.form_name && x.form_name !== x.campaign ? `טופס: ${x.form_name}` : ''].filter(Boolean).join(' · ') || 'פייסבוק';
+// a new campaign lead opens on its details (the answers of the form), not on the empty call log
+const freshCampaign = (hash) => { const d = hash.startsWith('#/m/lead/') && findDeal('lead', hash.split('/')[3]); return !!d && d.is_draft && !!campaignOf(d); };
+// no usable mobile came with the lead; gone once a mobile was added
+const needsPhone = (x, c) => !!x?.review && !c?.phone;
+const todayInput = () => ({ campaigns: S.data.campaigns, lead: deals('lead'), owner: deals('owner'), calls: S.data.calls, marks: S.data.marks, signing: signings(), shares: shares(),
   get matches() { return matchList(); }, settings: S.data.todaySettings, greenAt: matchSettings().colors.green });
 const todayRows = () => Today.rows({ ...todayInput(), now: new Date() }, todayISO(), todayISO());
 async function reloadToday() {
@@ -1773,6 +1784,7 @@ async function reloadToday() {
 function rowView(r) {
   const first = firstName(r.contact?.name);
   const text = r.kind === 'fu' ? esc(r.call.fu_what || `לחזור ל${first}`)
+    : r.kind === 'newlead' ? `מפייסבוק${r.camp.campaign ? `: <b>${esc(r.camp.campaign)}</b>` : ''}${needsPhone(r.camp, r.contact) ? ' <span class="td-tag r">לבדוק טלפון</span>' : ''}`
     : r.kind === 'bday' ? 'ברכה מוכנה לוואטסאפ'
     : r.kind === 'deadline' ? esc(leadShort(r.deal) || 'הדדליין של המתעניין')
     : r.kind === 'excl' ? `סוף הבלעדיות על ${esc(r.deal.address || 'הנכס')}`
@@ -1787,6 +1799,7 @@ function rowView(r) {
 // the WhatsApp text of a row; to a lead it never has the address or the owner's name
 function rowMsg(r) {
   const f = firstName(r.contact?.name);
+  if (r.kind === 'newlead') return `היי${r.contact?.name && r.contact.name !== 'ללא שם' ? ' ' + f : ''}, קיבלתי את הפנייה שלך מהמודעה שלנו.\nמתי נוח לך שנדבר?${SIG}`;
   if (r.kind === 'bday') return `${f}, מזל טוב! 🎉\nמאחלת לך שנה מצוינת, מלאה בהצלחות.${SIG}`;
   if (r.kind === 'deadline') return `היי ${f}, מה שלומך?\nרציתי לבדוק איך מתקדמים, כדי שנספיק לפני ${dm(r.date)}.${SIG}`;
   if (r.kind === 'excl') return `היי ${f}, מה שלומך?\nהבלעדיות שלנו על הנכס מסתיימת ב־${dm(r.date)}. אשמח לדבר על ההמשך.${SIG}`;
@@ -3845,6 +3858,7 @@ function cardView(module, id) {
   if (c.entity_type === 'company') add('ח.פ.', has(c.company_number) ? fmt.ltr(c.company_number) : '');
   if (c.entity_type === 'broker') add('מס׳ רישיון תיווך', has(c.broker_license) ? fmt.ltr(c.broker_license) : '');
   add('איך הגיע/ה אליי?', esc(optText(c.lead_source_id)));
+  const camp = module === 'lead' && campaignOf(d); if (camp) add('קמפיין', esc(campaignText(camp)));
   sec = 'property';
   if (module === 'lead') {
     add('תאריך פנייה', fmt.ltr(fmt.date(d.lead_date)));
@@ -3923,7 +3937,7 @@ function cardView(module, id) {
         ${fu ? `<button type="button" class="td-fu-pill" data-ctab="comm">פולואפ <span class="td-when ${fu.fu_date < todayISO() ? 'r' : ''} num">${dm(fu.fu_date)}</span></button>` : ''}</div>
     </div>
     ${moved ? `<p class="bc-note">הועבר ל${toText} ${bcDay(d.closed_at) === todayISO() ? 'היום' : `ב־${fmt.ltr(fmt.date(bcDay(d.closed_at)))}`}.${findDeal(other, d.moved_to) ? ` <a class="link" href="#/m/${other}/${d.moved_to}">לכרטיס החדש</a>` : ''}</p>` : ''}
-    ${d.is_draft && !moved ? `<p class="draft-note">${d.contact?.import_id ? 'נטען מקובץ עם פרטי קשר בלבד' : 'נוצר מהחתמה עם שם וטלפון בלבד'}. השלימי את שאר הפרטים (✏️) ושמרי, והסימון יוסר.</p>` : ''}
+    ${d.is_draft && !moved ? `<p class="draft-note"><span>${campaignOf(d) ? `הגיע מקמפיין בפייסבוק${needsPhone(campaignOf(d), c) ? `. <b>לבדוק טלפון</b>: ${campaignOf(d).phone_raw ? `הוקלד <bdi dir="ltr">${esc(campaignOf(d).phone_raw)}</bdi>` : 'לא נמסר מספר'}` : ''}` : d.contact?.import_id ? 'נטען מקובץ עם פרטי קשר בלבד' : 'נוצר מהחתמה עם שם וטלפון בלבד'}. השלימי את שאר הפרטים (✏️) ושמרי, והסימון יוסר.</span></p>` : ''}
     <div class="tab-strip card-strip" role="tablist" aria-label="הכרטיס">${TABS.map(([k, l, n, hot]) =>
       `<button type="button" role="tab" data-ctab="${k}" aria-selected="${tab === k}">${l}${n ? `<span class="cnt num${hot ? ' hot' : ''}">${n}</span>` : ''}</button>`).join('')}</div>
     <div class="card-pane" role="tabpanel">${tab === 'comm' ? commHTML(module, d)
@@ -4085,10 +4099,10 @@ function notificationsView() {
         <strong>${esc(title)}</strong>
         ${n.body ? `<span class="meta">${esc(n.body)}</span>` : ''}
         <span class="meta">${fmt.ltr(ilTime(n.created_at))}</span></a></li>`; }).join('')}</ul>`
-      : '<p class="state">אין התראות עדיין. כשתשלחי הזמנה להחתמה, וכשהלקוח יחתום, זה יופיע כאן.</p>'}
+      : '<p class="state">אין התראות עדיין. הזמנות להחתמה, חתימות ולידים חדשים מקמפיין יופיעו כאן.</p>'}
   </div>`;
   const mount = async () => {
-    $('.notif-list')?.addEventListener('click', (e) => { if (e.target.closest('a[data-n]')) S.focus = 'signing'; });
+    $('.notif-list')?.addEventListener('click', (e) => { const a = e.target.closest('a[data-n]'); if (a && list.find(n => n.id === a.dataset.n)?.type !== 'campaign_lead') S.focus = 'signing'; });
     if (!list.some(n => !n.read_at)) return;
     try { await DB.markNotificationsRead(); const t = new Date().toISOString(); list.forEach(n => { n.read_at ||= t; }); updateBells(); }
     catch (e) { console.warn(e); }

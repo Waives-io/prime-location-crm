@@ -35,9 +35,9 @@
   const isActiveMark = (m, day) => !!m && (m.status === 'done' || (m.status === 'snoozed' && !!m.until && day < m.until));
   // colour by days left: first level green, second yellow, last red
   function tone(daysLeft, levels) { const [, mid, low] = levels; return daysLeft <= low ? 'r' : daysLeft <= mid ? 'y' : 'g'; }
-  // sort: late first, then follow-ups, red, birthdays, yellow, signings, matches, shares, no contact, green
+  // sort: new campaign leads first, then late, then follow-ups, red, birthdays, yellow, signings, matches, shares, no contact, green
   const PRI = { fu: 1, bday: 3, sign: 5, match: 6, share: 6, nocontact: 7 };
-  const pri = (r) => r.late ? 0 : r.tone ? { r: 2, y: 4, g: 8 }[r.tone] : PRI[r.kind];
+  const pri = (r) => r.kind === 'newlead' ? -1 : r.late ? 0 : r.tone ? { r: 2, y: 4, g: 8 }[r.tone] : PRI[r.kind];
 
   /**
    * in = { lead, owner (deals with .contact), calls, marks, signing, shares, matches (Match.all, not dismissed), settings, greenAt, now }
@@ -75,6 +75,12 @@
     }
     const firstDeal = (cid) => { for (const module of ['lead', 'owner']) { const d = active[module].find(x => x.contact_id === cid); if (d) return { module, deal: d }; } return {}; };
 
+    // a lead from a Meta form (032): stays at the top until ✓
+    for (const x of input.campaigns || []) {
+      const d = active.lead.find(l => l.id === x.lead_deal_id); if (!d) continue;   // archived, moved or deleted
+      const came = localISO(x.received_at);
+      add({ kind: 'newlead', key: `newlead:${x.id}`, contactId: d.contact_id, contact: d.contact, module: 'lead', deal: d, camp: x, due: came, date: came });
+    }
     // follow-up ("פולואפ") from the call log
     for (const c of openFu.values()) {
       const contact = contacts.get(c.contact_id); if (!contact) continue;

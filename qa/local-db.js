@@ -184,8 +184,9 @@
       db.contactCalls.push(r); return clone(r); },
     async callCloseFu(cid, closed) { await delay(); const r = db.contactCalls.find(x => x.id === cid && x.fu_date);
       if (r && (closed || !db.contactCalls.some(x => x.contact_id === r.contact_id && x.id !== r.id && x.fu_date && !x.fu_closed_at))) r.fu_closed_at = closed ? now() : null; return clone(r || null); },
+    async loadCampaigns() { await delay(); if (window.PL_TEST_NO_032) throw Object.assign(new Error('relation "campaign_leads" does not exist'), { code: 'PGRST205' }); return clone((db.campaigns || []).filter(x => x.lead_deal_id)); },
     async markSet(p) { await delay(); this.calls.push({ markSet: clone(p) });
-      if (!/^(fu|bday|deadline|excl|sign|match|share|nocontact):[0-9a-f:|.-]{1,200}$/.test(p.key)) throw new Error('violates check constraint "today_marks_key_check"');
+      if (!/^(fu|bday|deadline|excl|sign|match|share|nocontact|newlead):[0-9a-f:|.-]{1,200}$/.test(p.key)) throw new Error('violates check constraint "today_marks_key_check"');
       if (p.status === 'snoozed' && !(p.until >= todayLocal())) throw new Error('תאריך לא תקין');
       db.marks = db.marks.filter(m => m.key !== p.key);
       const r = { key: p.key, status: p.status, until: p.status === 'snoozed' ? p.until : null, label: p.label || null, contact_id: p.contact_id || null, done_at: now() };
